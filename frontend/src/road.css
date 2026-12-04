@@ -411,3 +411,6 @@ body.bf-session .lean-pill.rest,body.bf-session .lean-adj{background:rgba(255,25
 .pg-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pg-list li{display:flex;gap:10px;align-items:center;font-size:14.5px}
 .pg-list span{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,198,41,.22);color:#8a5a00;font-size:16px}
+
+/* Tap targets: every button is at least 44 px across (Apple's guideline), without changing how it looks. */
+.rd-mgo, .rd-vb, .pf-atts li button { min-width: 44px; min-height: 44px; }
