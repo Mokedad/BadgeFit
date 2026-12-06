@@ -12,7 +12,7 @@
 // Explosive and body-weight moves: short rests, more movement.
 const QUICK = new Set(['0514', '0549', '0662', '0814', '0472', '1179'])
 // The moves the test itself asks for (push-ups, jump, plank and friends): one always stays in.
-const PRACTICE = new Set(['0662', '0514', '0463', '0814', '0472', '3420', '2133'])
+const PRACTICE = new Set(['0662', '0514', '0463', '0814', '0472', '2133'])
 
 export const CAPS = [
   { id: 45, label: '45 min' },
