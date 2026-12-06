@@ -86,8 +86,12 @@ export function parseSet(raw) {
   return out.reps != null || out.weight != null ? out : null
 }
 
+// Speech often hears "set" as a word that sounds like it ("sit", "sat", "seat"). In a workout
+// those are read as "set" unless the words say otherwise.
+export function unmishearSet(text) { return String(text || '').replace(/\b(sit|sat|seat|sett|sets)\b/g, 'set') }
+
 export function parseCommand(raw) {
-  const text = wordsToNumbers(raw).replace(/^(hey |hi |ok |okay )?(hayden|haydn|heyden|haiden|aidan|aiden)[, ]*/, '').replace(/[.!?]+$/, '').trim()
+  const text = unmishearSet(wordsToNumbers(raw).replace(/^(hey |hi |ok |okay )?(hayden|haydn|heyden|haiden|aidan|aiden)[, ]*/, '').replace(/[.!?]+$/, '').trim())
   if (!text) return null
 
   if (/\b(wrap( it)? up|finish (the |my )?(workout|session)|end (the |my )?(workout|session)|i'?m done for (today|the day)|that'?s (it|me) for today)\b/.test(text)) return { type: 'finish' }

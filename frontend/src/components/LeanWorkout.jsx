@@ -144,6 +144,9 @@ export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStart
     setDx(0)
   }
 
+  // The swipe hint shows for the first six sessions on this device, then gets out of the way.
+  const swipeHint = (() => { try { return Number(localStorage.getItem('bf_swipe_hint') || 0) < 6 } catch { return false } })()
+  useEffect(() => { if (!swipeHint) return; try { localStorage.setItem('bf_swipe_hint', String(Number(localStorage.getItem('bf_swipe_hint') || 0) + 1)) } catch { /* private window */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const resting = timer && !timer.ready && timer.kind !== 'switch' ? timer : null
   const holding = work && !work.auto ? work : null
   const lastSet = isLastSet(entries, cur) && mode !== 'time'
@@ -179,6 +182,7 @@ export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStart
       </div>
     </div>
 
+    {swipeHint && <p className="lean-hint">← Swipe the card left to do this exercise later</p>}
     <div className="lean-go">
       {holding ? <button type="button" className="lean-pill gold" onClick={() => ui.finishWorkEarly()}>{clock(holding.left)} · done</button>
         : resting ? <>

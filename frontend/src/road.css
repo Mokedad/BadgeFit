@@ -414,3 +414,4 @@ body.bf-session .lean-pill.rest,body.bf-session .lean-adj{background:rgba(255,25
 
 /* Tap targets: every button is at least 44 px across (Apple's guideline), without changing how it looks. */
 .rd-mgo, .rd-vb, .pf-atts li button { min-width: 44px; min-height: 44px; }
+body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;color:rgba(255,255,255,.75)}

@@ -13,6 +13,9 @@ describe('wordsToNumbers', () => {
 describe('parseCommand', () => {
   const cases = [
     ['Done 15 reps on 20kg', { type: 'set', reps: 15, weight: 20 }],
+    ['sit done', { type: 'set' }],
+    ['sat 12 reps', { type: 'set', reps: 12 }],
+    ['seat, 8 at 60', { type: 'set', reps: 8, weight: 60 }],
     ['did 6 reps on 20 kilos', { type: 'set', reps: 6, weight: 20 }],
     ['Hayden, 8 at 62.5', { type: 'set', reps: 8, weight: 62.5 }],
     ['80 kilos for 6', { type: 'set', reps: 6, weight: 80 }],
