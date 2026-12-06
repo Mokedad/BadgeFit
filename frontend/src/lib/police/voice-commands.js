@@ -90,8 +90,22 @@ export function parseSet(raw) {
 // those are read as "set" unless the words say otherwise.
 export function unmishearSet(text) { return String(text || '').replace(/\b(sit|sat|seat|sett|sets)\b/g, 'set') }
 
+// Units and small words that speech gets wrong: "KG's", "kilos", "reps" with an s, "to" for "two".
+// Stray symbols ("$") and the fragments that come with them are dropped. Pure.
+export function normaliseSpeech(text) {
+  let s = String(text || '').toLowerCase()
+  s = s.replace(/\$\s*\.?\d*/g, ' ')                                  // "$.15" is noise
+  s = s.replace(/\b(kg'?s|kgs|kilos|kilo|kilograms|kilogram|k g)\b/g, 'kg')
+  s = s.replace(/\b(lbs|pounds)\b/g, 'lb')
+  s = s.replace(/\b(reps'|repetitions|wreps|rebs)\b/g, 'reps')
+  // A number word that sounds like a small number, only when a unit follows: "to reps" is two reps.
+  s = s.replace(/\b(to|too|tu)\s+(reps|rep|kg|lb)\b/g, '2 $2').replace(/\b(for|fore)\s+(reps|rep)\b/g, '4 $2')
+  s = s.replace(/\b(won|wun)\s+(reps|rep)\b/g, '1 $2').replace(/\b(ate)\s+(reps|rep)\b/g, '8 $2')
+  return s.replace(/\s+/g, ' ').trim()
+}
+
 export function parseCommand(raw) {
-  const text = unmishearSet(wordsToNumbers(raw).replace(/^(hey |hi |ok |okay )?(hayden|haydn|heyden|haiden|aidan|aiden)[, ]*/, '').replace(/[.!?]+$/, '').trim())
+  const text = unmishearSet(normaliseSpeech(wordsToNumbers(raw)).replace(/^(hey |hi |ok |okay )?(hayden|haydn|heyden|haiden|aidan|aiden)[, ]*/, '').replace(/[.!?]+$/, '').trim())
   if (!text) return null
 
   if (/\b(wrap( it)? up|finish (the |my )?(workout|session)|end (the |my )?(workout|session)|i'?m done for (today|the day)|that'?s (it|me) for today)\b/.test(text)) return { type: 'finish' }
