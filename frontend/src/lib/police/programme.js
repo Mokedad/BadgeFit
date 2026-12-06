@@ -87,7 +87,6 @@ const GYM = {
       ['0599', 2, 3, 'lift'], // lever seated leg curl (hamstrings for sprinting)
       ['0514', 3, 4, 'bw'], // jump squat (vertical jump)
       ['0549', 3, 3, 'lift'], // kettlebell swing
-      ['3420', 3, 3, ['hold', 30, 45]], // v-sit on floor
     ],
   },
   arms: {
