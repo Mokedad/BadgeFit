@@ -1184,6 +1184,18 @@ function ActiveWorkout() {
   const workKey = useUI(s => s.work?.endsAt)
   const timerKey = useUI(s => s.timer && `${s.timer.endsAt}:${s.timer.forIdx ?? ''}`)
   const readyRestEnds = useUI(s => (s.timer?.ready ? s.timer.endsAt : undefined))
+  // The rest after an exercise's last set is over: on to the next exercise by itself, so nobody
+  // has to tap the card. A skipped rest doesn't count; only a rest that ran out.
+  useEffect(() => {
+    if (!readyRestEnds) return
+    const A0 = useStore.getState().S.active
+    if (!A0 || !A0.entries?.length) return
+    const e0 = A0.entries[A0.cur]
+    if (!e0 || (e0.sets || []).some(x => !x?.done)) return
+    const nx0 = nextExercise(A0.entries, A0.cur, A0.later || [])
+    if (nx0 == null) return
+    update(st => { if (st.active) { st.active.later = cleanLater(st.active.entries, st.active.later || []); st.active.cur = nx0 } })
+  }, [readyRestEnds]) // eslint-disable-line react-hooks/exhaustive-deps
   const A = S.active
   const editing = !!A.editingWorkoutId
   // A past workout has no rest to time — the sets were done days ago. The work timer for

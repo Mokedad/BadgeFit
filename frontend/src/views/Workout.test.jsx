@@ -2984,7 +2984,7 @@ describe('workout controls: the more menu and the set menu', () => {
   })
 
   // #532: the rest after a timed exercise's last set runs out, and the next exercise comes up.
-  it('after the last hold\'s rest runs out, Cards moves on to the next exercise; weighted work waits', async () => {
+  it('after the last set\'s rest runs out, Cards moves on to the next exercise, weighted or timed', async () => {
     const plank = exercise('plain-plank', [true, true], { target: { mode: 'time', sec: 30 } })
     await mount([plank, exercise('plain-row', [false])], 0)
     mocks.timer = { ready: true, left: 0, forIdx: 0, endsAt: 123 }
@@ -2995,7 +2995,7 @@ describe('workout controls: the more menu and the set menu', () => {
     await mount([exercise('plain-bench', [true, true]), exercise('plain-row', [false])], 0)
     mocks.timer = { ready: true, left: 0, forIdx: 0, endsAt: 124 }
     await rerender()
-    expect(mocks.S.active.cur).toBe(0)
+    expect(mocks.S.active.cur).toBe(1)
     mocks.timer = null
   })
 
