@@ -2650,6 +2650,7 @@ function ActiveWorkout() {
       onTick={(idx, i, side, onFocusProgress) => checkedToggle(idx, i, side || undefined, { onFocusProgress })}
       onField={setField}
       onMutateSet={(idx, i, fn) => mutEntry(idx, entry => { entry.sets[i] = fn(entry.sets[i]) })}
+      onSkipSet={(idx, i) => { if (i >= 0) mutEntry(idx, entry => { entry.sets = removeRowAt(entry.sets, i) }) }}
       onStartTimed={(idx, i, onFocusProgress) => startTimed(idx, i, onFocusProgress)}
       onJump={selectFocusEntry}
       onMenu={openPlainMenu}

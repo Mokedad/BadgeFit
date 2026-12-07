@@ -64,7 +64,7 @@ function Num({ value, suffix, onStep, label }) {
   </span>
 }
 
-export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStartTimed, onJump, onMenu, onLater, onDone }) {
+export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStartTimed, onJump, onMenu, onLater, onDone, onSkipSet }) {
   // One in-session look: the gym session in BadgeFit navy, like the run (road.css, body.bf-session).
   useEffect(() => { document.body.classList.add('bf-session'); return () => document.body.classList.remove('bf-session') }, [])
   const S = useStore(s => s.S)
@@ -190,7 +190,10 @@ export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStart
           <button type="button" className="lean-pill rest" onClick={() => ui.skipRest()}>Rest <b>{clock(resting.left)}</b> · skip</button>
           <button type="button" className="lean-adj" onClick={() => ui.addRest(15)}>+15</button>
         </>
-        : row ? <button type="button" className="lean-pill gold" onClick={tick}>{buttonLabel({ mode, warm, setNo, sec: valOf(row, side, 'sec') || e.target?.sec, last: lastSet, side })}</button>
+        : row ? <>
+          <button type="button" className="lean-pill gold" onClick={tick}>{buttonLabel({ mode, warm, setNo, sec: valOf(row, side, 'sec') || e.target?.sec, last: lastSet, side })}</button>
+          {onSkipSet && <button type="button" className="lean-adj" aria-label="Skip this set" onClick={() => onSkipSet(cur, nextSetIdx(e))}>Skip set</button>}
+        </>
         : null}
     </div>
   </div>
