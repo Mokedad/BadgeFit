@@ -415,3 +415,13 @@ body.bf-session .lean-pill.rest,body.bf-session .lean-adj{background:rgba(255,25
 /* Tap targets: every button is at least 44 px across (Apple's guideline), without changing how it looks. */
 .rd-mgo, .rd-vb, .pf-atts li button { min-width: 44px; min-height: 44px; }
 body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;color:rgba(255,255,255,.75)}
+
+/* Option tiles (components/OptionTiles.jsx): big round symbols, one word each. */
+.ot{padding:4px 4px 12px}
+.ot-title{margin:0 0 14px;text-align:center;font-weight:800;font-size:18px;color:var(--label)}
+.ot-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.ot-tile{display:flex;flex-direction:column;align-items:center;gap:10px;border:0;border-radius:24px;padding:18px 10px;min-height:44px;background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 2px 14px rgba(11,26,54,.08)}
+.ot-ico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#ffc629;color:#111;font-size:28px}
+.ot-tile.danger .ot-ico{background:#e5484d;color:#fff}
+.ot-tile.on .ot-ico{background:#23a35d;color:#fff}
+.ot-lbl{font-weight:800;font-size:16px}

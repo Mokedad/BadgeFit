@@ -51,6 +51,7 @@ import { durationSheet } from '../components/DurationWheel.jsx'
 import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.js'
 import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
+import { optionTiles } from '../components/OptionTiles.jsx'
 import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, exitWorkoutEdit, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, barWeightSheet, menuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet, finishWorkoutSheet, finishWorkoutNow, swapActiveWorkoutToBackup, setNoteSheet, swapActiveWorkoutTo } from '../sheets.jsx'
 import { afterScrollRestore, scrollRestorePending } from '../components/Modals.jsx'
 import { effortColor } from '../lib/effort.js'
@@ -1866,16 +1867,13 @@ function ActiveWorkout() {
   // Layout here stays this session's own (s.active.workoutView); the settings sheet's Layout is
   // the saved one.
   // BadgeFit member: the one menu, beside Finish, on the exercise in view. Remove first.
-  const openPlainMenu = () => menuSheet({
+  const openPlainMenu = () => optionTiles({
     title: A.entries[cur] ? exerciseNameFor(exOr(A.entries[cur].id)) : undefined,
-    titleClass: A.entries[cur] ? exerciseNameClass(exOr(A.entries[cur].id)) : '',
-    sections: [
-      { items: [A.entries[cur] && { icon: 'trash', danger: true, label: t('Remove exercise'), onClick: removeExerciseSheet }] },
-      { items: [
-        A.entries[cur] && { icon: 'swap', label: t('Swap exercise'), onClick: () => swapExercise(cur) },
-        A.entries[cur] && { icon: 'timer', label: t('Rest timer'), onClick: () => openExerciseRest(cur) },
-        { icon: 'sparkles', label: 'Hayden on screen', on: haydenOn(S), onClick: () => update(s => { s.police = { ...(s.police || {}), haydenOff: haydenOn(s) ? true : undefined } }) },
-      ] },
+    tiles: [
+      A.entries[cur] && { icon: 'swap', label: t('Swap'), onClick: () => swapExercise(cur) },
+      A.entries[cur] && { icon: 'timer', label: t('Rest'), onClick: () => openExerciseRest(cur) },
+      { icon: 'sparkles', label: 'Hayden', on: haydenOn(S), onClick: () => update(s => { s.police = { ...(s.police || {}), haydenOff: haydenOn(s) ? true : undefined } }) },
+      A.entries[cur] && { icon: 'trash', danger: true, label: t('Remove'), onClick: removeExerciseSheet },
     ],
   })
   const openViewMenu = () => bfPlain ? openPlainMenu() : menuSheet({
