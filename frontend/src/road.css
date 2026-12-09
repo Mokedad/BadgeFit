@@ -425,3 +425,11 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .ot-tile.danger .ot-ico{background:#e5484d;color:#fff}
 .ot-tile.on .ot-ico{background:#23a35d;color:#fff}
 .ot-lbl{font-weight:800;font-size:16px}
+
+/* Beep test, simpler: two facts, one start button, the rest folded away (components/BeepTrainer.jsx). */
+.bt-facts{display:flex;gap:12px;justify-content:center;margin:8px 0 12px}
+.bt-facts>div{display:flex;flex-direction:column;align-items:center;min-width:120px;padding:14px 16px;border-radius:20px;background:var(--surface-2,var(--surface))}
+.bt-facts b{font-size:30px;line-height:1.1}
+.bt-facts span{font-size:13px;color:var(--label-2)}
+.bt-how{margin-top:14px;text-align:center}
+.bt-how summary{cursor:pointer;color:var(--label-2);font-size:14px}

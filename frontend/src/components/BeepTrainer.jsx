@@ -103,17 +103,21 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
 
     {phase === 'setup' && <div className="rp-body">
       <div className="rp-emoji"><Icon name="speaker" /></div>
-      <h2>Beep test</h2>
-      <CourseDiagram id="beep" />
-      <ol className="rp-steps">
-        <li>Mark two lines <b>20 m</b> apart on a flat, grippy surface (a court is perfect).</li>
-        <li>Warm up 10 minutes: easy jog, a few strides.</li>
-        <li>One beep: be at the other line. Three beeps: next level, a bit faster.</li>
-        <li>Miss a line, catch up on the next one. Miss two in a row: tap <b>I'm out</b>.</li>
-      </ol>
-      <p className="rp-sub">Pass mark <b>{target}</b> (about {fmt(passT || 0)} in) · your goal <b>{goal}</b>.</p>
-      <p className="rp-hint">Volume up. The screen stays on while it runs.</p>
+      <div className="bt-facts">
+        <div><b>20 m</b><span>between lines</span></div>
+        <div><b>{target}</b><span>pass mark</span></div>
+      </div>
+      <p className="rp-hint">Volume up. The screen stays on.</p>
       <button className="pf-go bt-start" onClick={start} aria-label="Start"><Icon name="play" /></button>
+      <details className="bt-how">
+        <summary>How it works</summary>
+        <ol className="rp-steps">
+          <li>Two lines, <b>20 m</b> apart. Warm up first.</li>
+          <li>One beep: reach the other line. Three beeps: faster.</li>
+          <li>Miss two in a row: tap <b>I'm out</b>.</li>
+        </ol>
+        <CourseDiagram id="beep" />
+      </details>
     </div>}
 
     {phase === 'count' && <div className="rp-body">
@@ -123,10 +127,10 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     </div>}
 
     {phase === 'run' && pos && !pos.finished && <div className="rp-body">
-      <div className="rp-kind">Level {pos.level}</div>
-      <div className="rp-time">{pos.level}.{pos.shuttle}</div>
+      <div className="rp-kind">Level</div>
+      <div className="rp-time">{pos.level}</div>
       <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
-      <p className="rp-sub">{passT && now < passT ? `Pass mark ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Pass mark done. Goal ${goal} in ${fmt(goalT - now)}` : 'Past your goal. Every shuttle is a bonus.'}</p>
+      <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
       <button className="bt-out" onClick={stop} aria-label="I'm out"><Icon name="stop" /></button>
     </div>}
 
