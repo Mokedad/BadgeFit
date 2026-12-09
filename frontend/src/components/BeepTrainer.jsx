@@ -83,6 +83,33 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     return () => clearInterval(timer.current)
   }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Back: to the start of this level if you are into it, otherwise to the start of the one before.
+  // Time paused stays paused; the beeps from that point come again.
+  function backLevel() {
+    if (phase !== 'run') return
+    const el = elapsed()
+    const starts = schedule.filter(b => b.newLevel).map(b => b.t)
+    const before = starts.filter(t => t <= el - 3)
+    const target = before.length ? before[before.length - 1] : 0
+    const at = (pausedAt.current ?? performance.now())
+    pausedMs.current = at - t0.current - target * 1000
+    next.current = schedule.findIndex(b => b.t >= target - 0.01)
+    if (next.current < 0) next.current = schedule.length
+    say('Back to level ' + (starts.indexOf(target) + 1) + '.')
+    setNow(target)
+  }
+
+  // Swipe on the run screen: right goes back a level, left pauses or carries on.
+  const swipe = useRef(null)
+  const swipeDown = e => { swipe.current = { x: e.clientX, y: e.clientY } }
+  const swipeUp = e => {
+    const d = swipe.current; swipe.current = null
+    if (!d) return
+    const dx = e.clientX - d.x, dy = e.clientY - d.y
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    if (dx > 0) backLevel(); else togglePause()
+  }
+
   function togglePause() {
     if (phase !== 'run') return
     if (pausedAt.current == null) { pausedAt.current = performance.now(); setPaused(true); clearInterval(timer.current); say('Paused.') }
@@ -137,12 +164,13 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       <p className="rp-sub">Stand behind the line.</p>
     </div>}
 
-    {phase === 'run' && pos && !pos.finished && <div className="rp-body">
+    {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
       <div className="rp-kind">Level</div>
       <div className="rp-time">{pos.level}</div>
       <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
       <div className="bt-row">
+        <button className="bt-pause" onClick={backLevel} aria-label="Back a level"><Icon name="chevronLeft" /></button>
         <button className="bt-pause" onClick={togglePause} aria-label={paused ? 'Carry on' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} /></button>
         <button className="bt-out" onClick={stop} aria-label="I'm out"><Icon name="stop" /></button>
       </div>
