@@ -229,6 +229,9 @@ function JarvisSwitches({ S, P }) {
   }
   // Folded: one line, "Hayden's settings", opened when wanted (nudge, voice, music, beeps).
   return <details className="pf-jsw pf-jsw-fold"><summary><span>Hayden's settings</span><Icon name="chevronDown" /></summary>
+    {/* PCT Lite: the beep test and the standards without handgrip, for people who only want those. */}
+    <label className="pf-jsw-row"><span><b>PCT Lite</b><small>Beep test and standards only. Handgrip is left out, so this is not the full PCT. Free</small></span>
+      <Switch checked={P.lite === true} onChange={() => setP({ lite: P.lite !== true })} aria-label="PCT Lite" /></label>
     {/* His spoken voice: off unless wanted (lib/police/voice.js). Text, tones and taps otherwise. */}
     <label className="pf-jsw-row"><span><b>Hayden's voice</b><small>Off: he talks in text, and tones and taps keep the time. On: he reads his lines out loud</small></span>
       <Switch checked={P.voice === true} onChange={() => setP({ voice: P.voice !== true })} aria-label="Hayden's voice" /></label>

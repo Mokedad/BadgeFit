@@ -3,7 +3,7 @@
 // list: what an applicant looks up most, given before anything is asked of them.
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { STANDARDS, BEEP_LEVELS, DEFAULT_BEEP_TARGET } from '../lib/police/standards.js'
+import { activeStandards, BEEP_LEVELS, DEFAULT_BEEP_TARGET } from '../lib/police/standards.js'
 import { STANDARDS_SOURCE } from '../lib/police/why.js'
 import { TEST_WEEK } from '../lib/police/test-week.js'
 import CourseDiagram from './CourseDiagram.jsx'
@@ -17,7 +17,7 @@ function Guide() {
     <p className="pg-k">Free · yours to keep</p>
     <h3 className="pg-t">PCT pocket guide</h3>
     <h4 className="pg-h">The six standards</h4>
-    {STANDARDS.map(std => <details key={std.id} className="pg-std">
+    {activeStandards().map(std => <details key={std.id} className="pg-std">
       <summary><b>{std.name}</b><span>{mark(std)}</span></summary>
       <p>{std.how}</p>
       {std.tip && <p className="pg-tip">{std.tip}</p>}

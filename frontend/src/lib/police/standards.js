@@ -44,6 +44,13 @@ export const STANDARDS = [
 
 export const standardById = id => STANDARDS.find(s => s.id === id) || null
 
+// PCT Lite (BadgeFit): the beep test and the standards without handgrip. The switch is set from
+// the saved profile (store/useStore.js), so every screen that reads the standards follows it.
+let LITE = false
+export const setLiteMode = on => { LITE = !!on }
+export const isLiteMode = () => LITE
+export const activeStandards = () => (LITE ? STANDARDS.filter(s => s.id !== 'grip') : STANDARDS)
+
 // --- beep test ---------------------------------------------------------------------------
 // The standard 20 m multistage shuttle run (Ramsbottom et al. 1988, the "beep test"): shuttles
 // per level as on its recording sheet; level 1 at 8.0 km/h, level 2 at 9.0, then 0.5 km/h more
@@ -143,7 +150,7 @@ export function latestResult(results, id) {
  * progress, untested standards counting as 0).
  */
 export function readiness(results, beepTarget = DEFAULT_BEEP_TARGET) {
-  const rows = STANDARDS.map(std => {
+  const rows = activeStandards().map(std => {
     const latest = latestResult(results, std.id)
     return { std, latest, ev: latest ? evaluate(std.id, latest.v, beepTarget) : null }
   })
