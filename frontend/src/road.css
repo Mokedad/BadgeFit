@@ -433,3 +433,5 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .bt-facts span{font-size:13px;color:var(--label-2)}
 .bt-how{margin-top:14px;text-align:center}
 .bt-how summary{cursor:pointer;color:var(--label-2);font-size:14px}
+.bt-row{display:flex;gap:16px;justify-content:center;align-items:center}
+.bt-pause{min-width:64px;min-height:64px;border-radius:50%;border:0;background:var(--surface-2,var(--surface));color:var(--label);display:grid;place-items:center;font-size:24px}

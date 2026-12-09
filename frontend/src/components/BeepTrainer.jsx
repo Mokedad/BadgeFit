@@ -24,6 +24,10 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
   const [now, setNow] = useState(0)
   const [score, setScore] = useState('')
   const t0 = useRef(0), next = useRef(0), timer = useRef(null), countdown = useRef(null), wake = useRef(null), said = useRef(new Set())
+  // Pause: the clock stops and the time spent paused is not counted (elapsed() is the test's time).
+  const pausedAt = useRef(null), pausedMs = useRef(0)
+  const elapsed = () => ((pausedAt.current ?? performance.now()) - t0.current - pausedMs.current) / 1000
+  const [paused, setPaused] = useState(false)
   const tones = useRef(null), autoT = useRef(null)
   const [saved, setSaved] = useState(false)
   const goalLevel = Number(String(goal).split('.')[0]) || 7
@@ -41,7 +45,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
   useRemote(c => { if (phase === 'setup' && (c === 'play' || c === 'toggle')) start(); else if (phase === 'run' && (c === 'pause' || c === 'toggle')) stop() })
 
   const tick = () => {
-    const el = (performance.now() - t0.current) / 1000
+    const el = elapsed()
     while (next.current < schedule.length && schedule[next.current].t <= el) {
       const b = schedule[next.current++]
       if (b.newLevel) { tones.current.level.play(); try { navigator.vibrate?.([150, 80, 150, 80, 150]) } catch { /* none */ } if (b.level < 21) say(`Level ${b.level + 1}`) }
@@ -59,6 +63,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     primeSpeech()
     try { navigator.wakeLock?.request('screen').then(w => { wake.current = w }).catch(() => {}) } catch { /* not offered */ } screenOn('beep', true);
     t0.current = performance.now() + COUNT * 1000
+    pausedAt.current = null; pausedMs.current = 0; setPaused(false)
     next.current = 0
     setPhase('count')
     say('Get ready. Level 1.')
@@ -68,7 +73,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       if (n > 0 && n <= 3) tones.current.count.play()
       if (n <= 0) { clearInterval(countdown.current); tones.current.shuttle.play(); setPhase('run') }
     }, 1000)
-    timer.current = setInterval(() => setNow((performance.now() - t0.current) / 1000), 100)
+    timer.current = setInterval(() => setNow(elapsed()), 100)
   }
 
   useEffect(() => {
@@ -78,9 +83,15 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     return () => clearInterval(timer.current)
   }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  function togglePause() {
+    if (phase !== 'run') return
+    if (pausedAt.current == null) { pausedAt.current = performance.now(); setPaused(true); clearInterval(timer.current); say('Paused.') }
+    else { pausedMs.current += performance.now() - pausedAt.current; pausedAt.current = null; setPaused(false); say('Carry on.'); clearInterval(timer.current); timer.current = setInterval(tick, 50) }
+  }
+
   function stop() {
     clearInterval(timer.current)
-    const el = (performance.now() - t0.current) / 1000
+    const el = elapsed()
     const s = scoreAt(schedule, el)
     setScore(s)
     setPhase('out')
@@ -131,7 +142,10 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       <div className="rp-time">{pos.level}</div>
       <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
-      <button className="bt-out" onClick={stop} aria-label="I'm out"><Icon name="stop" /></button>
+      <div className="bt-row">
+        <button className="bt-pause" onClick={togglePause} aria-label={paused ? 'Carry on' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} /></button>
+        <button className="bt-out" onClick={stop} aria-label="I'm out"><Icon name="stop" /></button>
+      </div>
     </div>}
 
     {phase === 'out' && <div className="rp-body">
