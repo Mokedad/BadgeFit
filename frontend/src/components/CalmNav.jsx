@@ -69,6 +69,6 @@ export default function CalmNav() {
   return <nav className="calm-nav three" aria-label="BadgeFit">
     {tab('road', 'road', 'Road', '/home')}
     {tab('community', 'crew', 'Community', '/community')}
-    {tab('pct', 'target', 'My ' + name, '/police?tab=tests')}
+    <button className={key === 'pct' ? 'on' : ''} aria-current={key === 'pct' ? 'page' : undefined} aria-label={'My ' + name + ' (PCT Lite)'} onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: true } }); nav('/home', { replace: true }) }}><Icon name="target" /></button>
   </nav>
 }
