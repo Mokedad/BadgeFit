@@ -435,3 +435,10 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .bt-how summary{cursor:pointer;color:var(--label-2);font-size:14px}
 .bt-row{display:flex;gap:16px;justify-content:center;align-items:center}
 .bt-pause{min-width:64px;min-height:64px;border-radius:50%;border:0;background:var(--surface-2,var(--surface));color:var(--label);display:grid;place-items:center;font-size:24px}
+
+/* PCT Lite home: four round controls over the beep test (components/BeepTrainer.jsx, home mode). */
+.bt-home{min-height:100%;padding-top:12px}
+.bt-circles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center;margin:0 auto 14px;max-width:360px}
+.bt-circle{width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(15,23,42,.35);color:#fff;display:grid;place-items:center;font-size:26px}
+.bt-circle.on{background:#ffc629;border-color:#ffc629;color:#111}
+.bt-circle:disabled{opacity:.4}

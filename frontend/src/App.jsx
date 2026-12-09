@@ -1,3 +1,4 @@
+import BeepTrainer from './components/BeepTrainer.jsx'
 import { restoreTarget, rememberable } from './lib/police/last-route.js'
 const LAST_ROUTE = 'badgefit_last_route'
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -109,6 +110,8 @@ const History = lazyView(() => import('./views/History.jsx'))
 const Library = lazyView(() => import('./views/Library.jsx'))
 const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 const PoliceFit = lazyView(() => import('./views/PoliceFit.jsx'))
+// PCT Lite's home: the beep test with four round controls (components/BeepTrainer.jsx, home mode).
+const LiteHome = () => <BeepTrainer home />
 const LinkApp = lazyView(() => import('./views/LinkApp.jsx'))
 // BadgeFit: the phone app sent the browser here to link it (views/LinkApp.jsx). Kept through the
 // sign-in, which comes back on another screen.
@@ -395,7 +398,7 @@ function Shell() {
 
   const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
     <Routes location={l}>
-      <Route path="/home" element={<Home />} />
+      <Route path="/home" element={S.police?.lite === true ? <LiteHome /> : <Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       <Route path="/plan" element={<Plan />} />

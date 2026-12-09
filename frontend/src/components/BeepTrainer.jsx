@@ -18,7 +18,12 @@ import '../police.css'
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 const COUNT = 5
 
-export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, remote = true, onClose, onSave }) {
+export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, remote = true, onClose, onSave, home = false }) {
+  // PCT Lite's start screen (home): four round buttons, play/stop, pause, Hayden's voice, vibration.
+  // The beep itself always sounds.
+  const police = useStore(s => s.S.police) || {}
+  const setPolice = patch => useStore.getState().update(s => { s.police = { ...(s.police || {}), ...patch } })
+  const buzz = pat => { if (police.vibrate === false) return; try { navigator.vibrate?.(pat) } catch { /* none */ } }
   const schedule = useMemo(() => beepSchedule(), [])
   const [phase, setPhase] = useState('setup') // setup | count | run | out
   const [now, setNow] = useState(0)
@@ -48,8 +53,8 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     const el = elapsed()
     while (next.current < schedule.length && schedule[next.current].t <= el) {
       const b = schedule[next.current++]
-      if (b.newLevel) { tones.current.level.play(); try { navigator.vibrate?.([150, 80, 150, 80, 150]) } catch { /* none */ } if (b.level < 21) say(`Level ${b.level + 1}`) }
-      else { tones.current.shuttle.play(); try { navigator.vibrate?.(120) } catch { /* none */ } }
+      if (b.newLevel) { tones.current.level.play(); buzz([150, 80, 150, 80, 150]); if (b.level < 21) say(`Level ${b.level + 1}`) }
+      else { tones.current.shuttle.play(); buzz(120) }
       if (passT && Math.abs(b.t - passT) < 0.01 && !said.current.has('pass')) { said.current.add('pass'); setTimeout(() => say('That is the pass mark. Keep going.'), 900) }
       if (goalT && Math.abs(b.t - goalT) < 0.01 && !said.current.has('goal')) { said.current.add('goal'); setTimeout(() => say('Goal reached. Everything now is a bonus.'), 900) }
     }
@@ -132,6 +137,25 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
   const pos = phase === 'run' ? positionAt(schedule, now) : null
   const p = score && evaluate('beep', score, target), g = score && evaluate('beep', score, goal)
 
+  const playStop = () => (phase === 'run' ? stop() : phase === 'setup' || phase === 'out' ? start() : null)
+  if (home) return <div className={'rp bt bt-home ' + (phase === 'run' ? 'rp-work' : 'rp-warm')} role="region" aria-label="Beep test">
+    <div className="bt-circles" role="toolbar" aria-label="Beep test controls">
+      <button className="bt-circle" onClick={playStop} aria-label={phase === 'run' ? 'Stop' : 'Play'}><Icon name={phase === 'run' ? 'stop' : 'play'} /></button>
+      <button className="bt-circle" onClick={togglePause} disabled={phase !== 'run'} aria-label={paused ? 'Carry on' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} /></button>
+      <button className={'bt-circle' + (police.voice === true ? ' on' : '')} onClick={() => setPolice({ voice: police.voice !== true })} aria-pressed={police.voice === true} aria-label="Hayden's voice"><Icon name="chat" /></button>
+      <button className={'bt-circle' + (police.vibrate !== false ? ' on' : '')} onClick={() => setPolice({ vibrate: police.vibrate === false ? undefined : false })} aria-pressed={police.vibrate !== false} aria-label="Vibration"><Icon name="vibrate" /></button>
+    </div>
+    {phase === 'setup' && <div className="rp-body">
+      <div className="bt-facts"><div><b>20 m</b><span>between lines</span></div><div><b>{target}</b><span>pass mark</span></div></div>
+      <p className="rp-hint">Volume up. The beep always sounds.</p>
+    </div>}
+    {phase === 'count' && <div className="rp-body"><div className="rp-kind">Get ready</div><div className="rp-time">{Math.max(1, Math.ceil(-now))}</div></div>}
+    {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
+      <div className="rp-kind">Level</div><div className="rp-time">{pos.level}</div>
+      <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
+    </div>}
+    {phase === 'out' && <div className="rp-body"><h2>{score ? `Level ${score}` : 'No shuttles yet'}</h2></div>}
+  </div>
   return <div className={'rp bt ' + (phase === 'run' ? 'rp-work' : 'rp-warm')} role="dialog" aria-label="Beep test">
     <div className="rp-top">
       <button className="rp-x" onClick={() => { if (phase === 'run' && !confirm('Stop the beep test?')) return; clearInterval(timer.current); clearInterval(countdown.current); onClose() }} aria-label="Close">✕</button>
