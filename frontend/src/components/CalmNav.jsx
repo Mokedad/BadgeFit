@@ -63,7 +63,7 @@ export default function CalmNav() {
     return <nav className="calm-nav three lite" aria-label="PCT Lite">
       {lab('road', 'timer', 'Beep test', '/home')}
       {lab('pct', 'target', 'PCT', '/police?tab=tests')}
-      <a className="lite-tab upgrade" href="https://badgefit.com.au/" target="_blank" rel="noopener"><Icon name="star" /><span>BadgeFit</span></a>
+      <button className="lite-tab upgrade" onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: false } }); nav('/home', { replace: true }) }}><Icon name="star" /><span>BadgeFit</span></button>
     </nav>
   }
   return <nav className="calm-nav three" aria-label="BadgeFit">
