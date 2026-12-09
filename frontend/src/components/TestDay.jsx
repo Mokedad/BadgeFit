@@ -205,12 +205,17 @@ export function readDraft() {
 }
 const writeDraft = d => { try { if (d) localStorage.setItem(DRAFT, JSON.stringify(d)); else localStorage.removeItem(DRAFT) } catch { /* private mode */ } }
 
-export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, testName = 'PCT', onClose, onSave }) {
-  const draft = useRef(readDraft())
-  const [step, setStep] = useState(draft.current ? Math.min(draft.current.step, TEST_ORDER.length - 1) : -1) // -1 intro, 0..5 a standard, 6 the read-out
+export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, testName = 'PCT', onClose, onSave, only = null, lite = false }) {
+  // `only`: one standard picked from PCT Lite's board, straight in, no intro and no saved draft.
+  // `lite`: PCT Lite's run of the standards, without handgrip.
+  const order = only ? [only] : lite ? TEST_ORDER.filter(x => x !== 'grip') : TEST_ORDER
+  const draft = useRef(only ? null : readDraft())
+  const [step, setStep] = useState(only ? 0 : draft.current ? Math.min(draft.current.step, order.length - 1) : -1) // -1 intro, 0..5 a standard, 6 the read-out
   const [resting, setResting] = useState(null) // { until } between standards
   const [vals, setVals] = useState(draft.current?.vals || {})
-  useEffect(() => { if (step >= 0 && step < TEST_ORDER.length) writeDraft({ day: today(), step, vals }) }, [step, vals])
+  useEffect(() => { if (!only && step >= 0 && step < order.length) writeDraft({ day: today(), step, vals }) }, [step, vals]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Picked from the board: say what it is and how it is tested, once.
+  useEffect(() => { if (!only) return; primeSpeech(); const sd = standardById(only); if (sd) say(`${sd.name}. ${sd.how}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [beep, setBeep] = useState(false)
   const [, tick] = useState(0)
   const wake = useRef(null)
@@ -218,9 +223,9 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   // Picked up part way: the screen stays on, as it does from the start.
   useEffect(() => { if (!draft.current) return; try { navigator.wakeLock?.request('screen').then(w => { wake.current = w }).catch(() => {}) } catch { /* not offered */ } screenOn('test', true) }, [])
   useEffect(() => { if (!resting) return; const i = setInterval(() => tick(x => x + 1), 500); return () => clearInterval(i) }, [resting])
-  useEffect(() => { if (resting && Date.now() >= resting.until) { setResting(null); say(`Rest is up. ${standardById(TEST_ORDER[step]).name}. Let us go.`) } })
+  useEffect(() => { if (resting && Date.now() >= resting.until) { setResting(null); say(`Rest is up. ${standardById(order[step]).name}. Let us go.`) } })
 
-  const id = TEST_ORDER[step]
+  const id = order[step]
   const std = id && standardById(id)
   const v = id ? vals[id] : null
   const ev = id && v != null ? evaluate(id, v, target) : null
@@ -230,23 +235,25 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
     primeSpeech()
     try { navigator.wakeLock?.request('screen').then(w => { wake.current = w }).catch(() => {}) } catch { /* not offered */ } screenOn('test', true);
     setStep(0)
-    say(`Test day. First, ${standardById(TEST_ORDER[0]).name.toLowerCase()}. ${standardById(TEST_ORDER[0]).how}`)
+    say(`Test day. First, ${standardById(order[0]).name.toLowerCase()}. ${standardById(order[0]).how}`)
   }
   const next = () => {
     primeSpeech()
     const n = step + 1
-    if (n >= TEST_ORDER.length) {
+    if (n >= order.length) {
       setStep(n)
       say(testDayLine(testDaySummary(vals, target), testName))
       return
     }
     setStep(n)
-    if (!restsBefore(TEST_ORDER[n])) { say('Last one. A quick question about your grip.'); return }
+    if (!restsBefore(order[n])) { say('Last one. A quick question about your grip.'); return }
     setResting({ until: Date.now() + REST_SEC * 1000 })
-    say(`Good. Five minutes rest. Next up, ${standardById(TEST_ORDER[n]).name.toLowerCase()}.`)
+    say(`Good. Five minutes rest. Next up, ${standardById(order[n]).name.toLowerCase()}.`)
   }
 
-  const sum = step >= TEST_ORDER.length ? testDaySummary(vals, target) : null
+  const sum = step >= order.length ? testDaySummary(vals, target) : null
+  // One test, or PCT Lite's five: the read-out lists only the ones in this run.
+  if (sum && (only || lite)) { sum.rows = sum.rows.filter(r => order.includes(r.std.id)); sum.total = sum.rows.length }
 
   // The Apple Watch and AirPods start and stop the clock (Now Playing), for testing alone.
   useEffect(() => { if (std) pocketRemote({ on: true, title: std.name }) }, [std])
@@ -257,17 +264,17 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
 
   return <div className="rp td rp-warm" role="dialog" aria-label="Test day">
     <div className="rp-top">
-      <button className="rp-x" onClick={() => { if (step >= 0 && step < TEST_ORDER.length && !confirm('Leave test day? Scores not saved are lost.')) return; onClose() }} aria-label="Close">✕</button>
-      <span>Test day{step >= 0 && step < TEST_ORDER.length ? ` · ${step + 1} of ${TEST_ORDER.length}` : ''}</span>
+      <button className="rp-x" onClick={() => { if (step >= 0 && step < order.length && !confirm('Leave test day? Scores not saved are lost.')) return; onClose() }} aria-label="Close">✕</button>
+      <span>{only ? 'Test' : `Test day${step >= 0 && step < order.length ? ` · ${step + 1} of ${order.length}` : ''}`}</span>
       {std && !resting ? <button className="rp-x td-skipx" onClick={next} aria-label="Skip this one"><Icon name="skipForward" /></button> : <span />}
     </div>
-    {step >= 0 && step < TEST_ORDER.length && <div className="rp-prog"><span style={{ width: `${(step / TEST_ORDER.length) * 100}%` }} /></div>}
+    {step >= 0 && step < order.length && <div className="rp-prog"><span style={{ width: `${(step / order.length) * 100}%` }} /></div>}
 
     {step === -1 && <div className="rp-body">
       <div className="rp-emoji"><Icon name="clipboard" /></div>
       <h2>Test day</h2>
       <p className="rp-sub">Five tests with 5 minutes rest between, then one question about your grip. Do it once a week and watch the numbers move.</p>
-      <ol className="rp-steps">{TEST_ORDER.map(x => <li key={x}><Icon name={iconFor(standardById(x).icon)} /> {standardById(x).name}</li>)}</ol>
+      <ol className="rp-steps">{order.map(x => <li key={x}><Icon name={iconFor(standardById(x).icon)} /> {standardById(x).name}</li>)}</ol>
       <p className="rp-hint">20 m · 4 cones</p>
       <button className="pf-go bt-start" onClick={begin} aria-label="Start"><Icon name="play" /></button>
     </div>}

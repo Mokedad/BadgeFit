@@ -751,10 +751,9 @@ function StdSheet({ id, openBeep, openTest, close }) {
 // (symbol, your number, the mark, a tick once you reach it), and two big buttons. Few words.
 const LITE_ICON = { grip: 'grip', bridge: 'stopwatch', jump: 'arrowUp', pushups: 'arm', illinois: 'shuffle', beep: 'speaker' }
 const LITE_UNIT = { kg: 'kg', s: 's', cm: 'cm', reps: '', level: '' }
-function LitePct({ P, openBeep, openTest }) {
+function LitePct({ P, openBeep, openTest, openOne }) {
   const ready = readiness(P.results, P.beepTarget)
   const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
-  const openStd = id => useUI.getState().openSheet(close => <StdSheet id={id} openBeep={openBeep} openTest={openTest} close={close} />)
   const mark = std => (std.id === 'beep' ? `${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? '<' : ''}${std.min}${LITE_UNIT[std.unit] ?? ''}`)
   return <div className="lp">
     <div className="lp-score">
@@ -766,7 +765,7 @@ function LitePct({ P, openBeep, openTest }) {
       </div>
     </div>
     <div className="lp-grid">
-      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-card' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => openStd(std.id)}
+      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-card' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
         aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}, pass mark ${mark(std)}${ev?.pass ? ', reached' : ''}`}>
         {ev?.pass && <i className="lp-tick" aria-hidden="true"><Icon name="check" /></i>}
         <span className="lp-ico" aria-hidden="true"><Icon name={LITE_ICON[std.id] || 'target'} /></span>
@@ -1318,10 +1317,10 @@ export default function PoliceFit() {
       if (best) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       if (ev?.pass || best) shareWin(winText({ kind: 'result', name: 'Beep test', value: fmtResult('beep', v), pass: ev?.pass, best }))
     }} />}
-    {overlay === 'test' && <TestDay target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
+    {overlay?.startsWith('test') && <TestDay only={overlay.split(':')[1] || null} lite={P.lite === true} target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
       const add = testDayResults(vals, todayISO(), P.beepTarget || DEFAULT_BEEP_TARGET)
       setP(p => ({ results: [...(p.results || []), ...add] }))
-      setOverlay(null); setTab('tests'); useUI.getState().toast(`${add.length} results saved`)
+      setOverlay(null); setTab('tests'); useUI.getState().toast(`${add.length} ${add.length === 1 ? "result" : "results"} saved`)
       if (bestsOn([...(P.results || []), ...add], todayISO()).length) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       const passing = readiness([...(P.results || []), ...add], P.beepTarget).passed
       if (add.length) shareWin(`Test day done: ${passing} of 6 standards passing. ${passing === 6 ? 'Ready for the real thing!' : 'Back to work on the rest.'}`, 'win', `test:${todayISO()}`)
@@ -1340,7 +1339,7 @@ export default function PoliceFit() {
     </>}
     {tab === 'today' && <Today S={S} user={user} P={P} setTab={setTab} startRun={setRunning} openTest={() => setOverlay('test')} />}
     {tab === 'run' && <RunTab S={S} P={P} startRun={setRunning} />}
-    {tab === 'tests' && (calm ? (P.lite === true ? <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} /> : <MyPct S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)
+    {tab === 'tests' && (calm ? (P.lite === true ? <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} openOne={id => setOverlay('test:' + id)} /> : <MyPct S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)
       : <Tests S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)}
     {tab === 'plan' && <Plan S={S} P={P} />}
     {tab === 'strength' && <Strength S={S} P={P} />}
