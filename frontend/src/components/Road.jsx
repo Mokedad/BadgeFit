@@ -239,6 +239,12 @@ export default function Road() {
       </button>
     </div>
     {!guest && <Intake />}
+    {/* PCT Lite: just the beep test and the standards, one tap from the Road. */}
+    <button type="button" className="rd-lite" onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: true } }); window.location.hash = '#/home' }}>
+      <span className="rd-lite-i" aria-hidden="true"><Icon name="speaker" /></span>
+      <span><b>PCT Lite</b><small>Beep test and standards</small></span>
+      <Icon name="chevronRight" className="chev" />
+    </button>
     {!guest && <CrewStrip />}
     {!guest && P.afterTest !== 'passed' && <PassedOn />}
   </div>

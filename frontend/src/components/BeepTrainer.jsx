@@ -4,6 +4,7 @@
 // the PCT tab by itself a few seconds later (Run it again stops that), nothing to type. Timing: lib/police/beep-run.js, from the same level table the
 // standard is scored with. The screen stays awake while it runs. English only.
 import { screenOn } from '../lib/wakelock.js'
+import { useStore } from '../store/useStore.js'
 import Icon from './Icon.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { beepSchedule, positionAt, scoreAt, timeTo } from '../lib/police/beep-run.js'

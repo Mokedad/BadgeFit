@@ -747,6 +747,41 @@ function StdSheet({ id, openBeep, openTest, close }) {
   </div>
 }
 
+// PCT Lite's PCT tab: a game board, not a page. A score at the top, one card per standard
+// (symbol, your number, the mark, a tick once you reach it), and two big buttons. Few words.
+const LITE_ICON = { grip: 'grip', bridge: 'stopwatch', jump: 'arrowUp', pushups: 'arm', illinois: 'shuffle', beep: 'speaker' }
+const LITE_UNIT = { kg: 'kg', s: 's', cm: 'cm', reps: '', level: '' }
+function LitePct({ P, openBeep, openTest }) {
+  const ready = readiness(P.results, P.beepTarget)
+  const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
+  const openStd = id => useUI.getState().openSheet(close => <StdSheet id={id} openBeep={openBeep} openTest={openTest} close={close} />)
+  const mark = std => (std.id === 'beep' ? `${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? '<' : ''}${std.min}${LITE_UNIT[std.unit] ?? ''}`)
+  return <div className="lp">
+    <div className="lp-score">
+      <div className="lp-ring" style={{ '--p': ready.pct }} aria-label={`${ready.passed} of ${ready.total} at the pass mark`}><b>{ready.passed}</b><span>/{ready.total}</span></div>
+      <div className="lp-meta">
+        <span className="lp-chip"><Icon name="target" />{ready.pct}%</span>
+        <button type="button" className="lp-chip" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? 'Change your test date' : 'Set your test date'}>
+          <Icon name="calendar" />{left != null && left >= 0 ? `${left} ${left === 1 ? 'day' : 'days'}` : 'Set date'}</button>
+      </div>
+    </div>
+    <div className="lp-grid">
+      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-card' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => openStd(std.id)}
+        aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}, pass mark ${mark(std)}${ev?.pass ? ', reached' : ''}`}>
+        {ev?.pass && <i className="lp-tick" aria-hidden="true"><Icon name="check" /></i>}
+        <span className="lp-ico" aria-hidden="true"><Icon name={LITE_ICON[std.id] || 'target'} /></span>
+        <b className="lp-v">{latest ? shownValue(std.id, latest.v) : '?'}</b>
+        <span className="lp-mark"><Icon name="flag" />{mark(std)}</span>
+        <span className="lp-bar" aria-hidden="true"><span style={{ width: (ev?.pct || 0) + '%' }} /></span>
+      </button>)}
+    </div>
+    <div className="lp-go">
+      <button type="button" className="lp-big beep" onClick={openBeep} aria-label="Beep test"><Icon name="play" /><span>Beep</span></button>
+      <button type="button" className="lp-big" onClick={openTest} aria-label="Test yourself"><Icon name="target" /><span>Test</span></button>
+    </div>
+  </div>
+}
+
 function MyPct({ S, P, openBeep, openTest }) {
   const today = todayISO()
   const ready = readiness(P.results, P.beepTarget)
@@ -1305,7 +1340,7 @@ export default function PoliceFit() {
     </>}
     {tab === 'today' && <Today S={S} user={user} P={P} setTab={setTab} startRun={setRunning} openTest={() => setOverlay('test')} />}
     {tab === 'run' && <RunTab S={S} P={P} startRun={setRunning} />}
-    {tab === 'tests' && (calm ? <MyPct S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />
+    {tab === 'tests' && (calm ? (P.lite === true ? <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} /> : <MyPct S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)
       : <Tests S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)}
     {tab === 'plan' && <Plan S={S} P={P} />}
     {tab === 'strength' && <Strength S={S} P={P} />}
@@ -1314,7 +1349,7 @@ export default function PoliceFit() {
     {tab === 'more' && <More setTab={setTab} calm={calm} />}
     {/* Everything else, one quiet row at the end of My PCT: no page of tiles to choose from. */}
     {calm && tab === 'tests' && <JarvisSwitches S={S} P={P} />}
-    {calm && tab === 'tests' && <div className="pf-tool-row">{[['clipboard', 'Guide', openGuide], ...MORE.map(m => [MORE_ICON[m.value], m.label, () => setTab(m.value)]), ['personCircle', 'My Hayden', () => nav('/my-hayden')]].map(([icon, label, go]) => <button key={label} type="button" onClick={go} aria-label={label}><Icon name={icon} /><small>{label}</small></button>)}</div>}
+    {calm && tab === 'tests' && P.lite !== true && <div className="pf-tool-row">{[['clipboard', 'Guide', openGuide], ...MORE.map(m => [MORE_ICON[m.value], m.label, () => setTab(m.value)]), ['personCircle', 'My Hayden', () => nav('/my-hayden')]].map(([icon, label, go]) => <button key={label} type="button" onClick={go} aria-label={label}><Icon name={icon} /><small>{label}</small></button>)}</div>}
     {/* Said once, at the end of My PCT (and before a plan is set up), not under every page. */}
     {(!calm || tab === 'more' || tab === 'tests') && <p className="pf-sub pf-pad"><a href={`${MOBILE ? 'https://' + BRAND.server + '/' : ''}privacy.html`} target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacy</a> · Not affiliated with any police service · Check your service's current standards · See a doctor before a new programme</p>}
   </div>
