@@ -52,7 +52,7 @@ export default function HaydenQuick({ close, today = null, done = null, onComman
   const [phase, setPhase] = useState('idle') // 'speaking' | 'listening' | 'idle'
   const [heard, setHeard] = useState('')
   const [note, setNote] = useState('')
-  const rec = useRef(null), gone = useRef(false), turn = useRef(0)
+  const rec = useRef(null), gone = useRef(false), turn = useRef(0), quietRetries = useRef(0)
   // Hayden talks in text; out loud only when his voice is switched on (My PCT, his settings), and
   // then he listens after he speaks, like a call. The microphone is otherwise one tap away.
   const voice = useStore(s => s.S.police?.voice === true)
@@ -72,8 +72,17 @@ export default function HaydenQuick({ close, today = null, done = null, onComman
       setNote(MOBILE ? 'To talk to me, allow the microphone and speech for BadgeFit in your phone’s Settings. The buttons work without it.' : 'To talk to me, allow the microphone for this site. The buttons work without it.')
       return
     }
-    if (out.text) answer(out.text, out.text)
-    else setPhase('idle') // nothing heard: he rests until the ball is tapped
+    if (out.text) { quietRetries.current = 0; answer(out.text, out.text); return }
+    // Nothing heard, and the phone's recognition simply ended (common after a pause). Listen again
+    // at once without going idle, so the mic doesn't blink off. After a few quiet ends, he rests.
+    if (!out.error && quietRetries.current < 3) {
+      quietRetries.current++
+      await new Promise(r => setTimeout(r, 300))
+      if (!gone.current && turn.current === mine) listen()
+      return
+    }
+    quietRetries.current = 0
+    setPhase('idle') // nothing heard: he rests until the ball is tapped
   }
   const speak = async text => {
     const mine = ++turn.current
