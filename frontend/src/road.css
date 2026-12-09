@@ -442,3 +442,10 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .bt-circle{width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(15,23,42,.35);color:#fff;display:grid;place-items:center;font-size:26px}
 .bt-circle.on{background:#ffc629;border-color:#ffc629;color:#111}
 .bt-circle:disabled{opacity:.4}
+
+/* PCT Lite bar: Beep test, PCT, and the link to the full BadgeFit app (components/CalmNav.jsx). */
+.calm-nav.lite{display:grid;grid-template-columns:repeat(3,1fr)}
+.lite-tab{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:inherit;font-size:12px;font-weight:700;min-height:44px;text-decoration:none}
+.lite-tab span{font-size:12px}
+.lite-tab.on{color:#fff}
+.lite-tab.upgrade{color:#ffc629}

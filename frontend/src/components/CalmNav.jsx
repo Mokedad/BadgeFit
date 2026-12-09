@@ -56,6 +56,16 @@ export default function CalmNav() {
   const name = useStore(s => (s.S.police?.testName || '').trim() || 'PCT')
   const go = to => () => nav(to, { replace: true })
   const tab = (k, icon, label, to) => <button className={key === k ? 'on' : ''} aria-current={key === k ? 'page' : undefined} aria-label={label} onClick={go(to)}><Icon name={icon} /></button>
+  // PCT Lite: Beep test (left), PCT (middle), and the link to the full BadgeFit app (right).
+  const lite = useStore(s => s.S.police?.lite === true)
+  if (lite) {
+    const lab = (k, icon, text, to) => <button className={'lite-tab' + (key === k ? ' on' : '')} aria-current={key === k ? 'page' : undefined} onClick={go(to)}><Icon name={icon} /><span>{text}</span></button>
+    return <nav className="calm-nav three lite" aria-label="PCT Lite">
+      {lab('road', 'timer', 'Beep test', '/home')}
+      {lab('pct', 'target', 'PCT', '/police?tab=tests')}
+      <a className="lite-tab upgrade" href="https://badgefit.com.au/" target="_blank" rel="noopener"><Icon name="star" /><span>BadgeFit</span></a>
+    </nav>
+  }
   return <nav className="calm-nav three" aria-label="BadgeFit">
     {tab('road', 'road', 'Road', '/home')}
     {tab('community', 'crew', 'Community', '/community')}
