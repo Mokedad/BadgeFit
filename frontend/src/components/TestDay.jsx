@@ -239,7 +239,10 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   }
   const next = () => {
     primeSpeech()
-    const n = step + 1
+    // PCT Lite: on to the next test not done yet (the run may have jumped around), else the read-out.
+    const open = lite && !only ? order.findIndex((x, i) => i > step && vals[x] == null) : -1
+    const back = lite && !only && open < 0 ? order.findIndex((x, i) => i < step && vals[x] == null) : -1
+    const n = open >= 0 ? open : back >= 0 ? back : lite && !only ? order.length : step + 1
     if (n >= order.length) {
       setStep(n)
       say(testDayLine(testDaySummary(vals, target), testName))
@@ -247,6 +250,8 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
     }
     setStep(n)
     if (!restsBefore(order[n])) { say('Last one. A quick question about your grip.'); return }
+    // PCT Lite is at your own pace: no rest clock, the next test waits until you are ready.
+    if (lite) { say(`Good. Rest as long as you like. Next up, ${standardById(order[n]).name.toLowerCase()}.`); return }
     setResting({ until: Date.now() + REST_SEC * 1000 })
     say(`Good. Five minutes rest. Next up, ${standardById(order[n]).name.toLowerCase()}.`)
   }
@@ -265,15 +270,15 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   return <div className="rp td rp-warm" role="dialog" aria-label="Test day">
     <div className="rp-top">
       <button className="rp-x" onClick={() => { if (step >= 0 && step < order.length && !confirm('Leave test day? Scores not saved are lost.')) return; onClose() }} aria-label="Close">✕</button>
-      <span>{only ? 'Test' : `Test day${step >= 0 && step < order.length ? ` · ${step + 1} of ${order.length}` : ''}`}</span>
+      <span>{only ? 'Test' : `${lite ? 'PCT Lite' : 'Test day'}${step >= 0 && step < order.length ? (lite ? ` · ${order.filter(x => vals[x] != null).length} of ${order.length} done` : ` · ${step + 1} of ${order.length}`) : ''}`}</span>
       {std && !resting ? <button className="rp-x td-skipx" onClick={next} aria-label="Skip this one"><Icon name="skipForward" /></button> : <span />}
     </div>
-    {step >= 0 && step < order.length && <div className="rp-prog"><span style={{ width: `${(step / order.length) * 100}%` }} /></div>}
+    {step >= 0 && step < order.length && <div className="rp-prog"><span style={{ width: `${((lite ? order.filter(x => vals[x] != null).length : step) / order.length) * 100}%` }} /></div>}
 
     {step === -1 && <div className="rp-body">
       <div className="rp-emoji"><Icon name="clipboard" /></div>
       <h2>Test day</h2>
-      <p className="rp-sub">Five tests with 5 minutes rest between, then one question about your grip. Do it once a week and watch the numbers move.</p>
+      <p className="rp-sub">{lite ? 'Five tests at your own pace. Rest as long as you like between them, skip one, or come back to it later.' : 'Five tests with 5 minutes rest between, then one question about your grip. Do it once a week and watch the numbers move.'}</p>
       <ol className="rp-steps">{order.map(x => <li key={x}><Icon name={iconFor(standardById(x).icon)} /> {standardById(x).name}</li>)}</ol>
       <p className="rp-hint">20 m · 4 cones</p>
       <button className="pf-go bt-start" onClick={begin} aria-label="Start"><Icon name="play" /></button>
@@ -298,6 +303,11 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
       <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => setBeep(true)} /></div>
       {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
       {v != null && scorable(id, v, target) && <button className="pf-go bt-start" onClick={next} aria-label="Next"><Icon name="chevronRight" /></button>}
+      {/* PCT Lite: any test, in any order. The ones not done yet, one tap away. */}
+      {lite && !only && order.length > 1 && <div className="td-others" aria-label="Try something else">
+        <span>Try something else</span>
+        <div>{order.map((x, i) => i !== step && vals[x] == null && <button key={x} type="button" onClick={() => setStep(i)}><Icon name={iconFor(standardById(x).icon)} /> {standardById(x).name.replace(/ \(.*\)$/, '')}</button>)}</div>
+      </div>}
     </div>}
 
     {sum && <div className="rp-body">

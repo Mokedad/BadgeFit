@@ -13,6 +13,7 @@ import { mondayOf, weekDays, shareKind } from '../lib/police/week-edit.js'
 import { dayInfo } from './PlanDays.jsx'
 import { TextArea } from './ui.jsx'
 import Icon from './Icon.jsx'
+import { openMembersSheet } from './MembersSheet.jsx'
 
 /** This week's seven days for sharing: { label, days: [{ k, name }] }, and its gym sessions. */
 export function weekToShare(S, today = todayISO()) {
@@ -65,6 +66,6 @@ function ShareWeek({ close }) {
 }
 
 export const shareWeekSheet = () => {
-  if (!useStore.getState().user) { useUI.getState().toast('Sign up free to share your week'); return }
+  if (!useStore.getState().user) { openMembersSheet('Sharing your week is for members'); return }
   useUI.getState().openSheet(close => <ShareWeek close={close} />)
 }
