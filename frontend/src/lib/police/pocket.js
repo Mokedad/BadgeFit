@@ -87,11 +87,21 @@ export function pocketBeats(run, idx, offset, gapFor, max = 60) {
 }
 
 let beating = false
-/** Hands the phone the pace tick (pocketBeats, each with `vol`); false when it cannot take it. */
-export async function pocketBeat(plan) {
+/**
+ * Hands the phone the pace tick (pocketBeats, each with `vol`). Without `now` the phone plays it
+ * once the app leaves the screen; with `now` it plays it from now on, on screen and off, for the
+ * whole run. Answers 'now' when the phone is playing it from now on (the page then stays quiet),
+ * true when it is armed for off screen, false when it cannot take it.
+ */
+export async function pocketBeat(plan, { now = false } = {}) {
   const p = await native()
   if (!p || !keeping || !plan?.some(b => b.gap > 0)) return false
-  try { await p.beat({ plan }); beating = true; return true } catch { beating = false; return false }
+  try {
+    const r = await p.beat({ plan, now })
+    beating = true
+    // An older build ignores `now` and only plays the tick off screen: the page keeps playing it.
+    return now && r?.now === true ? 'now' : true
+  } catch { beating = false; return false }
 }
 
 /** Takes the tick back: the app is on screen and plays it itself again. */

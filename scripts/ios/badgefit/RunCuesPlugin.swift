@@ -16,8 +16,10 @@ import MediaPlayer
  *   play({ audio })     one clip now (base64 WAV: Hayden's natural voice from the server), with
  *                       the music turned down under it; answers { ms } when it starts
  * A scheduled cue may carry `audio` too: the clip is played, the phone's voice only without one.
- *   beat({ plan })      arms the pace tick: [{ in: seconds from now, gap: seconds between ticks
- *                       (0 quiet), vol }]. The phone starts it itself when the app leaves the screen.
+ *   beat({ plan, now }) arms the pace tick: [{ in: seconds from now, gap: seconds between ticks
+ *                       (0 quiet), vol }]. The phone starts it itself when the app leaves the screen;
+ *                       with `now` it plays it from now on, on screen too, for the whole run (the
+ *                       page then stays quiet). Answers { now: true } when this build can do that.
  *   beatStop()          takes the tick back for good (paused, finished, left the run)
  *   remote({ on, title, playing })  Test day in the phone's Now Playing, so the Apple Watch (its
  *                       Now Playing) and AirPods start and stop the timer: "remote" events
@@ -61,6 +63,11 @@ public class RunCuesPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDele
     // while it is awake, so nothing depends on the web page still running at that moment.
     private var armedPlan: [(t: Double, gap: Double, vol: Float)] = []
     private var armedAt: Date? = nil
+    // `beat` with `now`: the phone plays the tick for the whole run, on screen and off, so nothing
+    // has to change hands at the moment the phone locks or goes into Low Power Mode.
+    private var continuous = false
+    private var mending = false
+    private var leaving: UIBackgroundTaskIdentifier = .invalid
 
     public override func load() {
         speech.delegate = self
@@ -70,26 +77,109 @@ public class RunCuesPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDele
             self.playBeat(self.beatGap, self.beatVol)
         }
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.startArmed()
+            guard let self = self else { return }
+            self.holdOn()
+            if !self.continuous { self.startArmed() }
+        }
+        // Locking the phone (or Low Power Mode's quick auto-lock) starts here, a moment before the
+        // app leaves the screen: the session has to be ours by then, or the phone stops the app.
+        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.holdOn()
         }
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.stopBeat()   // on screen again: the page plays the tick; the plan stays armed
+            guard let self = self else { return }
+            // On screen again: the page plays the tick, unless the phone plays it the whole run.
+            if self.continuous { self.mend() } else { self.stopBeat() }
+        }
+        // Other parts of the app share the one audio session: a rest tone or the page's own sounds
+        // can switch it to a category that is silenced with the screen locked, or switch it off.
+        // Put it back at once instead of on the next 3-second check, which may never come.
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            guard let self = self, let r = raw.flatMap(AVAudioSession.RouteChangeReason.init(rawValue:)) else { return }
+            if r == .categoryChange || r == .override || r == .routeConfigurationChange {
+                DispatchQueue.main.async { self.mend() }
+            }
+        }
+        // A phone call, Siri or an alarm stops the session; once it ends, carry on.
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard let self = self, raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .ended else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.mend() }
+        }
+        NotificationCenter.default.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.keeper = nil
+            self.mend()
         }
     }
 
+    /// Leaving the screen: the web page's own audio may let go of the session as it goes quiet,
+    /// which stops ours with it, and the phone suspends an app that is not playing. A few seconds'
+    /// grace and a few checks in them, so the session is ours again before the phone decides.
+    private func holdOn() {
+        guard on else { return }
+        mend()
+        if leaving == .invalid {
+            leaving = UIApplication.shared.beginBackgroundTask(withName: "BadgeFit run audio") { [weak self] in self?.letGo() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in self?.letGo() }
+        }
+        for d in [0.3, 1.0, 2.0, 4.0, 8.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + d) { [weak self] in self?.mend() }
+        }
+    }
+
+    private func letGo() {
+        guard leaving != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(leaving)
+        leaving = .invalid
+    }
+
+    /// While a session is on: our session category, the silent keeper playing, and the tick
+    /// running if it should be. Safe to call often; changes nothing that is already right.
+    private func mend() {
+        guard on, !mending else { return }
+        mending = true
+        defer { mending = false }
+        let s = AVAudioSession.sharedInstance()
+        // Listening to the member (the microphone) has its own category: left alone.
+        if s.category != .playAndRecord {
+            let mixing = s.categoryOptions.contains(.mixWithOthers)
+            if s.category != .playback || (remoteOn ? mixing : !mixing) { session(duck: talking) }
+        }
+        try? s.setActive(true)
+        if keeper == nil {
+            keeper = try? AVAudioPlayer(data: RunCuesPlugin.silence())
+            keeper?.numberOfLoops = -1
+            keeper?.volume = 0
+        }
+        if keeper?.isPlaying != true { keeper?.play() }
+        if beatGap > 0 && (!engine.isRunning || !ticker.isPlaying) { playBeat(beatGap, beatVol) }
+    }
+
     /// Starts the armed plan as of now: the step playing now at once, the later steps at their times.
-    private func startArmed() {
+    /// `keepGoing`: a tick already playing at the same pace carries on in step instead of restarting
+    /// (the page hands a fresh plan at each step change, just as the phone itself moves on).
+    private func startArmed(keepGoing: Bool = false) {
         guard let at = armedAt, !armedPlan.isEmpty else { return }
-        stopBeat()
         let e = Date().timeIntervalSince(at)
         var current: (gap: Double, vol: Float)? = nil
-        for step in armedPlan {
-            if step.t <= e { current = (step.gap, step.vol); continue }
-            let t = Timer(timeInterval: step.t - e, repeats: false) { _ in self.playBeat(step.gap, step.vol) }
+        for step in armedPlan where step.t <= e { current = (step.gap, step.vol) }
+        let same = keepGoing && current != nil && current!.gap > 0 && abs(current!.gap - beatGap) < 0.0005
+            && current!.vol == beatVol && engine.isRunning && ticker.isPlaying
+        beatTimers.forEach { $0.invalidate() }
+        beatTimers = []
+        if !same { stopBeat() }
+        for step in armedPlan where step.t > e {
+            let t = Timer(timeInterval: step.t - e, repeats: false) { [weak self] _ in
+                guard let self = self else { return }
+                if abs(step.gap - self.beatGap) < 0.0005 && step.vol == self.beatVol && self.ticker.isPlaying { return }
+                self.playBeat(step.gap, step.vol)
+            }
             RunLoop.main.add(t, forMode: .common)
             beatTimers.append(t)
         }
-        if let c = current { playBeat(c.gap, c.vol) }
+        if !same, let c = current { playBeat(c.gap, c.vol) }
     }
 
     /// One soft high tick (1900 Hz falling to 1150 Hz, 50 ms) and then silence, `gap` seconds long.
@@ -137,9 +227,10 @@ public class RunCuesPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDele
     }
 
     /// Arms the tick: `plan` items { in, gap, vol } with `in` counted from now. Starts at once when
-    /// the app is already off screen; otherwise it waits for the app to leave the screen.
+    /// the app is already off screen or with `now`; otherwise it waits for the app to leave the screen.
     @objc func beat(_ call: CAPPluginCall) {
         let plan = call.getArray("plan", JSObject.self) ?? []
+        let now = call.getBool("now") ?? false
         DispatchQueue.main.async {
             guard self.on else { call.reject("no session"); return }
             self.armedPlan = plan.prefix(80).map { step in
@@ -148,8 +239,12 @@ public class RunCuesPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDele
                  vol: Float((step["vol"] as? NSNumber)?.doubleValue ?? 0.35))
             }.sorted { $0.t < $1.t }
             self.armedAt = Date()
-            if UIApplication.shared.applicationState == .background { self.startArmed() } else { self.stopBeat() }
-            call.resolve()
+            self.continuous = now
+            if now {
+                self.mend()
+                self.startArmed(keepGoing: true)
+            } else if UIApplication.shared.applicationState == .background { self.startArmed() } else { self.stopBeat() }
+            call.resolve(["now": now])
         }
     }
 
@@ -203,6 +298,7 @@ public class RunCuesPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDele
         DispatchQueue.main.async {
             self.armedPlan = []
             self.armedAt = nil
+            self.continuous = false
             self.stopBeat()
             call.resolve()
         }
@@ -251,14 +347,12 @@ public class RunCuesPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDele
             if want {
                 self.startKeeper()
                 // Another part of the app may change the audio session (a rest tone): put it back.
-                self.watch = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
-                    guard self.on else { return }
-                    let c = AVAudioSession.sharedInstance().category
-                    // Listening to the member (the microphone) has its own category: left alone.
-                    if (c != .playback && c != .playAndRecord) || self.keeper?.isPlaying != true { self.startKeeper() }
-                    if self.beatGap > 0 && (!self.engine.isRunning || !self.ticker.isPlaying) { self.playBeat(self.beatGap, self.beatVol) }
-                }
+                self.watch = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in self.mend() }
+                RunLoop.main.add(self.watch!, forMode: .common)
             } else {
+                self.continuous = false
+                self.armedPlan = []
+                self.armedAt = nil
                 self.stopBeat()
                 self.dropCues()
                 self.speech.stopSpeaking(at: .immediate)
