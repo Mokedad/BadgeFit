@@ -490,3 +490,64 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .rp.bt-home{z-index:5;bottom:calc(96px + var(--sab,0px))}
 .bt-home .bt-facts>div{background:rgba(255,255,255,.12);color:#fff}
 .bt-home .bt-facts span{color:rgba(255,255,255,.75)}
+
+/* "What members get" (components/MembersSheet.jsx): the tiers side by side, one way to sign up. */
+.mb-sheet{padding:4px 2px 8px}
+.mb-sheet h3{margin:0 0 4px;font-size:22px;font-weight:900}
+.mb-sub{margin:0 0 14px;color:var(--label-2);font-size:14px}
+.mb-tiers{display:grid;gap:10px}
+.mb-tier{border-radius:18px;padding:12px 14px;background:var(--surface-2,var(--surface));border:2px solid transparent}
+.mb-tier.member{border-color:#ffc629}
+.mb-tier-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.mb-tier-h b{font-size:17px}
+.mb-tier-h span{font-size:13px;font-weight:700;color:var(--label-2)}
+.mb-tier ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.mb-tier li{display:flex;gap:8px;align-items:flex-start}
+.mb-tier li svg{flex:none;margin-top:3px;color:#23a35d}
+.mb-go{display:block;width:100%;min-height:52px;margin-top:16px;border:0;border-radius:16px;background:#ffc629;color:#111;font-size:17px;font-weight:900}
+.mb-later{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--label-2);font-weight:700}
+.pf-tiers-link{display:block;margin-top:10px}
+.pf-choice .locked small svg{vertical-align:-2px;width:14px;height:14px}
+/* PCT Lite's test run (components/TestDay.jsx, lite): jump to any test not done yet. */
+.td-others{margin-top:18px;width:100%}
+.td-others>span{display:block;font-size:13px;font-weight:800;opacity:.7;margin-bottom:8px;text-align:center}
+.td-others>div{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;justify-content:center;flex-wrap:wrap}
+.td-others button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:inherit;font-weight:700;font-size:14px}
+/* PCT Lite's results under the board (views/PoliceFit.jsx LiteResults). */
+.lr{margin-top:24px}
+.lr-h{margin:0 0 4px;font-size:22px;font-weight:900}
+.lr-sub{margin:0 0 12px;color:var(--label-2);font-size:14px}
+.lr-gaps{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.lr-gaps li{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:var(--surface-2,var(--surface));font-size:14px}
+.lr-gaps span{color:#ffc629;font-weight:700;text-align:right}
+.lr-plan{border-radius:20px;padding:14px;background:var(--surface-2,var(--surface))}
+.lr-plan h3{margin:0;font-size:18px;font-weight:900}
+.lr-plan p{margin:2px 0 10px;color:var(--label-2);font-size:13px}
+.lr-ex{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:6px;padding:8px 12px 8px 8px;border:0;border-radius:14px;background:var(--surface,#fff);color:var(--label);text-align:left}
+.lr-ex>span:nth-child(2){flex:1}
+.lr-ex b{display:block;font-size:15px}
+.lr-ex small{display:block;font-size:13px;color:var(--label-2)}
+.lr-ex-i{width:40px;height:40px;border-radius:12px;background:#0d1b33;color:#ffc629;display:grid;place-items:center;flex:none}
+.lr-cta{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:14px;border:0;border-radius:20px;background:linear-gradient(150deg,#ffd658,#ffc629);color:#2a1d00;text-align:left}
+.lr-cta>span:nth-child(2){flex:1}
+.lr-cta b{display:block;font-size:17px}
+.lr-cta small{display:block;font-size:13px;color:#5a4100}
+.lr-cta-i{width:44px;height:44px;border-radius:14px;background:#0d1b33;color:#ffc629;display:grid;place-items:center;flex:none}
+/* Exercise slides (components/ExerciseSlides.jsx). */
+.xs-deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.xs-deck::-webkit-scrollbar{display:none}
+.xs-slide{flex:0 0 100%;scroll-snap-align:center;min-width:0;padding:4px 2px}
+.xs-pic{aspect-ratio:12/7;border-radius:20px;background:#0d1b33;color:#ffc629;display:grid;place-items:center}
+.xs-pic svg{width:64px;height:64px}
+.xs-slide h3{margin:14px 0 2px;font-size:26px;font-weight:900}
+.xs-for{margin:0;color:#ffc629;font-weight:700;font-size:14px}
+.xs-dose{display:inline-block;margin:10px 0;padding:6px 10px;border-radius:10px;background:var(--surface-2,var(--surface));font-weight:800}
+.xs-slide ol{margin:0;padding-left:20px;font-size:15px}
+.xs-slide li{margin-bottom:4px}
+.xs-nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.xs-nav button{width:48px;height:48px;border-radius:50%;border:0;background:var(--surface-2,var(--surface));color:var(--label);display:grid;place-items:center}
+.xs-nav button:disabled{opacity:.35}
+.xs-dots{display:flex;gap:6px}
+.xs-dots i{width:7px;height:7px;border-radius:50%;background:rgba(120,130,150,.35)}
+.xs-dots i.on{width:18px;border-radius:4px;background:#ffc629}
+:root[data-theme="light"] .lr-gaps span,:root[data-theme="light"] .xs-for{color:#8a5a00}

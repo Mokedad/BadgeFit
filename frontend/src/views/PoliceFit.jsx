@@ -58,6 +58,10 @@ import { CAT_ICON } from '../lib/police/start-picks.js'
 import { RUNS, CATEGORIES, runById, runForDay, runMinutes, runsThisWeek } from '../lib/police/runs.js'
 import PlanDays from '../components/PlanDays.jsx'
 import { isBadgeFit, toSignIn } from '../lib/police/guest.js'
+import { tierOf, can } from '../lib/police/tiers.js'
+import { litePlan, LITE_EXERCISES } from '../lib/police/lite-plan.js'
+import { openExerciseSlides } from '../components/ExerciseSlides.jsx'
+import { openMembersSheet } from '../components/MembersSheet.jsx'
 import SwipeAway from '../components/SwipeAway.jsx'
 import { KitRail, Commendations } from '../components/KitRail.jsx'
 import { lastCheck } from '../lib/police/kit.js'
@@ -385,15 +389,15 @@ const ACADEMY_STYLES = [
 ]
 
 const PLAN_CHOICES = [
-  { id: 'badgefit', title: 'BadgeFit plan', sub: 'Gym days and runs on your level, ending on your test' },
-  { id: 'run', title: 'Running focus', sub: 'Same base, more running: a second interval day and, for intermediate, an easy Sunday run' },
-  { id: 'own', title: 'My own plan', sub: 'Hayden builds one around what you like, on your BadgeFit level and test date' },
+  { id: 'badgefit', feature: 'plan.badgefit', title: 'BadgeFit plan', sub: 'Gym days and runs on your level, ending on your test' },
+  { id: 'run', feature: 'plan.run', title: 'Running focus', sub: 'Same base, more running: a second interval day and, for intermediate, an easy Sunday run' },
+  { id: 'own', feature: 'plan.own', title: 'My own plan', sub: 'Hayden builds one around what you like, on your BadgeFit level and test date' },
 ]
 
 /** Which plan Home follows: BadgeFit, running focus, or one Hayden builds (the Coach). */
 function PlanChoice({ S, P }) {
   const update = useStore(s => s.update)
-  const guest = !useStore(s => s.user) && !DEMO
+  const tier = tierOf({ user: useStore(s => s.user), demo: DEMO })
   const nav = useNavigate()
   const onHome = !!S.programme?.id && S.programme.id === P.programmeId
   const current = onHome ? (P.planChoice || 'badgefit') : null
@@ -442,12 +446,13 @@ function PlanChoice({ S, P }) {
       <p className="pf-sub"><b>Academy prep:</b> with a gym, or a coach's plan you can do anywhere.</p>
       <div className="pf-choice">{ACADEMY_STYLES.map(c => <button key={c.id} className={(P.academyStyle === 'nogym' ? 'nogym' : 'gym') === c.id ? 'on' : ''} onClick={() => pickStyle(c.id)}><b>{c.title}</b><small>{c.sub}</small></button>)}</div>
     </>}
-    <div className="pf-choice">{PLAN_CHOICES.map(c => { const locked = guest && c.id !== 'badgefit'; return <button key={c.id} className={(current === c.id || (c.id === 'own' && P.planChoice === 'own' && !onHome)) ? 'on' : locked ? 'locked' : ''} onClick={() => (locked ? membersOnly() : pick(c.id))}><b>{c.title}</b><small>{locked ? 'Members' : c.sub}</small></button> })}</div>
+    <div className="pf-choice">{PLAN_CHOICES.map(c => { const locked = !can(tier, c.feature); return <button key={c.id} className={(current === c.id || (c.id === 'own' && P.planChoice === 'own' && !onHome)) ? 'on' : locked ? 'locked' : ''} onClick={() => (locked ? membersOnly(`${c.title} is for members`) : pick(c.id))}><b>{c.title}</b><small>{locked ? <><Icon name="lock" /> Members · free</> : c.sub}</small></button> })}</div>
+    {tier === 'guest' && <button type="button" className="pf-link pf-tiers-link" onClick={() => membersOnly('What you get with an account')}>Guest plan · compare what members get</button>}
   </div>
 }
 
 /** The Intermediate plan is for members: a guest gets the simple plan. */
-const membersOnly = () => useUI.getState().toast('Sign up free to unlock this')
+const membersOnly = why => openMembersSheet(typeof why === 'string' ? why : undefined)
 
 /**
  * The plan from the welcome's answers: installed, the day you joined kept (so the Road never shows
@@ -494,7 +499,7 @@ function Setup({ S, P }) {
   // New to running: the first four weeks jog and walk in turns (weekPlan, opts.runWalk).
   const [jog, setJog] = useState(P.runWalk ? 'no' : 'yes')
   const pick = id => {
-    if (id === 'academy' && guest) { membersOnly(); return }
+    if (id === 'academy' && guest) { membersOnly('Academy prep is for members'); return }
     setPath(id)
     if (id !== path) setDate('')
   }
@@ -522,7 +527,7 @@ function Setup({ S, P }) {
     <p className="pf-q">Where are you now?</p>
     <div className="pf-tiles">
       {tile(level === 'beginner', 'sunrise', 'New to training', 'Or it has been a while', () => setLevel('beginner'))}
-      {tile(level === 'intermediate', 'dumbbell', guest ? 'Members' : 'I train regularly', guest ? 'Sign up to unlock' : '6 months or more', () => (guest ? membersOnly() : setLevel('intermediate')))}
+      {tile(level === 'intermediate', 'dumbbell', guest ? 'Members' : 'I train regularly', guest ? 'Sign up to unlock' : '6 months or more', () => (guest ? membersOnly('The intermediate plan is for members') : setLevel('intermediate')))}
     </div>
     {!academy && level === 'beginner' && <>
       <p className="pf-q">Jog 20 minutes without stopping?</p>
@@ -778,7 +783,34 @@ function LitePct({ P, openBeep, openTest, openOne }) {
       <button type="button" className="lp-big beep" onClick={openBeep} aria-label="Beep test"><Icon name="play" /><span>Beep</span></button>
       <button type="button" className="lp-big" onClick={openTest} aria-label="Test yourself"><Icon name="target" /><span>Test</span></button>
     </div>
+    <LiteResults P={P} rows={ready.rows} />
   </div>
+}
+
+// Under PCT Lite's board: what is short on each test, a starter week aimed at those gaps (slide
+// cards), and the way into the full BadgeFit plan, where the results come along.
+function LiteResults({ P, rows }) {
+  const plan = litePlan(rows)
+  const toBadgeFit = () => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: false } }); window.location.hash = '#/home' }
+  const short = rows.filter(r => r.ev && !r.ev.pass)
+  return <section className="lr" aria-label="Your results">
+    <h2 className="lr-h">Your results</h2>
+    {plan.kind === 'empty'
+      ? <p className="lr-sub">Do any test, in any order, and your plan builds here. Rest as long as you like between them.</p>
+      : <p className="lr-sub">{plan.kind === 'keep' ? (plan.untried ? `At the mark so far. ${plan.untried} not tried yet.` : 'Every mark reached. Keep it there.') : `${short.length} to work on${plan.untried ? `, ${plan.untried} not tried yet` : ''}.`}</p>}
+    {short.length > 0 && <ul className="lr-gaps">{short.map(({ std, latest }) => <li key={std.id}><b>{std.name.replace(/ \(.*\)$/, '')}</b><span>{gapText(std.id, latest.v, P.beepTarget)}</span></li>)}</ul>}
+    {plan.exercises.length > 0 && <div className="lr-plan">
+      <h3>{plan.kind === 'keep' ? 'Keep it up' : 'Your starter week'}</h3>
+      <p>{plan.kind === 'keep' ? 'Two strength days, intervals and an easy run each week.' : 'Weakest first. Tap one to see how.'}</p>
+      {plan.exercises.map((id, i) => { const ex = LITE_EXERCISES[id]; return <button key={id} type="button" className="lr-ex" onClick={() => openExerciseSlides(plan.exercises, i)}>
+        <span className="lr-ex-i" aria-hidden="true"><Icon name={ex.icon} /></span><span><b>{ex.name}</b><small>{ex.dose}</small></span><Icon name="chevronRight" /></button> })}
+    </div>}
+    <button type="button" className="lr-cta" onClick={toBadgeFit}>
+      <span className="lr-cta-i" aria-hidden="true"><Icon name="star" /></span>
+      <span><b>Train it in BadgeFit</b><small>The full plan, week by week to your test. Your results come with you.</small></span>
+      <Icon name="chevronRight" />
+    </button>
+  </section>
 }
 
 function MyPct({ S, P, openBeep, openTest }) {
@@ -945,7 +977,7 @@ function Plan({ S, P }) {
     {/* The settings sit under the week, folded: the plan comes first, changing it second. */}
     <Fold key={'ps' + (P.seen?.moreplans ? 1 : 0)} id="plansettings" title="Change my plan" remember={false} open={openOnce} small>
       <PlanChoice S={S} P={P} />
-      <Segmented options={LEVELS.map(l => ({ value: l.id, label: l.name }))} value={level} onChange={l => guest && l !== 'beginner' ? membersOnly() : setP({ level: l })} />
+      <Segmented options={LEVELS.map(l => ({ value: l.id, label: l.name }))} value={level} onChange={l => guest && l !== 'beginner' ? membersOnly('The intermediate plan is for members') : setP({ level: l })} />
       <div className="card">
         <div className="pf-2">
           <label>Your age<NumberField value={P.age ?? null} nullable decimal={false} onChange={a => setP({ age: a })} /></label>
