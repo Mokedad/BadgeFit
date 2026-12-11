@@ -25,7 +25,8 @@ export function usePaceSound({ seg, active, audio }) {
   const spm = beatFor(seg, set.adj)
   const pacer = useRef(null)
   if (!pacer.current) pacer.current = createPacer({ getCtx: () => audio?.current || null })
-  // `held`: the phone itself plays the tick while the app is off screen (lib/police/pocket.js).
+  // `held`: the phone itself plays the tick for the whole run (lib/police/pocket.js), so the page
+  // stays quiet. It keeps going when the phone locks or goes into Low Power Mode.
   const [held, hold] = useState(false)
   const playing = allowed && set.on && active && !!spm
   useEffect(() => {
@@ -37,7 +38,7 @@ export function usePaceSound({ seg, active, audio }) {
     s.police = { ...(s.police || {}), pace: { ...paceSettings(s.police), ...patch } }
   })
   const gapFor = sg => tickGap(beatFor(sg, set.adj), set.every)
-  return { ...set, spm, allowed, save, seg, audio, playing, hold, gapFor }
+  return { ...set, spm, allowed, save, seg, audio, playing, held, hold, gapFor }
 }
 
 // A tick to hear what it sounds like, from the options: the run's own audio once it has started,
@@ -121,7 +122,7 @@ function PaceSheet({ pace, close }) {
       {pace.sound !== 'buzz' && <div className="pace-row"><span>Volume</span>
         <input type="range" className="pace-vol" min="5" max="100" step="5" value={Math.round(pace.vol * 100)} aria-label="Volume"
           onChange={e => pace.save({ vol: clampVol(e.target.value / 100) })} onPointerUp={() => preview(pace)} onKeyUp={() => preview(pace)} /></div>}
-      <p className="pace-note">Plays with your music and never pauses it.{buzzOk ? ' On silent, the phone mutes the tick: pick Buzz.' : ''}</p>
+      <p className="pace-note">Plays with your music and never pauses it.{buzzOk && !pace.held ? ' On silent, the phone mutes the tick: pick Buzz.' : ''}</p>
     </div>
   </div>
 }
