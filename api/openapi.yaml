@@ -3393,6 +3393,27 @@ paths:
         outcome as the Google return.
       responses:
         '302': { description: Back to the app, signed in, or with ?login=<reason> }
+  /api/auth/facebook:
+    get:
+      tags: [auth]
+      operationId: getAuthFacebook
+      summary: Start Facebook Login
+      description: Redirects to Facebook with a signed state cookie. 404 unless FACEBOOK_APP_ID and FACEBOOK_APP_SECRET are set.
+      responses:
+        '302': { description: To Facebook's sign-in }
+        '404': { description: Not set up on this server }
+  /api/auth/facebook/callback:
+    get:
+      tags: [auth]
+      operationId: getAuthFacebookCallback
+      summary: Return from Facebook
+      description: |
+        Trades the code for an access token at Facebook, reads the account's id, first name and
+        confirmed e-mail from the Graph API (with appsecret_proof), and signs in the profile
+        linked to that Facebook account, or creates one (not on an invite-only server). Same
+        outcome as the Google return.
+      responses:
+        '302': { description: Back to the app, signed in, or with ?login=<reason> }
   /api/auth/apple/nonce:
     get:
       tags: [auth]

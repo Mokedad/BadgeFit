@@ -1,4 +1,4 @@
-/* Sign in with Apple and Google (social-login.js): configuration, the signed state, the
+/* Sign in with Apple, Google and Facebook (social-login.js): configuration, the signed state, the
    authorize URL, Apple's client secret and the ID token checks. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,9 @@ test('a provider is offered only when fully configured', () => {
   assert.deepEqual(sl.configured({}), []);
   assert.deepEqual(sl.configured({ GOOGLE_CLIENT_ID: 'g' }), []);
   assert.deepEqual(sl.configured({ GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 's', APPLE_SERVICES_ID: 'a', APPLE_TEAM_ID: 't', APPLE_KEY_ID: 'k', APPLE_PRIVATE_KEY: 'p' }), ['google', 'apple']);
+  assert.deepEqual(sl.configured({ FACEBOOK_APP_ID: 'f' }), []);
+  assert.deepEqual(sl.configured({ FACEBOOK_APP_ID: 'f', FACEBOOK_APP_SECRET: 's' }), ['facebook']);
+  assert.equal(sl.clientIdOf('facebook', { FACEBOOK_APP_ID: 'f' }), 'f');
 });
 
 test('state: signed, expiring, tamper-proof', () => {
@@ -31,6 +34,12 @@ test('authorize URLs', () => {
   const a = new URL(sl.authorizeUrl('apple', { clientId: 'svc', redirect: 'https://app.x/api/auth/apple/callback', state: 's', nonce: 'n' }));
   assert.equal(a.searchParams.get('response_mode'), 'form_post');
   assert.equal(sl.redirectUri('apple', 'https://app.x/'), 'https://app.x/api/auth/apple/callback');
+  const f = new URL(sl.authorizeUrl('facebook', { clientId: 'fid', redirect: 'https://app.x/api/auth/facebook/callback', state: 's', nonce: 'n' }));
+  assert.equal(f.origin + f.pathname, 'https://www.facebook.com/v21.0/dialog/oauth');
+  assert.equal(f.searchParams.get('scope'), 'public_profile,email');
+  assert.equal(f.searchParams.get('state'), 's');
+  assert.equal(f.searchParams.get('nonce'), null);
+  assert.equal(sl.redirectUri('facebook', 'https://app.x'), 'https://app.x/api/auth/facebook/callback');
 });
 
 test("Apple's client secret is an ES256 JWT the team's public key verifies", () => {
@@ -60,6 +69,34 @@ test('names for new profiles', () => {
   assert.equal(sl.nameFor({}, { name: { firstName: 'Sam' } }, 'apple'), 'Sam');
   assert.equal(sl.nameFor({ email: 'jess@x.com' }, null, 'apple'), 'jess');
   assert.equal(sl.nameFor({}, null, 'apple'), 'Apple user');
+  assert.equal(sl.nameFor({}, null, 'facebook'), 'Facebook user');
+});
+
+test('Facebook: the code buys a token, the profile comes back with appsecret_proof', async () => {
+  const env = { FACEBOOK_APP_SECRET: 'fsec' };
+  const seen = [];
+  const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
+  const fetchImpl = async (url, init = {}) => {
+    seen.push({ url, init });
+    return url.startsWith('https://graph.facebook.com/v21.0/oauth/access_token') ? reply(200, { access_token: 'AT' })
+      : reply(200, { id: '1029384756', first_name: 'Ron', email: 'Ron@Example.com' });
+  };
+  const c = await sl.facebookClaims('CODE', { clientId: 'fid', redirect: 'https://app.x/api/auth/facebook/callback', env, fetchImpl });
+  assert.deepEqual(c, { sub: '1029384756', email: 'ron@example.com', name: 'Ron' });
+  assert.equal(seen[0].init.method, 'POST');
+  assert.match(String(seen[0].init.body), /client_secret=fsec/);
+  assert.doesNotMatch(seen[0].url, /fsec/);
+  const me = new URL(seen[1].url);
+  assert.equal(me.searchParams.get('access_token'), null);
+  assert.equal(seen[1].init.headers.Authorization, 'Bearer AT');
+  assert.equal(me.searchParams.get('appsecret_proof'), crypto.createHmac('sha256', 'fsec').update('AT').digest('hex'));
+
+  const only = (tokenReply, meReply) => async url => (url.includes('access_token') ? tokenReply : meReply);
+  await assert.rejects(sl.facebookClaims('C', { clientId: 'f', redirect: 'r', env, fetchImpl: only(reply(400, { error: {} }), null) }), /token exchange failed/);
+  await assert.rejects(sl.facebookClaims('C', { clientId: 'f', redirect: 'r', env, fetchImpl: only(reply(200, { access_token: 'AT' }), reply(400, {})) }), /profile unavailable/);
+  await assert.rejects(sl.facebookClaims('C', { clientId: 'f', redirect: 'r', env, fetchImpl: only(reply(200, { access_token: 'AT' }), reply(200, { id: 'not-a-number' })) }), /profile unavailable/);
+  const noMail = await sl.facebookClaims('C', { clientId: 'f', redirect: 'r', env, fetchImpl: only(reply(200, { access_token: 'AT' }), reply(200, { id: '7' })) });
+  assert.deepEqual(noMail, { sub: '7', email: null, name: null });
 });
 
 test('code exchange posts the secret and returns the id token', async () => {
@@ -83,7 +120,7 @@ test('server: config, the redirect out, and a forged return refused', async t =>
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-social-'));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', PASSKEYS: '0', PASSWORD_LOGIN: '1', GOOGLE_CLIENT_ID: 'cid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'sec' },
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', PASSKEYS: '0', PASSWORD_LOGIN: '1', GOOGLE_CLIENT_ID: 'cid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'sec', FACEBOOK_APP_ID: '1234567890', FACEBOOK_APP_SECRET: 'fsec' },
   });
   let log = '';
   child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
@@ -93,7 +130,7 @@ test('server: config, the redirect out, and a forged return refused', async t =>
 
   const cfg = await (await fetch(api + '/api/config')).json();
   assert.equal(cfg.passkeys, false);
-  assert.deepEqual(cfg.social, ['google']);
+  assert.deepEqual(cfg.social, ['google', 'facebook']);
   assert.equal(cfg.password_login, true);
 
   const start = await fetch(api + '/api/auth/google', { redirect: 'manual' });
@@ -108,6 +145,17 @@ test('server: config, the redirect out, and a forged return refused', async t =>
   assert.equal(forged.status, 302);
   assert.equal(forged.headers.get('location'), 'http://localhost:8080/?login=expired');
   assert.doesNotMatch(forged.headers.get('set-cookie') || '', /gymsid=[^;]/);
+
+  // Facebook: out to its dialog with this server's return address, and a forged return refused.
+  const fb = await fetch(api + '/api/auth/facebook', { redirect: 'manual' });
+  assert.equal(fb.status, 302);
+  const fto = new URL(fb.headers.get('location'));
+  assert.equal(fto.origin + fto.pathname, 'https://www.facebook.com/v21.0/dialog/oauth');
+  assert.equal(fto.searchParams.get('client_id'), '1234567890');
+  assert.equal(fto.searchParams.get('redirect_uri'), 'http://localhost:8080/api/auth/facebook/callback');
+  assert.doesNotMatch(fb.headers.get('location'), /fsec/);
+  const fForged = await fetch(api + '/api/auth/facebook/callback?code=x&state=y', { redirect: 'manual' });
+  assert.equal(fForged.headers.get('location'), 'http://localhost:8080/?login=expired');
 
   // Apple is not configured here: its start answers 404.
   assert.equal((await fetch(api + '/api/auth/apple', { redirect: 'manual' })).status, 404);

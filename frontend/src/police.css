@@ -359,6 +359,8 @@
 .ls-apple{background:#000;color:#fff;border-color:#000}
 .ls-google{background:#fff;color:#1f1f1f;border-color:#dadce0}
 .ls-g{font-weight:800;font-size:19px;color:#4285f4}
+.ls-facebook,.login-simple-bg .ls-facebook{background:#1877f2;color:#fff;border-color:#1877f2}
+.ls-f{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#1877f2;font-weight:900;font-size:18px;line-height:1;font-family:Helvetica,Arial,sans-serif}
 .ls-primary{background:var(--acc);color:var(--on-acc);border:0}
 .ls-or{display:flex;align-items:center;gap:10px;color:var(--label-2);font-size:13px;margin:4px 0}
 .ls-or::before,.ls-or::after{content:"";flex:1;height:1px;background:var(--sep)}

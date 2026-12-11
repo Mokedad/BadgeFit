@@ -1,4 +1,5 @@
-/* Sign in with Apple and with Google (BadgeFit): the OpenID Connect authorization-code flow.
+/* Sign in with Apple, Google and Facebook (BadgeFit): the OpenID Connect authorization-code flow
+ * (Facebook: plain OAuth 2, see facebookClaims).
  *
  * The server redirects to the provider, the provider sends the person back with a one-time
  * code, and the server trades that code for an ID token straight with the provider over TLS,
@@ -13,7 +14,9 @@
  * Configuration, all optional (a provider is offered only when complete):
  *   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
  *   APPLE_SERVICES_ID, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY (the .p8 key, PEM; \n allowed)
- * Redirect URIs to register: ORIGIN + /api/auth/google/callback and /api/auth/apple/callback.
+ *   FACEBOOK_APP_ID, FACEBOOK_APP_SECRET (Meta for Developers, Facebook Login)
+ * Redirect URIs to register: ORIGIN + /api/auth/google/callback, /api/auth/apple/callback and
+ * /api/auth/facebook/callback.
  */
 import crypto from 'node:crypto';
 
@@ -30,6 +33,14 @@ export const PROVIDERS = {
     issuers: ['https://appleid.apple.com'],
     scope: 'name email',
   },
+  // Facebook Login over the web is OAuth 2 without an ID token: the code buys an access token,
+  // and the profile comes from the Graph API with that token (facebookClaims).
+  facebook: {
+    authorize: 'https://www.facebook.com/v21.0/dialog/oauth',
+    token: 'https://graph.facebook.com/v21.0/oauth/access_token',
+    me: 'https://graph.facebook.com/v21.0/me',
+    scope: 'public_profile,email',
+  },
 };
 
 /** Which providers this server can offer, from its environment. */
@@ -37,10 +48,11 @@ export function configured(env = process.env) {
   const out = [];
   if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) out.push('google');
   if (env.APPLE_SERVICES_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY) out.push('apple');
+  if (env.FACEBOOK_APP_ID && env.FACEBOOK_APP_SECRET) out.push('facebook');
   return out;
 }
 
-export const clientIdOf = (p, env = process.env) => (p === 'google' ? env.GOOGLE_CLIENT_ID : env.APPLE_SERVICES_ID);
+export const clientIdOf = (p, env = process.env) => (p === 'google' ? env.GOOGLE_CLIENT_ID : p === 'facebook' ? env.FACEBOOK_APP_ID : env.APPLE_SERVICES_ID);
 export const redirectUri = (p, origin) => `${origin.replace(/\/$/, '')}/api/auth/${p}/callback`;
 
 const b64u = buf => Buffer.from(buf).toString('base64url');
@@ -64,7 +76,8 @@ export function readState(cookie, secret, now = Date.now()) {
 }
 
 export function authorizeUrl(p, { clientId, redirect, state, nonce }) {
-  const q = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: redirect, scope: PROVIDERS[p].scope, state, nonce });
+  const q = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: redirect, scope: PROVIDERS[p].scope, state });
+  if (p !== 'facebook') q.set('nonce', nonce);   // no ID token at Facebook, so nothing carries it back
   if (p === 'apple') q.set('response_mode', 'form_post');
   if (p === 'google') q.set('prompt', 'select_account');
   return PROVIDERS[p].authorize + '?' + q;
@@ -109,10 +122,32 @@ export async function exchangeCode(p, code, { clientId, redirect, env = process.
   return data.id_token;
 }
 
+/**
+ * Facebook: trades the code for an access token, then reads the profile with it. Both calls go
+ * straight to Facebook over TLS with the app secret, and the profile call carries
+ * appsecret_proof, so a token issued to another app is refused by Facebook itself. Returns
+ * { sub, email, name } like checkIdToken. Facebook only returns an e-mail address the person has
+ * confirmed with it; like the others, it is kept for the profile and never used to find one.
+ */
+export async function facebookClaims(code, { clientId, redirect, env = process.env, fetchImpl = fetch }) {
+  // POSTed and sent as a header, so neither the secret nor the token lands in a URL or a log.
+  const body = new URLSearchParams({ client_id: clientId, redirect_uri: redirect, client_secret: env.FACEBOOK_APP_SECRET || '', code });
+  const res = await fetchImpl(PROVIDERS.facebook.token, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body, signal: AbortSignal.timeout(10000) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || typeof data.access_token !== 'string' || !data.access_token) throw new Error('token exchange failed (' + res.status + ')');
+  const proof = crypto.createHmac('sha256', env.FACEBOOK_APP_SECRET || '').update(data.access_token).digest('hex');
+  const mq = new URLSearchParams({ fields: 'id,first_name,email', appsecret_proof: proof });
+  const me = await fetchImpl(PROVIDERS.facebook.me + '?' + mq, { headers: { Authorization: 'Bearer ' + data.access_token, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+  const p = await me.json().catch(() => ({}));
+  if (!me.ok || typeof p.id !== 'string' || !/^\d{1,32}$/.test(p.id)) throw new Error('profile unavailable (' + me.status + ')');
+  const email = typeof p.email === 'string' && /^[^@\s]+@[^@\s]+$/.test(p.email) ? p.email.toLowerCase() : null;
+  return { sub: p.id, email, name: typeof p.first_name === 'string' ? p.first_name : null };
+}
+
 /** A display name for a new profile: the given name, else the e-mail's local part, else the provider. */
 export function nameFor(claims, appleUser, p) {
   const a = appleUser?.name?.firstName;
-  const raw = (typeof a === 'string' && a) || claims.name || (claims.email ? claims.email.split('@')[0] : '') || (p === 'apple' ? 'Apple user' : 'Google user');
+  const raw = (typeof a === 'string' && a) || claims.name || (claims.email ? claims.email.split('@')[0] : '') || ({ apple: 'Apple user', facebook: 'Facebook user' }[p] || 'Google user');
   return String(raw).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 32) || 'Recruit';
 }
 

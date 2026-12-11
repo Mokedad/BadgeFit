@@ -1345,7 +1345,7 @@ async function proveOwner(req, res, user, body, act) {
   // notes the time). Without it the answer says so, and the screen offers the sign-in again.
   if (user.social && Object.keys(user.social).length && Date.now() - (socialFresh.get(user.id) || 0) < SOCIAL_FRESH_MS) return 'social';
   if (!passwordWayIn(user)) {
-    if (user.social && Object.keys(user.social).length) json(res, 403, { error: 'sign in with Google or Apple again to confirm', code: 'social-required' });
+    if (user.social && Object.keys(user.social).length) json(res, 403, { error: 'sign in with Google, Apple or Facebook again to confirm', code: 'social-required' });
     else json(res, 403, { error: 'confirm with your passkey first', code: 'passkey-required' });
     return null;
   }
@@ -2169,8 +2169,9 @@ async function socialFinish(p, req, res, { code, state, user: appleUser, error }
   if (!st || st.p !== p || st.s !== state || !code) return fail('expired');
   let claims;
   try {
-    const idToken = await social.exchangeCode(p, String(code).slice(0, 2048), { clientId: social.clientIdOf(p), redirect: social.redirectUri(p, ORIGIN) });
-    claims = social.checkIdToken(p, idToken, { clientId: social.clientIdOf(p), nonce: st.n });
+    const opts = { clientId: social.clientIdOf(p), redirect: social.redirectUri(p, ORIGIN) };
+    if (p === 'facebook') claims = await social.facebookClaims(String(code).slice(0, 2048), opts);
+    else claims = social.checkIdToken(p, await social.exchangeCode(p, String(code).slice(0, 2048), opts), { clientId: opts.clientId, nonce: st.n });
   } catch (e) { console.error('social sign-in', p, e.message); return fail('failed'); }
   let parsed = null;
   try { parsed = appleUser ? JSON.parse(String(appleUser).slice(0, 2000)) : null; } catch { parsed = null; }
@@ -3269,9 +3270,14 @@ const routes = {
     json(res, 200, { ok: true });
   },
 
-  /* ---------- Sign in with Apple / Google ---------- */
+  /* ---------- Sign in with Apple / Google / Facebook ---------- */
   'GET /api/auth/google': socialStart('google'),
   'GET /api/auth/apple': socialStart('apple'),
+  'GET /api/auth/facebook': socialStart('facebook'),
+  'GET /api/auth/facebook/callback': async (req, res) => {
+    const q = new URL(req.url, 'http://x').searchParams;
+    await socialFinish('facebook', req, res, { code: q.get('code'), state: q.get('state'), error: q.get('error') });
+  },
   'GET /api/auth/google/callback': async (req, res) => {
     const q = new URL(req.url, 'http://x').searchParams;
     await socialFinish('google', req, res, { code: q.get('code'), state: q.get('state'), error: q.get('error') });
