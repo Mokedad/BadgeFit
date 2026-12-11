@@ -1794,11 +1794,18 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .tw-bar span{display:block;height:100%;background:#ffc629}
 .tw-thumbs{display:flex;gap:10px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
 .tw-thumbs::-webkit-scrollbar{display:none}
-.tw-th{position:relative;flex:none;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 1px 6px rgba(13,27,51,.12)}
-.tw-th.on{box-shadow:0 0 0 3px #ffc629,0 1px 6px rgba(13,27,51,.12)}
+.tw-th{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;padding:0;border:0;background:none;color:#5b6a86;font-size:11.5px;font-weight:700;line-height:1.1}
+.tw-pic{display:block;width:60px;height:60px;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 1px 6px rgba(13,27,51,.12)}
+.tw-th small{font-size:inherit;white-space:nowrap}
+/* Finished tests: a faded ring. Green pass, yellow close, red further off, grey skipped. */
+.tw-th.b-pass .tw-pic{box-shadow:0 0 0 3px rgba(35,163,93,.45)}
+.tw-th.b-near .tw-pic{box-shadow:0 0 0 3px rgba(240,180,20,.5)}
+.tw-th.b-fail .tw-pic{box-shadow:0 0 0 3px rgba(220,60,60,.42)}
+.tw-th.b-skip .tw-pic{box-shadow:0 0 0 3px rgba(130,140,160,.4)}
+.tw-th.b-skip .tw-pic{filter:grayscale(1);opacity:.75}
+.tw-th.on{color:#0d1b33}.tw-th.on .tw-pic{box-shadow:0 0 0 3px #ffc629,0 1px 6px rgba(13,27,51,.12)}
 .tw-th .tf-photo.sm{width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:#fff;border:0}
 .tw-th .tf-photo.sm svg{width:180%;height:180%;margin:-40% 0 0 -40%}
-.tw-tick{position:absolute;right:2px;bottom:2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#16a34a;color:#fff;font-size:12px}
 .tw-card.rp-body{flex:1;margin:12px 16px 0;padding:14px 16px 18px;border-radius:24px;background:#fff;color:#0d1b33;box-shadow:0 2px 14px rgba(13,27,51,.08);justify-content:flex-start;gap:10px}
 .tw-card .tf-photo{width:100%;max-width:420px;aspect-ratio:16/10;background:#fff;border:0;border-radius:16px}
 .tw-card .tf-art svg{display:block;width:100%;height:100%}
@@ -1825,3 +1832,35 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .tw-foot{display:flex;justify-content:center;padding:12px 16px 14px}
 .tw-pill{width:min(360px,100%);height:58px;border:0;border-radius:999px;background:#ffc629;color:#2b1d00;font-size:19px;font-weight:800}
 .tw-skip{border:0;background:none;color:#4a5568;font-size:15px;font-weight:600;text-decoration:underline;padding:12px}
+
+/* The beep test board (BeepTrainer.jsx BeepBoard): an evening field of our own, three live figures,
+   then the level and shuttle large with the clock, between two thin side lines. */
+.rp.bt.bt-field{background:
+  linear-gradient(180deg,transparent 58%,rgba(255,198,41,.07) 58.4%,transparent 59%),
+  repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.035) 46px 48px),
+  radial-gradient(90% 42% at 50% 60%,rgba(255,198,41,.16),transparent 70%),
+  linear-gradient(180deg,#1f3c72 0%,#16305d 45%,#0f2347 60%,#0b1a36 100%)}
+.bt .rp-top>span{flex:1}
+.bt-togs{display:flex;gap:8px}
+.bt-tog{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(13,27,51,.35);color:#fff;display:grid;place-items:center;padding:0}
+.bt-tog svg{width:20px;height:20px}
+.bt-tog.on{background:#ffc629;border-color:#ffc629;color:#111}
+.bt-board{width:min(360px,92vw);margin:6px auto 10px}
+.bt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:12px}
+.bt-stats span{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffc629}
+.bt-stats b{display:block;font-size:24px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:#fff}
+.bt-stats small{display:block;font-size:11px;color:rgba(255,255,255,.65)}
+.bt-stage{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 14px 18px;border-left:3px solid rgba(255,255,255,.7);border-right:3px solid rgba(255,255,255,.7)}
+.bt-stage b{font-size:clamp(40px,13vw,58px);font-weight:900;line-height:1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.bt-stage b em{font-style:normal;font-size:.55em;color:#ffc629;margin-left:2px}
+.bt-stage span{font-size:clamp(26px,8vw,36px);font-weight:300;font-variant-numeric:tabular-nums;color:#e6ebf5}
+
+/* Few words on the test screens (Ronald, 11 Dec): Finish is a flag and skip is a fast-forward,
+   both round icon buttons, and the prone bridge counts 5-4-3-2-1 in its ring before the hold. */
+.tw-finish{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.tw-finish svg{width:22px;height:22px}
+.tw-skip{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;background:#e6e9f0;color:#0d1b33;text-decoration:none}
+.tw-skip svg{width:22px;height:22px}
+.td-ring.cd{background:conic-gradient(#ffc629 100%,rgba(255,255,255,.18) 0)}
+.td-ring.cd .td-time{font-size:96px}
+.td-ring.cd small{font-size:15px;color:inherit;opacity:.8}

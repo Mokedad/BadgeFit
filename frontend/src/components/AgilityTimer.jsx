@@ -18,7 +18,7 @@ const GET_SET_SEC = 10 // walk to the start line and lie down
 const W = 48, H = 64 // the size each frame is shrunk to before it is read
 
 // `ghost`: the best time so far, to race (null before the first run).
-export default function AgilityTimer({ mark = 20, ghost = null, onStop }) {
+export default function AgilityTimer({ mark = 20, ghost = null, onStart, onStop }) {
   const [phase, setPhase] = useState('setup') // setup | getset | count | run | done
   const [useCam, setUseCam] = useState(() => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia)
   const [camErr, setCamErr] = useState(null)
@@ -84,6 +84,7 @@ export default function AgilityTimer({ mark = 20, ghost = null, onStop }) {
   }
 
   const start = async () => {
+    onStart?.()
     clear()
     tones.current?.sharp.release()
     // The count is a soft pip under the spoken number; go, the finish and the cut-off are the sharp one.

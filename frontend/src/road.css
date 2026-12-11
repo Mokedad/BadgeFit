@@ -606,3 +606,27 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .xs-dots i{width:7px;height:7px;border-radius:50%;background:rgba(120,130,150,.35)}
 .xs-dots i.on{width:18px;border-radius:4px;background:#ffc629}
 :root[data-theme="light"] .lr-gaps span,:root[data-theme="light"] .xs-for{color:#8a5a00}
+
+/* PCT Lite results as tabs (Ronald, 11 Dec): a badge per test that fills toward the mark and
+   turns gold on a pass; the tapped one opens its number, gap, kind of work and exercises. */
+.lr-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:4px 0 10px}
+.lr-tab{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--label-2);padding:4px 0;font-size:11px;font-weight:700;line-height:1.15;text-align:center}
+.lr-badge{position:relative;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffc629 var(--p),rgba(127,140,165,.25) 0);color:#9aa6bd}
+.lr-badge::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface-2,#16284c)}
+.lr-badge svg{position:relative;width:22px;height:22px}
+.lr-badge i{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#23a35d;color:#fff;display:grid;place-items:center}
+.lr-badge i svg{width:12px;height:12px}
+.lr-tab.try .lr-badge{color:#ffc629}
+.lr-tab.got .lr-badge{background:#ffc629;color:#0d1b33}.lr-tab.got .lr-badge::before{background:#ffc629}
+.lr-tab.on{color:var(--label)}.lr-tab.on .lr-badge{box-shadow:0 0 0 3px var(--label)}
+/* The same faded rings as the test row: green pass, yellow close, red further off. */
+.lr-tab.b-pass .lr-badge{outline:3px solid rgba(35,163,93,.5);outline-offset:3px}
+.lr-tab.b-near .lr-badge{outline:3px solid rgba(240,180,20,.5);outline-offset:3px}
+.lr-tab.b-fail .lr-badge{outline:3px solid rgba(220,60,60,.45);outline-offset:3px}
+.lr-pane{border-radius:20px;padding:14px;background:var(--surface-2,var(--surface))}
+.lr-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.lr-v{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}
+.lr-st{display:inline-flex;align-items:center;gap:4px;color:#ffc629;font-weight:800;font-size:14px;text-align:right}.lr-st.ok{color:#5fd08f}.lr-st svg{width:16px;height:16px}
+.lr-bar{display:block;height:6px;border-radius:3px;background:rgba(127,140,165,.25);margin:6px 0 10px;overflow:hidden}.lr-bar span{display:block;height:100%;background:#ffc629}
+.lr-work{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;background:rgba(255,198,41,.16);color:#ffc629;font-weight:800;font-size:13px}.lr-work svg{width:14px;height:14px}
+:root[data-theme="light"] .lr-st,:root[data-theme="light"] .lr-work{color:#8a5a00}

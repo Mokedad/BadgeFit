@@ -60,7 +60,8 @@ import { RUNS, CATEGORIES, runById, runForDay, runMinutes, runsThisWeek } from '
 import PlanDays from '../components/PlanDays.jsx'
 import { needsPlanSetup, toSignIn } from '../lib/police/guest.js'
 import { tierOf, can } from '../lib/police/tiers.js'
-import { litePlan, LITE_EXERCISES } from '../lib/police/lite-plan.js'
+import { testBand } from '../lib/police/test-band.js'
+import { litePlan, liteTab, LITE_EXERCISES, LITE_FIX, LITE_WORK } from '../lib/police/lite-plan.js'
 import { liteGame, gains } from '../lib/police/lite-game.js'
 import { openExerciseSlides } from '../components/ExerciseSlides.jsx'
 import { openMembersSheet, RenewNudge } from '../components/MembersSheet.jsx'
@@ -835,27 +836,41 @@ const liteCheer = (said, before, after, P) => {
   return g.line ? `${said}  ·  ${g.line}` : said
 }
 
-// Under PCT Lite's board: what is short on each test, a starter week aimed at those gaps (slide
-// cards), and the way into the full BadgeFit plan, where the results come along.
+// Under PCT Lite's board: one tab per test (a badge that fills as you get closer, gold once you
+// reach the mark). A tap shows that test's number, the gap, the kind of work it needs and the
+// exercises for it (slide cards). Few words: the tabs carry the overview. Then the way into the
+// full BadgeFit plan, where the results come along.
 function LiteResults({ P, rows }) {
   const plan = litePlan(rows)
+  const [pick, setPick] = useState(null)
+  const tab = pick || liteTab(rows)
   const toBadgeFit = () => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: false } }); window.location.hash = '#/home' }
-  const short = rows.filter(r => r.ev && !r.ev.pass)
+  const r = rows.find(x => x.std.id === tab)
+  const fix = r ? (r.ev?.pass ? (LITE_FIX[r.std.id] || []).slice(0, 1) : LITE_FIX[r.std.id] || []) : []
+  const short = name => name.replace(/ \(.*\)$/, '').replace(' agility run', '')
   return <section className="lr" aria-label="Your results">
     <h2 className="lr-h">Your results</h2>
-    {plan.kind === 'empty'
-      ? <p className="lr-sub">Do any test, in any order, and your plan builds here. Rest as long as you like between them.</p>
-      : <p className="lr-sub">{plan.kind === 'keep' ? (plan.untried ? `At the mark so far. ${plan.untried} not tried yet.` : 'Every mark reached. Keep it there.') : `${short.length} to work on${plan.untried ? `, ${plan.untried} not tried yet` : ''}.`}</p>}
-    {short.length > 0 && <ul className="lr-gaps">{short.map(({ std, latest }) => <li key={std.id}><b>{std.name.replace(/ \(.*\)$/, '')}</b><span>{gapText(std.id, latest.v, P.beepTarget)}</span></li>)}</ul>}
-    {plan.exercises.length > 0 && <div className="lr-plan">
-      <h3>{plan.kind === 'keep' ? 'Keep it up' : 'Your starter week'}</h3>
-      <p>{plan.kind === 'keep' ? 'Two strength days, intervals and an easy run each week.' : 'Weakest first. Tap one to see how.'}</p>
-      {plan.exercises.map((id, i) => { const ex = LITE_EXERCISES[id]; return <button key={id} type="button" className="lr-ex" onClick={() => openExerciseSlides(plan.exercises, i)}>
+    {plan.kind === 'empty' && <p className="lr-sub">Do any test and your plan builds here.</p>}
+    <div className="lr-tabs" role="tablist" aria-label="Tests">
+      {rows.map(({ std, latest, ev }) => <button key={std.id} type="button" role="tab" aria-selected={std.id === tab}
+        className={'lr-tab' + (std.id === tab ? ' on' : '') + (ev?.pass ? ' got' : latest ? ' try' : '') + (latest ? ' b-' + testBand(std.id, latest.v, P.beepTarget) : '')} style={{ '--p': (ev?.pct || 0) + '%' }}
+        onClick={() => setPick(std.id)} aria-label={`${short(std.name)}: ${ev ? (ev.pass ? 'pass mark reached' : `${ev.pct}% of the mark`) : 'not tried'}`}>
+        <span className="lr-badge" aria-hidden="true"><Icon name={LITE_ICON[std.id] || 'target'} />{ev?.pass && <i><Icon name="check" /></i>}</span>
+        <small>{short(std.name)}</small></button>)}
+    </div>
+    {r && <div className="lr-pane" role="tabpanel" aria-label={short(r.std.name)}>
+      <div className="lr-top">
+        <b className="lr-v">{r.latest ? shownValue(r.std.id, r.latest.v) : '?'}</b>
+        <span className={'lr-st' + (r.ev?.pass ? ' ok' : '')}>{r.ev ? (r.ev.pass ? <><Icon name="check" />Pass</> : gapText(r.std.id, r.latest.v, P.beepTarget)) : 'Not tried'}</span>
+      </div>
+      <span className="lr-bar" aria-hidden="true"><span style={{ width: (r.ev?.pct || 0) + '%' }} /></span>
+      <span className="lr-work"><Icon name="bolt" />{LITE_WORK[r.std.id]}</span>
+      {fix.map((id, i) => { const ex = LITE_EXERCISES[id]; return <button key={id} type="button" className="lr-ex" onClick={() => openExerciseSlides(fix, i)}>
         <span className="lr-ex-i" aria-hidden="true"><Icon name={ex.icon} /></span><span><b>{ex.name}</b><small>{ex.dose}</small></span><Icon name="chevronRight" /></button> })}
     </div>}
     <button type="button" className="lr-cta" onClick={toBadgeFit}>
       <span className="lr-cta-i" aria-hidden="true"><Icon name="star" /></span>
-      <span><b>Train it in BadgeFit</b><small>The full plan, week by week to your test. Your results come with you.</small></span>
+      <span><b>Train it in BadgeFit</b><small>Your full plan to test day.</small></span>
       <Icon name="chevronRight" />
     </button>
   </section>

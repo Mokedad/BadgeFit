@@ -42,13 +42,21 @@ describe('TestDay', () => {
     expect(el.querySelector('.tw-card .tf-art svg')).toBeTruthy()
     expect(el.querySelectorAll('.tw-thumbs .tw-th').length).toBe(5)
     expect(el.querySelector('.tw-th.on').getAttribute('aria-label')).toBe('Prone bridge')
-    expect(el.querySelector('.tw-finish').textContent).toBe('Finish')
+    // Few words: Finish and skip are icons, and the header clock waits for the first Start.
+    expect(el.querySelector('.tw-finish').getAttribute('aria-label')).toBe('Finish')
+    expect(el.querySelector('.tw-finish').textContent).toBe('')
+    expect(el.querySelector('[aria-label="Skip this one"]').textContent).toBe('')
+    expect(el.querySelector('.tw-clock')).toBe(null)
     // Nothing drawn or moving on a test screen: no course map, no picture of the move.
     expect(el.querySelector('.cd, .rp-emoji, .pc-pic')).toBe(null)
     await click('[aria-label="Skip this one"]')
     expect(el.querySelector('.rp-kind')?.textContent).not.toBe('Rest')
     expect(el.querySelector('.tw-step').textContent).toBe('Test 2 of 5')
     expect(el.querySelector('h2').textContent).toBe('Vertical jump')
+    // Each picture in the row has its name under it, and the skipped one gets a grey ring.
+    expect(el.querySelector('.tw-th small').textContent).toBe('Bridge')
+    expect(el.querySelector('.tw-th').classList.contains('b-skip')).toBe(true)
+    expect(el.querySelector('.tw-th').getAttribute('aria-label')).toBe('Prone bridge, skipped')
   })
 
   it('a tap on another test in the row goes straight to it', async () => {
