@@ -33,33 +33,30 @@ describe('the PCT Lite results card', () => {
   const ready = {
     passed: 1, total: 3, pct: 64,
     rows: [
-      { std: std('beep', 'Beep test (shuttle run)', 'level'), latest: { v: { level: 7, shuttle: 5 } }, ev: { pass: true, pct: 100 } },
+      { std: std('beep', 'Beep test', 'level'), latest: { v: { level: 7, shuttle: 5 } }, ev: { pass: true, pct: 100 } },
       { std: std('pushups', 'Push-ups', 'reps'), latest: { v: 14 }, ev: { pass: false, pct: 70 } },
       { std: std('illinois', 'Illinois agility', 's'), latest: null, ev: null },
     ],
   }
-  it('carries the score, each number and the ticks', () => {
+  it('is a teaser: the score, the name and where to try it', () => {
     const m = liteCardModel(ready)
     expect(m.head).toBe('PCT Lite')
     expect([m.score, m.total, m.pct]).toEqual(['1', '3', 64])
-    expect(m.line).toBe('1 of 3 pass marks reached')
-    expect(m.rows.map(r => [r.name, r.pass, r.tried])).toEqual([['Beep', true, true], ['Push-ups', false, true], ['Agility', false, false]])
-    expect(m.rows[1].value).toBe('14')
-    expect(m.rows[2].value).toBe('–')
-    expect(m.ready).toBe(true)
+    expect(m.line).toMatch(/Can you beat it\?/)
+    expect(m.cta).toBe('Try PCT Lite')
     expect(m.foot).toMatch(/badgefit/)
+    expect(m.ready).toBe(true)
+  })
+  it('gives nothing else away: no test numbers, no price, nothing personal', () => {
+    const words = JSON.stringify(liteCardModel(ready))
+    expect(words).not.toMatch(/Push-ups|Beep|Agility|7\.5|\b14\b/)
+    expect(words).not.toMatch(/\$|price|free|pass\b(?! marks)/i)
+    expect(words).not.toMatch(/lat|lng|email|birth/i)
   })
   it('says so when every mark is reached', () => {
-    expect(liteCardModel({ ...ready, passed: 3 }).line).toBe('Every pass mark reached')
+    expect(liteCardModel({ ...ready, passed: 3 }).line).toBe('Every pass mark. Can you match it?')
   })
-  it('is not ready before any test, and carries nothing personal', () => {
-    const m = liteCardModel(readiness([]))
-    expect(m.ready).toBe(false)
-    expect(m.rows.every(r => r.value === '–')).toBe(true)
-    expect(JSON.stringify(m)).not.toMatch(/lat|lng|email|birth/i)
-  })
-  it('adds the unit to timed and measured tests', () => {
-    const m = liteCardModel({ passed: 0, total: 1, pct: 0, rows: [{ std: std('bridge', 'Bridge hold', 's'), latest: { v: 72 }, ev: { pass: false, pct: 80 } }] })
-    expect(m.rows[0].value).toBe('72 s')
+  it('is not ready before any test', () => {
+    expect(liteCardModel(readiness([])).ready).toBe(false)
   })
 })
