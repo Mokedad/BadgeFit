@@ -91,11 +91,12 @@ export async function shareSession(input, toast) {
 // itself. No name, place or result breakdown is on it.
 
 /** The words of the PCT Lite card, from readiness() (standards.js). Pure. */
-export function liteCardModel(ready) {
+export function liteCardModel(ready, rank = null) {
   const rows = ready?.rows || []
   const passed = ready?.passed || 0, total = ready?.total || rows.length
   return {
     head: 'PCT Lite',
+    rank: rank ? String(rank).slice(0, 24) : null,
     score: String(passed),
     total: String(total),
     pct: Math.max(0, Math.min(100, Math.round(ready?.pct || 0))),
@@ -129,7 +130,7 @@ export async function liteCardImage(model) {
   ctx.restore()
   text('Badge', lx + sw + gap, 132, 64, 800, '#fff', 'left')
   text('Fit', lx + sw + gap + wb, 132, 64, 800, GOLD, 'left')
-  text(model.head.toUpperCase(), W / 2, 250, 44, 800, GOLD)
+  text(model.rank ? `${model.head}  ·  ${model.rank}`.toUpperCase() : model.head.toUpperCase(), W / 2, 250, 44, 800, GOLD)
   // The ring: gold for the share of the way to every mark, the count in the middle.
   const cx = W / 2, cy = 520, R = 190
   ctx.lineCap = 'round'; ctx.lineWidth = 30
@@ -149,8 +150,8 @@ export async function liteCardImage(model) {
 }
 
 /** Makes the PCT Lite card and opens the phone's share sheet with it. */
-export async function shareLiteResults(ready, toast) {
-  const blob = await liteCardImage(liteCardModel(ready))
+export async function shareLiteResults(ready, toast, rank = null) {
+  const blob = await liteCardImage(liteCardModel(ready, rank))
   if (!blob) { toast?.('Could not make the picture on this device.'); return false }
   return shareImage(blob, 'badgefit-pct-lite.png', 'My PCT Lite score', toast)
 }

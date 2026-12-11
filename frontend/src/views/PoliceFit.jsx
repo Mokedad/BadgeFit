@@ -60,6 +60,7 @@ import PlanDays from '../components/PlanDays.jsx'
 import { isBadgeFit, toSignIn } from '../lib/police/guest.js'
 import { tierOf, can } from '../lib/police/tiers.js'
 import { litePlan, LITE_EXERCISES } from '../lib/police/lite-plan.js'
+import { liteGame, gains } from '../lib/police/lite-game.js'
 import { openExerciseSlides } from '../components/ExerciseSlides.jsx'
 import { openMembersSheet } from '../components/MembersSheet.jsx'
 import SwipeAway from '../components/SwipeAway.jsx'
@@ -761,6 +762,7 @@ function LitePct({ P, openBeep, openTest, openOne }) {
   const ready = readiness(P.results, P.beepTarget)
   const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
   const mark = std => (std.id === 'beep' ? `${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? '<' : ''}${std.min}${LITE_UNIT[std.unit] ?? ''}`)
+  const game = liteGame(P.results, todayISO(), P.beepTarget)
   return <div className="lp">
     <div className="lp-score">
       <div className="lp-ring" style={{ '--p': ready.pct }} aria-label={`${ready.passed} of ${ready.total} at the pass mark`}><b>{ready.passed}</b><span>/{ready.total}</span></div>
@@ -768,10 +770,11 @@ function LitePct({ P, openBeep, openTest, openOne }) {
         <span className="lp-chip"><Icon name="target" />{ready.pct}%</span>
         <button type="button" className="lp-chip" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? 'Change your test date' : 'Set your test date'}>
           <Icon name="calendar" />{left != null && left >= 0 ? `${left} ${left === 1 ? 'day' : 'days'}` : 'Set date'}</button>
-        {ready.rows.some(r => r.latest) && <button type="button" className="lp-chip lp-share" onClick={() => shareLiteResults(ready, m => useUI.getState().toast(m))} aria-label="Share your results">
+        {ready.rows.some(r => r.latest) && <button type="button" className="lp-chip lp-share" onClick={() => shareLiteResults(ready, m => useUI.getState().toast(m), game.rank)} aria-label="Share your results">
           <Icon name="share" />Share</button>}
       </div>
     </div>
+    <LiteGameStrip game={game} openOne={id => (id === 'beep' ? openBeep() : openOne(id))} />
     <div className="lp-grid">
       {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-card' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
         aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}, pass mark ${mark(std)}${ev?.pass ? ', reached' : ''}`}>
@@ -788,6 +791,34 @@ function LitePct({ P, openBeep, openTest, openOne }) {
     </div>
     <LiteResults P={P} rows={ready.rows} />
   </div>
+}
+
+// PCT Lite's game layer (lib/police/lite-game.js), kept small so the board stays the point: the
+// rank and level with a bar to the next, the weekly streak, the badges, and one mission to tap.
+function LiteGameStrip({ game, openOne }) {
+  const { mission } = game
+  return <section className="lg" aria-label="Your rank">
+    <div className="lg-top">
+      <span className={'lg-rank' + (game.allPass ? ' top' : '')}><Icon name="shield" />{game.rank}</span>
+      <span className="lg-lvl">Level {game.level}</span>
+      <span className="lg-streak" aria-label={`${game.streak} ${game.streak === 1 ? 'week' : 'weeks'} in a row`}><Icon name="flame" />{game.streak} wk</span>
+    </div>
+    <div className="lg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={game.levelPct} aria-label={`${game.toNext} XP to level ${game.level + 1}`}>
+      <span style={{ width: game.levelPct + '%' }} /></div>
+    <div className="lg-xp"><span>{game.xp} XP</span><span>{game.toNext} to level {game.level + 1}</span></div>
+    <ul className="lg-badges" aria-label={`${game.earned} of ${game.badges.length} badges`}>
+      {game.badges.map(b => <li key={b.id} className={b.earned ? 'on' : ''} title={b.name} aria-label={`${b.name}${b.earned ? '' : ', not yet'}`}><Icon name={b.icon} /></li>)}
+    </ul>
+    {mission && <button type="button" className="lg-mission" onClick={() => openOne(mission.id)}>
+      <span className="lg-mission-i" aria-hidden="true"><Icon name="target" /></span>
+      <span><small>Next mission</small><b>{mission.text}</b></span><em>+{mission.xp} XP</em></button>}
+  </section>
+}
+
+// One short cheer after a PCT Lite save: what was saved, then XP, bests, badges, rank or level.
+const liteCheer = (said, before, after, P) => {
+  const g = gains(before, after, todayISO(), P.beepTarget)
+  return g.line ? `${said}  ·  ${g.line}` : said
 }
 
 // Under PCT Lite's board: what is short on each test, a starter week aimed at those gaps (slide
@@ -1348,17 +1379,18 @@ export default function PoliceFit() {
       const ev = evaluate('beep', v, P.beepTarget || DEFAULT_BEEP_TARGET)
       const best = (P.results || []).some(r => r.id === 'beep') && bestResult([...(P.results || []), entry], 'beep') === entry
       setP(p => ({ results: [...(p.results || []), entry] }))
-      setOverlay(null); useUI.getState().toast(`Beep test ${v} saved`)
+      setOverlay(null); useUI.getState().toast(P.lite === true ? liteCheer(`Beep test ${v} saved`, P.results || [], [...(P.results || []), entry], P) : `Beep test ${v} saved`)
       if (best) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       if (ev?.pass || best) shareWin(winText({ kind: 'result', name: 'Beep test', value: fmtResult('beep', v), pass: ev?.pass, best }))
     }} />}
     {overlay?.startsWith('test') && <TestDay only={overlay.split(':')[1] || null} lite={P.lite === true} target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
       const add = testDayResults(vals, todayISO(), P.beepTarget || DEFAULT_BEEP_TARGET)
       setP(p => ({ results: [...(p.results || []), ...add] }))
-      setOverlay(null); setTab('tests'); useUI.getState().toast(`${add.length} ${add.length === 1 ? "result" : "results"} saved`)
+      const said = `${add.length} ${add.length === 1 ? "result" : "results"} saved`
+      setOverlay(null); setTab('tests'); useUI.getState().toast(P.lite === true ? liteCheer(said, P.results || [], [...(P.results || []), ...add], P) : said)
       if (bestsOn([...(P.results || []), ...add], todayISO()).length) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
-      const passing = readiness([...(P.results || []), ...add], P.beepTarget).passed
-      if (add.length) shareWin(`Test day done: ${passing} of 6 standards passing. ${passing === 6 ? 'Ready for the real thing!' : 'Back to work on the rest.'}`, 'win', `test:${todayISO()}`)
+      const { passed: passing, total } = readiness([...(P.results || []), ...add], P.beepTarget)
+      if (add.length) shareWin(`Test day done: ${passing} of ${total} standards passing. ${passing === total ? 'Ready for the real thing!' : 'Back to work on the rest.'}`, 'win', `test:${todayISO()}`)
     }} />}
     {calm ? <div className="calm-head">
       {under ? <button className="calm-back" onClick={() => setTab('tests')} aria-label="Back"><Icon name="chevronLeft" /></button> : <span className="calm-back-gap" />}

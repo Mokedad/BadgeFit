@@ -460,6 +460,25 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .lp-meta{display:flex;flex-direction:column;gap:8px}
 .lp-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--surface-2,var(--surface));color:var(--label);font-weight:800;font-size:15px}
 .lp-chip.lp-share{background:#ffc629;color:#0c1730}
+/* PCT Lite's game strip (LiteGameStrip): rank, level bar, streak, badges and the next mission. */
+.lg{margin:0 0 16px;padding:12px 14px;border-radius:20px;background:var(--surface-2,var(--surface));box-shadow:0 2px 12px rgba(11,26,54,.07)}
+.lg-top{display:flex;align-items:center;gap:8px}
+.lg-rank{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#0d1b33;color:#ffc629;font-weight:900;font-size:15px}
+.lg-rank.top{background:#ffc629;color:#0c1730}
+.lg-lvl{font-weight:800;font-size:15px}
+.lg-streak{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:14px;color:#c2410c}
+.lg-bar{height:8px;margin:10px 0 4px;border-radius:4px;background:rgba(120,130,150,.22);overflow:hidden}
+.lg-bar span{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ffc629,#ffdd73);transition:width .6s ease}
+.lg-xp{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--label-2)}
+.lg-badges{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.lg-badges li{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:rgba(120,130,150,.16);color:rgba(120,130,150,.7)}
+.lg-badges li.on{background:#ffc629;color:#0c1730}
+.lg-mission{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border:0;border-radius:16px;background:rgba(255,198,41,.16);color:var(--label);text-align:left}
+.lg-mission-i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffc629;color:#0c1730;flex:none}
+.lg-mission small{display:block;font-size:12px;font-weight:700;color:var(--label-2)}
+.lg-mission b{display:block;font-size:15px}
+.lg-mission em{margin-left:auto;font-style:normal;font-weight:900;color:#8a5a00;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.lg-bar span{transition:none}}
 .lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .lp-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px 14px;border-radius:22px;border:2px solid transparent;
   background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 2px 12px rgba(11,26,54,.07);min-width:0}

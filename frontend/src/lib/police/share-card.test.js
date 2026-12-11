@@ -56,6 +56,11 @@ describe('the PCT Lite results card', () => {
   it('says so when every mark is reached', () => {
     expect(liteCardModel({ ...ready, passed: 3 }).line).toBe('Every pass mark. Can you match it?')
   })
+  it('can carry the rank, and only the rank', () => {
+    expect(liteCardModel(ready).rank).toBe(null)
+    expect(liteCardModel(ready, 'Trainee').rank).toBe('Trainee')
+    expect(JSON.stringify(liteCardModel(ready, 'Recruit ready'))).not.toMatch(/XP|Level|\$|price/)
+  })
   it('is not ready before any test', () => {
     expect(liteCardModel(readiness([])).ready).toBe(false)
   })
