@@ -14,8 +14,8 @@ export const TEST_LINES = Object.freeze({
 
 /**
  * The still photo for each test, as a path under public/ (for example 'test-photos/pushups.jpg'),
- * or null for the plain placeholder. Only BadgeFit's own photos or pictures it has made go here:
- * no stock photos, nothing from openGym or the licensed exercise media.
+ * or null to show BadgeFit's own drawing (lib/police/test-art.js). Only BadgeFit's own photos or
+ * pictures it has made go here: no stock photos, nothing from openGym or the licensed exercise media.
  */
 export const TEST_PHOTOS = Object.freeze({
   bridge: null, jump: null, pushups: null, illinois: null, beep: null, grip: null,
@@ -24,7 +24,7 @@ export const TEST_PHOTOS = Object.freeze({
 /** The line for a test, or '' for one this file does not know. */
 export const testLine = id => TEST_LINES[id] || '';
 
-/** The photo path for a test, or null for the placeholder. */
+/** The photo path for a test, or null for its drawing. */
 export const testPhoto = (id, photos = TEST_PHOTOS) => photos[id] || null;
 
 /** The short name for the top bar: "Beep test (20 m shuttle)" becomes "Beep test". */

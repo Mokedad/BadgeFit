@@ -1779,3 +1779,49 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .td-alt{border-width:1px;font-size:14px}
 .td *,.td *::before,.td *::after,.pc *,.pc *::before,.pc *::after,.bt:not(.bt-home) *,.bt:not(.bt-home) *::before,.bt:not(.bt-home) *::after{animation:none!important;transition:none!important}
 @media (max-height:700px){.tf-photo{aspect-ratio:16/9}}
+
+/* A test screen in BadgeFit's workout layout (components/TestDay.jsx): the navy bar with the name,
+   the clock, Test N of M and Finish; a thin progress line; the row of tests with the one you are on
+   ringed in gold; one white card with the picture, the name, one line and the big number; one gold
+   pill at the bottom. Light page, dark words. Nothing on it moves. */
+.rp.td.tw-on{background:#eef0f4;color:#0d1b33;padding:0 0 var(--sab,0px)}
+.tw-head{display:flex;align-items:center;gap:12px;background:#0d1b33;color:#fff;padding:calc(var(--sat,0px) + 12px) 16px 12px}
+.tw-hl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tw-hl b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tw-hl>span{font-size:14px;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+.tw-finish{flex:none;border:0;border-radius:999px;padding:9px 18px;background:#ffc629;color:#2b1d00;font-weight:800;font-size:15px}
+.tw-bar{height:4px;background:rgba(13,27,51,.12)}
+.tw-bar span{display:block;height:100%;background:#ffc629}
+.tw-thumbs{display:flex;gap:10px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+.tw-thumbs::-webkit-scrollbar{display:none}
+.tw-th{position:relative;flex:none;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 1px 6px rgba(13,27,51,.12)}
+.tw-th.on{box-shadow:0 0 0 3px #ffc629,0 1px 6px rgba(13,27,51,.12)}
+.tw-th .tf-photo.sm{width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:#fff;border:0}
+.tw-th .tf-photo.sm svg{width:180%;height:180%;margin:-40% 0 0 -40%}
+.tw-tick{position:absolute;right:2px;bottom:2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#16a34a;color:#fff;font-size:12px}
+.tw-card.rp-body{flex:1;margin:12px 16px 0;padding:14px 16px 18px;border-radius:24px;background:#fff;color:#0d1b33;box-shadow:0 2px 14px rgba(13,27,51,.08);justify-content:flex-start;gap:10px}
+.tw-card .tf-photo{width:100%;max-width:420px;aspect-ratio:16/10;background:#fff;border:0;border-radius:16px}
+.tw-card .tf-art svg{display:block;width:100%;height:100%}
+.tw-card .tf-name{font-size:24px;font-weight:800;margin:0}
+.tw-card .tf-line{color:#4a5568;font-weight:600;font-size:16px}
+.tw-card .td-in{color:#0d1b33}
+.tw-card .td-in label{color:#4a5568}
+.tw-card .rp-time,.tw-card .td-time{color:#0d1b33}
+.tw-card .td-ring{background:conic-gradient(#ffc629 var(--p),rgba(13,27,51,.1) 0)}
+.tw-card .td-ring>.td-time{background:#fff}
+.tw-card .td-mark{background:rgba(13,27,51,.12)}
+.tw-card .td-phase.up{color:#0d1b33}
+.tw-card .td-phase.down{color:#b7791f}
+.tw-card .rp-hint{color:#4a5568}
+.tw-card .td-alt{border-color:#ffc629;color:#0d1b33}
+.tw-card .td-qb{border-color:rgba(13,27,51,.18);background:#f5f6f8;color:#0d1b33}
+.tw-card .td-qb.on{border-color:#ffc629;background:#fff6d6}
+.tw-card .td-ev.pass{color:#15803d}
+.tw-card .td-ev.fail{color:#b91c1c}
+.tw-card .pf-go,.tw-card .bt-out{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:min(320px,100%);height:56px;margin:4px auto 0;padding:0 24px;border:0;border-radius:999px;font-size:18px;font-weight:800;box-shadow:none}
+.tw-card .pf-go{background:#ffc629;color:#2b1d00}
+.tw-card .bt-out{background:#0d1b33;color:#fff}
+.tw-card .pf-go svg,.tw-card .bt-out svg{width:20px;height:20px}
+.tw-foot{display:flex;justify-content:center;padding:12px 16px 14px}
+.tw-pill{width:min(360px,100%);height:58px;border:0;border-radius:999px;background:#ffc629;color:#2b1d00;font-size:19px;font-weight:800}
+.tw-skip{border:0;background:none;color:#4a5568;font-size:15px;font-weight:600;text-decoration:underline;padding:12px}

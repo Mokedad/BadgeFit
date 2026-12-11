@@ -62,8 +62,8 @@ function HoldTimer({ goal = 90, onStop }) {
   return <div className="td-sw">
     <div className="td-ring" style={{ '--p': `${(el / goal) * 100}%` }}><div className="rp-time td-time">{Math.floor(el)}<small>/ {goal} s</small></div></div>
     {t0 == null
-      ? <button className="pf-go" onClick={begin} aria-label={`Start ${goal} seconds`}><Icon name="play" /></button>
-      : <button className="bt-out" aria-label="Dropped" onClick={drop}><Icon name="stop" /></button>}
+      ? <button className="pf-go" onClick={begin} aria-label={`Start ${goal} seconds`}><Icon name="play" />Start</button>
+      : <button className="bt-out" aria-label="Dropped" onClick={drop}><Icon name="stop" />Stop</button>}
   </div>
 }
 
@@ -94,8 +94,8 @@ function PushupCadence({ goal = 25, value, onChange }) {
     <div className="rp-time td-time">{Number(value) || 0}<small>/ {goal}</small></div>
     {c && <div className={'td-phase ' + c.phase}>{c.phase === 'ready' ? `Get ready · ${Math.max(1, Math.ceil(-(now - t0) / 1000))}` : c.phase === 'down' ? '▼ Down' : '▲ Up'}</div>}
     {t0 == null
-      ? <button className="pf-go" onClick={start} aria-label="Start to the beat"><Icon name="play" /></button>
-      : <button className="bt-out" aria-label="Stop" onClick={stopNow}><Icon name="stop" /></button>}
+      ? <button className="pf-go" onClick={start} aria-label="Start to the beat"><Icon name="play" />Start</button>
+      : <button className="bt-out" aria-label="Stop" onClick={stopNow}><Icon name="stop" />Stop</button>}
   </div>
 }
 
@@ -132,9 +132,9 @@ function JumpMeter({ onResult }) {
   }
   return <div className="td-sw">
     {phase === 'ready' && <div className="td-phase">Phone to your chest · wait for the beep</div>}
-    {phase === 'jump' && <><div className="td-phase down">Jump!</div><button className="bt-out" onClick={finish} aria-label="Done"><Icon name="check" /></button></>}
+    {phase === 'jump' && <><div className="td-phase down">Jump!</div><button className="bt-out" onClick={finish} aria-label="Done"><Icon name="check" />Done</button></>}
     {phase === 'none' && <p className="rp-hint">This phone cannot feel the jump. Type it in.</p>}
-    {(phase === 'idle' || phase === 'done') && <button className="pf-go" onClick={start} aria-label={phase === 'done' ? 'Jump again' : 'Measure with the phone'}><Icon name={phase === 'done' ? 'reset' : 'phoneScreen'} /></button>}
+    {(phase === 'idle' || phase === 'done') && <button className="pf-go" onClick={start} aria-label={phase === 'done' ? 'Jump again' : 'Measure with the phone'}><Icon name={phase === 'done' ? 'reset' : 'phoneScreen'} />{phase === 'done' ? 'Again' : 'Start'}</button>}
     {phase === 'done' && <p className="rp-hint">≈ estimate</p>}
   </div>
 }
@@ -160,7 +160,7 @@ function ScoreInput({ id, value, onChange, onBeep, onCounter, ghost = null }) {
     </>
   }
   if (id === 'beep') return <>
-    <button className="pf-go" onClick={onBeep} aria-label="Run the beep test"><Icon name="play" /></button>
+    <button className="pf-go" onClick={onBeep} aria-label="Run the beep test"><Icon name="play" />Start</button>
   </>
   if (id === 'pushups') return <>
     <PushupCadence value={value} onChange={onChange} />
@@ -234,6 +234,19 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
     say(`Good. Five minutes rest. Next up, ${standardById(order[n]).name.toLowerCase()}.`)
   }
 
+  // The clock in the header: time since the first test began (or since this screen opened).
+  const started = useRef(null)
+  if (std && started.current == null) started.current = Date.now()
+  const onStep = !!std && !resting
+  useEffect(() => { if (!onStep) return; const i = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(i) }, [onStep])
+  // Any test in the row is one tap away; Finish goes to the read-out with what is done.
+  const goTo = i => { primeSpeech(); setResting(null); setStep(i); say(standardById(order[i]).name) }
+  const finish = () => {
+    if (!order.some(x => vals[x] != null)) { if (confirm('Leave test day? Nothing is saved yet.')) onClose(); return }
+    setStep(order.length); say(testDayLine(testDaySummary(vals, target), testName))
+  }
+  const lastOne = order.every((x, i) => i === step || vals[x] != null)
+
   const sum = step >= order.length ? testDaySummary(vals, target) : null
   // One test, or PCT Lite's five: the read-out lists only the ones in this run.
   if (sum && (only || lite)) { sum.rows = sum.rows.filter(r => order.includes(r.std.id)); sum.total = sum.rows.length }
@@ -246,12 +259,12 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   if (counter) return <PushupCounter label={stepLabel(only ? 1 : step + 1, order.length, 'Push-ups')} goal={standardById('pushups').min} onClose={() => setCounter(false)} onDone={r => setVals(o => ({ ...o, pushups: r }))} />
   if (beep) return <BeepTrainer label={stepLabel(only ? 1 : step + 1, order.length, 'Beep test')} remote={false} target={target} goal={goal} onClose={() => setBeep(false)} onSave={s => { setVals(o => ({ ...o, beep: s })); setBeep(false) }} />
 
-  return <div className="rp td rp-warm" role="dialog" aria-label="Test day">
-    <div className="rp-top">
+  return <div className={'rp td rp-warm' + (onStep ? ' tw-on' : '')} role="dialog" aria-label="Test day">
+    {!onStep && <div className="rp-top">
       <button className="rp-x" onClick={() => { if (step >= 0 && step < order.length && !confirm('Leave test day? Scores not saved are lost.')) return; onClose() }} aria-label="Close">✕</button>
       <span>{std ? stepLabel(only ? 1 : step + 1, order.length, std.name) : lite ? 'PCT Lite' : 'Test day'}</span>
-      {std && !resting ? <button className="rp-x td-skipx" onClick={next} aria-label="Skip this one"><Icon name="skipForward" /></button> : <span />}
-    </div>
+      <span />
+    </div>}
 
     {step === -1 && <div className="rp-body">
       <div className="rp-emoji"><Icon name="clipboard" /></div>
@@ -269,15 +282,31 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
       <button className="pf-go bt-start" onClick={() => setResting(null)} aria-label="Skip the rest"><Icon name="skipForward" /></button>
     </div>}
 
-    {/* Every test reads the same: which one, a still photo, one line, the big number, one button. */}
-    {std && !resting && <div className="rp-body td-step tf">
-      <h2 className="tf-name">{shortName(std.name)}</h2>
-      <TestPhoto id={id} />
-      <p className="tf-line">{testLine(id)}</p>
-      <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => setBeep(true)} onCounter={() => setCounter(true)} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} /></div>
-      {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
-      {v != null && scorable(id, v, target) && <button className="pf-go bt-start" onClick={next} aria-label="Next"><Icon name="chevronRight" /></button>}
-    </div>}
+    {/* Every test reads the same, laid out like a BadgeFit workout: the navy bar (name, clock,
+        Test N of M, Finish), the thin progress line, the row of tests, then one white card with
+        the picture, the name, one line and the big number, and one yellow button. Nothing moves. */}
+    {onStep && <>
+      <div className="tw-head">
+        <div className="tw-hl"><b>{shortName(std.name)}</b><span><span className="tw-clock">{fmt((Date.now() - started.current) / 1000)}</span>{order.length > 1 && <> · <span className="tw-step">{stepLabel(step + 1, order.length, std.name)}</span></>}</span></div>
+        <button type="button" className="tw-finish" onClick={finish}>Finish</button>
+      </div>
+      {order.length > 1 && <>
+        <div className="tw-bar" aria-hidden="true"><span style={{ width: `${(order.filter(x => vals[x] != null).length / order.length) * 100}%` }} /></div>
+        <div className="tw-thumbs">{order.map((x, i) => <button key={x} type="button" className={'tw-th' + (i === step ? ' on' : '') + (vals[x] != null ? ' done' : '')}
+          onClick={() => i !== step && goTo(i)} aria-label={`${shortName(standardById(x).name)}${vals[x] != null ? ', done' : ''}`} aria-current={i === step ? 'step' : undefined}>
+          <TestPhoto id={x} uid="th" small />{vals[x] != null && <i className="tw-tick" aria-hidden="true"><Icon name="check" /></i>}</button>)}</div>
+      </>}
+      <div className="rp-body td-step tf tw-card">
+        <TestPhoto id={id} />
+        <h2 className="tf-name">{shortName(std.name)}</h2>
+        <p className="tf-line">{testLine(id)}</p>
+        <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => setBeep(true)} onCounter={() => setCounter(true)} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} /></div>
+        {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
+      </div>
+      <div className="tw-foot">{v != null && scorable(id, v, target)
+        ? <button type="button" className="tw-pill" onClick={next} aria-label="Next">{lastOne ? 'Done' : 'Next test'}</button>
+        : <button type="button" className="tw-skip" onClick={next} aria-label="Skip this one">Skip this test</button>}</div>
+    </>}
 
     {sum && <div className="rp-body">
       <div className="rp-emoji"><Icon name={sum.passed === sum.total ? 'trophy' : 'clipboard'} /></div>

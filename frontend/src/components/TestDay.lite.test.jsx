@@ -34,22 +34,35 @@ describe('TestDay', () => {
     await mount(<TestDay lite onClose={() => {}} onSave={() => {}} />)
     expect(el.textContent).toContain('at your own pace')
     await click('[aria-label="Start"]')
-    expect(el.querySelector('.rp-top span').textContent).toBe('Test 1 of 5')
+    expect(el.querySelector('.tw-step').textContent).toBe('Test 1 of 5')
     expect(el.querySelector('h2').textContent).toBe('Prone bridge')
     expect(el.querySelector('.tf-line').textContent).toBe('Forearms and toes. Hold one straight line.')
-    expect(el.querySelector('.tf-photo')).toBeTruthy()
+    // BadgeFit's workout layout: the picture in the white card, and the row of the five tests
+    // with the one you are on marked.
+    expect(el.querySelector('.tw-card .tf-art svg')).toBeTruthy()
+    expect(el.querySelectorAll('.tw-thumbs .tw-th').length).toBe(5)
+    expect(el.querySelector('.tw-th.on').getAttribute('aria-label')).toBe('Prone bridge')
+    expect(el.querySelector('.tw-finish').textContent).toBe('Finish')
     // Nothing drawn or moving on a test screen: no course map, no picture of the move.
     expect(el.querySelector('.cd, .rp-emoji, .pc-pic')).toBe(null)
     await click('[aria-label="Skip this one"]')
     expect(el.querySelector('.rp-kind')?.textContent).not.toBe('Rest')
-    expect(el.querySelector('.rp-top span').textContent).toBe('Test 2 of 5')
+    expect(el.querySelector('.tw-step').textContent).toBe('Test 2 of 5')
     expect(el.querySelector('h2').textContent).toBe('Vertical jump')
+  })
+
+  it('a tap on another test in the row goes straight to it', async () => {
+    await mount(<TestDay lite onClose={() => {}} onSave={() => {}} />)
+    await click('[aria-label="Start"]')
+    await click('.tw-th[aria-label="Push-ups"]')
+    expect(el.querySelector('h2').textContent).toBe('Push-ups')
+    expect(el.querySelector('.tw-step').textContent).toBe('Test 3 of 5')
   })
 
   it('the full Test day keeps its rest between tests', async () => {
     await mount(<TestDay onClose={() => {}} onSave={() => {}} />)
     await click('[aria-label="Start"]')
-    expect(el.querySelector('.rp-top span').textContent).toBe('Test 1 of 6')
+    expect(el.querySelector('.tw-step').textContent).toBe('Test 1 of 6')
     await click('[aria-label="Skip this one"]')
     expect(el.querySelector('.rp-kind')?.textContent).toBe('Rest')
   })
