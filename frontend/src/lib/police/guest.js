@@ -18,6 +18,10 @@ useStore.subscribe?.(st => { if (st.config?.passkeys === false || st.S?.police?.
 /** Whether this is a BadgeFit app (the phone app, the BadgeFit server, or a BadgeFit profile). */
 export const isBadgeFit = (S, config) => APP || config?.passkeys === false || !!S?.police?.level
 
+/** Whether BadgeFit still has to show its first screen: no plan yet, and not skipped. A member who
+ *  chose "Skip the plan" (police.noPlan) gets the rest of the app, with the plan one tap away. */
+export const needsPlanSetup = (S, config) => !S?.police?.start && !S?.police?.noPlan && isBadgeFit(S, config)
+
 /** Whether the person using a BadgeFit app has no account. */
 export const isBadgeFitGuest = (S, config, user) => !user && !DEMO && isBadgeFit(S, config)
 

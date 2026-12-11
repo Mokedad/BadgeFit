@@ -58,7 +58,7 @@ import { winText } from '../lib/police/cheer-text.js'
 import { CAT_ICON } from '../lib/police/start-picks.js'
 import { RUNS, CATEGORIES, runById, runForDay, runMinutes, runsThisWeek } from '../lib/police/runs.js'
 import PlanDays from '../components/PlanDays.jsx'
-import { isBadgeFit, toSignIn } from '../lib/police/guest.js'
+import { needsPlanSetup, toSignIn } from '../lib/police/guest.js'
 import { tierOf, can } from '../lib/police/tiers.js'
 import { litePlan, LITE_EXERCISES } from '../lib/police/lite-plan.js'
 import { liteGame, gains } from '../lib/police/lite-game.js'
@@ -1393,7 +1393,9 @@ export default function PoliceFit() {
     })
   }, [P.planV, P.level, P.start])
   // No plan yet: the first minute (components/Welcome.jsx), four taps to your road.
-  if (!P.start && !DEMO && isBadgeFit(S, useStore.getState().config)) return <Welcome guest={isGuest} onLocked={membersOnly} onBuild={a => buildFromWelcome(a, nav)} />
+  // A member can skip the plan and use the rest of the app; it waits here, in Today's setup.
+  if (!DEMO && needsPlanSetup(S, useStore.getState().config)) return <Welcome guest={isGuest} onLocked={membersOnly} onBuild={a => buildFromWelcome(a, nav)}
+    onSkip={isGuest ? null : () => { setP({ noPlan: true }); nav('/home') }} />
   return <div className="narrow pf">
     {overlay === 'beep' && <BeepTrainer target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} onClose={() => setOverlay(null)} onSave={v => {
       const entry = { id: 'beep', v, at: todayISO() }

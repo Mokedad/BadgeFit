@@ -37,8 +37,9 @@ export default function TabBar({ onStart }) {
   if (!user && !isGuest) return null
   // BadgeFit with a plan: its own bar, the same on every screen (components/CalmNav.jsx).
   if (S.police?.start) return <CalmNav />
-  // BadgeFit before a plan is set up: the setup page has no bar of its own to move from.
-  if (isBadgeFit(S, config) && !DEMO) return null
+  // BadgeFit before a plan is set up: the setup page has no bar of its own to move from. A member
+  // who skipped the plan gets the full bar.
+  if (isBadgeFit(S, config) && !DEMO && !S.police?.noPlan) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
   const PARENT = { history: 'stats', 'structural-balance': 'stats', 'progress-photos': 'stats', measurements: 'stats', settings: 'home', checkin: 'home', muscles: 'library' }
