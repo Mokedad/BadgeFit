@@ -256,7 +256,7 @@ export async function voiceCheck(text) {
     return { via: 'phone', why: 'this phone would not play the Gemini clip. Turn the silent switch off and try again.' }
   }
   await sayOnDevice(text)
-  const why = r.status === 501 ? 'the AI Coach is not on Google Gemini.'
+  const why = r.status === 501 ? 'no Google Gemini key is saved on the server for Hayden\'s voice.'
     : r.status === 503 ? 'the AI Coach is switched off on the server.'
       : r.status === 401 ? 'you are not signed in.'
         : r.status === 404 ? 'the server is on an older version. Run the update.'

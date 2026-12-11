@@ -246,7 +246,7 @@ function JarvisSwitches({ S, P }) {
       setBusy(true)
       try {
         const r = await voiceCheck('Hi, it\'s Hayden. This is how I sound in your workouts and on your runs. Let\'s get to work.')
-        useUI.getState().toast(r.via === 'phone' ? `That was the phone's voice, because ${r.why}` : 'That was Hayden\'s Gemini voice.')
+        useUI.getState().toast(r.via === 'phone' ? `That was the phone's voice, because ${r.why}` : 'That was Hayden\'s own voice.')
       } finally { setBusy(false) }
     }}>Hear Hayden</button>}
     {P.voice === true && <label className="pf-jsw-row"><span><b>Music mode</b><small>Training to Spotify or YouTube: Hayden keeps it short and uses the phone's voice, which talks over your music</small></span>
