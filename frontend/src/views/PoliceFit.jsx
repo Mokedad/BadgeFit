@@ -74,6 +74,7 @@ import { openGuide } from '../components/PocketGuide.jsx'
 import { openTip } from '../components/PassItOn.jsx'
 import { stripesOf, shiftPassFree } from '../lib/police/road.js'
 import { SHORT, shownValue } from '../lib/police/ready-ring.js'
+import { shareLiteResults } from '../lib/police/share-card.js'
 import Welcome from '../components/Welcome.jsx'
 import CourseDiagram from '../components/CourseDiagram.jsx'
 import '../police.css'
@@ -767,6 +768,8 @@ function LitePct({ P, openBeep, openTest, openOne }) {
         <span className="lp-chip"><Icon name="target" />{ready.pct}%</span>
         <button type="button" className="lp-chip" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? 'Change your test date' : 'Set your test date'}>
           <Icon name="calendar" />{left != null && left >= 0 ? `${left} ${left === 1 ? 'day' : 'days'}` : 'Set date'}</button>
+        {ready.rows.some(r => r.latest) && <button type="button" className="lp-chip lp-share" onClick={() => shareLiteResults(ready, m => useUI.getState().toast(m))} aria-label="Share your results">
+          <Icon name="share" />Share</button>}
       </div>
     </div>
     <div className="lp-grid">
