@@ -4,8 +4,10 @@
  * an audio file plays where that does not. One voice for everyone: a fixed, natural Gemini voice.
  * No voice options by design.
  *
- * Gemini only: with another provider (or none) the route answers 501 and the phone falls back to
- * its own speech synthesis. What leaves: only the line to be spoken (the words the phone would
+ * Gemini only, since Claude has no voice: the Gemini key is used when the Coach runs on Gemini, and
+ * also when it runs on another provider (Claude, for BadgeFit's Hayden) while a Gemini key is still
+ * saved on the admin page, since keys are kept per provider. With no Gemini key the route answers
+ * 501 and the phone falls back to its own speech synthesis. What leaves: only the line to be spoken (the words the phone would
  * say out loud anyway), never training data. Bounded per profile and cached by text, since the
  * workout cues repeat. */
 import crypto from 'node:crypto';
@@ -39,12 +41,21 @@ export function pcmToWav(pcm, rate = 24000) {
 
 const rateOf = mime => { const m = /rate=(\d+)/.exec(mime || ''); return m ? Number(m[1]) : 24000; };
 
-/** The Gemini key the admin connected, or null (another provider, per-profile without a key...). */
-function geminiKey(uid) {
+/** The Gemini key the admin connected, or null (no Gemini key saved, per-profile without a key...). */
+export function geminiKey(uid) {
   const cfg = cfgStore.load();
-  if (cfg.provider !== 'gemini') return null;
-  const cred = cfgStore.credentialFor(uid);
-  return cred.ok && cred.auth && cred.auth.token ? { key: cred.auth.token, base: baseUrlFor('gemini', cfg) } : null;
+  if (cfg.provider === 'gemini') {
+    const cred = cfgStore.credentialFor(uid);
+    return cred.ok && cred.auth && cred.auth.token ? { key: cred.auth.token, base: baseUrlFor('gemini', cfg) } : null;
+  }
+  // Another provider answers (Claude for Hayden's words): the voice can still use the instance's
+  // saved Gemini API key. Instance mode only, and an API key only: a per-profile setup has no
+  // shared key to borrow, and nothing personal is spent on someone else's behalf.
+  if (cfg.authMode !== 'instance') return null;
+  const rec = cfgStore.authFor(cfg, 'gemini');
+  if (!rec || rec.type !== 'apikey') return null;
+  const auth = cfgStore.decrypt(rec.data);
+  return auth && auth.token ? { key: auth.token, base: baseUrlFor('gemini', cfg) } : null;
 }
 
 /**
@@ -65,7 +76,7 @@ export function makeSpeaker({ fetchImpl = globalThis.fetch, keyFor = geminiKey, 
     const mine = (hits.get(uid) || []).filter(x => t - x < WINDOW_MS);
     if (mine.length >= PER_WINDOW) return { ok: false, status: 429, error: 'Hayden has talked a lot just now. Give it a few minutes.' };
     const cred = keyFor(uid);
-    if (!cred) return { ok: false, status: 501, error: 'the server voice needs the Coach on Google Gemini' };
+    if (!cred) return { ok: false, status: 501, error: 'the server voice needs a Google Gemini key' };
     mine.push(t); hits.set(uid, mine);
 
     let lastError = 'no voice model answered';

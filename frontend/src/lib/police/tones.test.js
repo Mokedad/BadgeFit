@@ -9,4 +9,13 @@ describe('toneWav', () => {
     expect(v.getUint32(24, true)).toBe(10000)
     expect(v.getUint32(40, true)).toBe((3 * 1000 + 2 * 500) * 2)
   })
+
+  it('keeps a sharp beep inside full scale', () => {
+    const w = toneWav({ freq: 3100, ms: 180, rate: 44100, volume: 1, sharp: true })
+    const v = new DataView(w.buffer)
+    let top = 0
+    for (let o = 44; o < w.length; o += 2) top = Math.max(top, Math.abs(v.getInt16(o, true)))
+    expect(top).toBeGreaterThanOrEqual(30000)
+    expect(top).toBeLessThan(32768)
+  })
 })

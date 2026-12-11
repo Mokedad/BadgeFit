@@ -29,7 +29,7 @@ const USER_ERROR = {
 const hostOf = url => { try { return url ? new URL(url).host : null; } catch { return null; } };
 const HTTP_FOR = { off: 503, busy: 409, cap: 429, consent: 403, shared: 409, unprivileged: 503 };
 
-export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
+export function coachRoutes({ json, readBody, readSession, requireAdmin, askGate = null }) {
   const speaker = makeSpeaker();
   const planReader = makePlanReader();
   const machineReader = makeMachineReader();
@@ -197,15 +197,23 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const text = typeof body.text === 'string' ? body.text.trim() : '';
       if (!text) return json(res, 400, { error: 'a question is required', code: 'invalid' });
       if (user.guest && !guestIpOk(req)) return json(res, 429, { error: USER_ERROR.cap || 'daily limit reached', code: 'cap' });
+      // BadgeFit's passes (api/passes.js): a member's questions are counted against the free
+      // weekly allowance or a pass's daily one. A no-op while the passes are off.
+      const gate = !user.guest && askGate ? askGate.may(user) : { ok: true };
+      if (!gate.ok) return json(res, 429, { error: gate.error, code: 'allowance', allowance: gate.allowance });
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'ask',
+          // Which model answers: Claude with a paid pass, Gemini without (config.askProviderFor).
+          // Worked out here from the server's own pass records; nothing in the request sets it.
+          tier: askGate && askGate.tier ? askGate.tier(user) : null,
           lang: body.lang,
           note: text.slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING),
           today: body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null,
           // BadgeFit's trainer brief, cleaned and bounded by the payload builder (cleanBrief).
           police: body.police && typeof body.police === 'object' && !Array.isArray(body.police) ? body.police : null
         });
+        if (!user.guest && askGate) askGate.count(user);
         json(res, 202, { job });
       } catch (e) { failEnqueue(res, e); }
     },

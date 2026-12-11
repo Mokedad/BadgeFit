@@ -1,15 +1,14 @@
 import { registerPlugin } from '@capacitor/core'
 
-// The boot screen in index.html: markup and CSS only, so the web image's CSP needs no new hash.
-// It goes once the app can draw, or on a script error before that, so it never lifts forever.
-// Never mid-move: the logo first finishes building (about 0.7 s), and once the bar is going up
-// and down it leaves when the bar is back on the floor, not halfway through a rep.
-const BUILT_MS = 700, REP_DELAY_MS = 750, REP_MS = 1250
+// The boot screen in index.html is the MOKE Apps intro: markup and CSS only, so the web image's
+// CSP needs no new hash. It goes once the app can draw and the intro has played (about 1.8 s
+// from launch, less with reduced motion), or at once on a script error, so it never lifts forever.
+const INTRO_MS = 1800, CALM_MS = 700
 
+/** How long to keep the intro up, `t` ms after launch. */
 export function bootWait(t, reduced) {
-  if (reduced || !Number.isFinite(t)) return 0
-  if (t < REP_DELAY_MS) return Math.max(0, BUILT_MS - t)
-  return (REP_MS - ((t - REP_DELAY_MS) % REP_MS)) % REP_MS
+  if (!Number.isFinite(t)) return 0
+  return Math.max(0, (reduced ? CALM_MS : INTRO_MS) - t)
 }
 
 export function hideBoot(e) {
@@ -20,12 +19,12 @@ export function hideBoot(e) {
   if (!(e instanceof Event)) {
     try {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      wait = bootWait(Number(b.querySelector('.db')?.getAnimations?.()[0]?.currentTime), reduced)
+      wait = bootWait(performance.now(), reduced)
     } catch { wait = 0 }
   }
   setTimeout(() => {
     b.className = 'out'
-    setTimeout(() => b.remove(), 260)
+    setTimeout(() => b.remove(), 420)
   }, wait)
 }
 

@@ -167,7 +167,7 @@ function BadgeFitOnboarding() {
   // The sign-in sheet over the app (the iPhone's own, WebAuthPlugin.swift): it shows the website's
   // link page and closes by itself with the link. Where there is no such sheet, the browser opens
   // and the link comes back through appUrlOpen below.
-  // Which one-tap sign-ins the BadgeFit server offers (Google, Apple): asked once, here.
+  // Which one-tap sign-ins the BadgeFit server offers (Google, Apple, Facebook): asked once, here.
   const [social, setSocial] = useState([])
   // Apple's own sheet (Face ID) on the iPhone, when the server takes its token (AppleSignInPlugin).
   const [appleNative, setAppleNative] = useState(false)
@@ -243,6 +243,7 @@ function BadgeFitOnboarding() {
       ? <><button className="ls-btn ls-apple" onClick={appleSignIn} disabled={busy}><svg className="ls-apple-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={APPLE_LOGO} /></svg> Continue with Apple</button><div style={{ height: 10 }} /></>
       : social.includes('apple') && <><Button variant="primary" onClick={() => signIn('apple')} disabled={busy}> Continue with Apple</Button><div style={{ height: 10 }} /></>}
     {social.includes('google') && <><Button variant="primary" onClick={() => signIn('google')} disabled={busy}>Continue with Google</Button><div style={{ height: 10 }} /></>}
+    {social.includes('facebook') && <><button className="ls-btn ls-facebook" onClick={() => signIn('facebook')} disabled={busy}><span className="ls-f" aria-hidden="true">f</span> Continue with Facebook</button><div style={{ height: 10 }} /></>}
     {/* Members sign in with Google (or Apple): no BadgeFit password of their own. Log in only
         when neither is offered here, or after five taps on the shield. */}
     {((!social.length && !appleNative) || taps >= 5) && <Button variant={social.length || appleNative ? undefined : 'primary'} onClick={() => signIn()} disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Button>}

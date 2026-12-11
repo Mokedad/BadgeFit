@@ -5,11 +5,12 @@
 #   HaydenEarPlugin Hayden hearing you: Apple's speech recognition (frontend/src/lib/police/native-ear.js)
 #   AppleSignInPlugin Sign in with Apple, Apple's own sheet (views/MobileOnboarding.jsx)
 #   ReviewAskPlugin Apple's own rating prompt after a real win (frontend/src/lib/police/review-ask.js)
+#   PassStorePlugin the PCT and Academy Passes on the App Store, StoreKit 2 (frontend/src/lib/police/passes.js)
 # Run by scripts/ios/badgefit-brand.sh on the Mac runner; the committed project stays openGym's.
 require 'xcodeproj'
 require 'fileutils'
 
-PLUGINS = %w[WebAuthPlugin RunCuesPlugin HaydenEarPlugin AppleSignInPlugin ReviewAskPlugin]
+PLUGINS = %w[WebAuthPlugin RunCuesPlugin HaydenEarPlugin AppleSignInPlugin ReviewAskPlugin PassStorePlugin ProximityPlugin SharpBeepPlugin]
 dir = File.expand_path('../../../frontend/ios/App', __dir__)
 proj = Xcodeproj::Project.open(File.join(dir, 'App.xcodeproj'))
 app = proj.targets.find { |t| t.name == 'App' }

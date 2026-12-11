@@ -1,5 +1,9 @@
 # BadgeFit monetisation: the idea, pinned (13 November 2026)
 
+> 11 December 2026: the passes are built as a PCT Pass and an Academy Pass (12 weeks each, one
+> payment, or both together), switched off until the owner sets them up. See
+> [BADGEFIT_PASSES.md](BADGEFIT_PASSES.md).
+
 ## Revised by the owner, 18 November 2026 (replaces "the owner's rules" below)
 
 Still for after the PCT on 6 December 2026. Nothing here charges money yet.

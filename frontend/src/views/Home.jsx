@@ -53,7 +53,7 @@ import { coachAvailable } from '../lib/coach.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
 import TodaySwipe from '../components/TodaySwipe.jsx'
-import { isBadgeFit, isBadgeFitGuest, toSignIn } from '../lib/police/guest.js'
+import { isBadgeFit, isBadgeFitGuest, needsPlanSetup, toSignIn } from '../lib/police/guest.js'
 import ReadyRing from '../components/ReadyRing.jsx'
 import Road from '../components/Road.jsx'
 import { retestDue } from '../lib/police/test-day.js'
@@ -211,7 +211,7 @@ export default function Home() {
   const coachModeHere = useStore(st => st.coachLocal?.mode)
   const coachHere = !!S.police?.level && coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode: coachModeHere })
   useEffect(() => {
-    if (!isBadgeFit(null, config) || S.police?.level) return
+    if (!isBadgeFit(null, config) || S.police?.level || S.police?.noPlan) return
     try { if (sessionStorage.getItem('badgefit_welcomed')) return; sessionStorage.setItem('badgefit_welcomed', '1') } catch { /* private mode */ }
     nav('/police')
   }, [config?.passkeys]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -234,7 +234,7 @@ export default function Home() {
   // welcome, what today is, one button, the week's dates, and Hayden at the bottom. Everything
   // else (plan, tests, stats, exercises, settings) is behind the menu, top left.
   // BadgeFit without a plan: Home is the setup (the calm look starts with the plan).
-  if (!S.police?.start && !DEMO && isBadgeFit(S, config)) return <Navigate to="/police" replace />
+  if (!DEMO && needsPlanSetup(S, config)) return <Navigate to="/police" replace />
   // BadgeFit with a plan: the Road (components/Road.jsx), this week on the way to the test.
   if (S.police?.start) return <Road />
 

@@ -359,6 +359,8 @@
 .ls-apple{background:#000;color:#fff;border-color:#000}
 .ls-google{background:#fff;color:#1f1f1f;border-color:#dadce0}
 .ls-g{font-weight:800;font-size:19px;color:#4285f4}
+.ls-facebook,.login-simple-bg .ls-facebook{background:#1877f2;color:#fff;border-color:#1877f2}
+.ls-f{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#1877f2;font-weight:900;font-size:18px;line-height:1;font-family:Helvetica,Arial,sans-serif}
 .ls-primary{background:var(--acc);color:var(--on-acc);border:0}
 .ls-or{display:flex;align-items:center;gap:10px;color:var(--label-2);font-size:13px;margin:4px 0}
 .ls-or::before,.ls-or::after{content:"";flex:1;height:1px;background:var(--sep)}
@@ -1693,6 +1695,37 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .td-ring{--p:0%;width:200px;height:200px;margin:4px auto 8px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffc629 var(--p),rgba(255,255,255,.18) 0)}
 .td-ring>.td-time{width:168px;height:168px;border-radius:50%;display:grid;place-content:center;background:rgba(0,0,0,.18);margin:0}
 .td-ring small{display:block;font-size:15px;opacity:.8}
+.td-press{border:0;padding:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
+.td-press:active{transform:scale(.96)}
+.td-press small{display:flex;align-items:center;justify-content:center;gap:4px}.td-press small svg{width:14px;height:14px}
+.td-press.idle{box-shadow:0 0 0 0 rgba(255,198,41,.55);animation:td-press 2s ease-out infinite}
+.td-press.idle>.td-time{box-shadow:inset 0 0 0 3px #ffc629}
+@keyframes td-press{70%{box-shadow:0 0 0 16px rgba(255,198,41,0)}100%{box-shadow:0 0 0 0 rgba(255,198,41,0)}}
+@media (prefers-reduced-motion:reduce){.td-press.idle{animation:none}}
+.td-press .td-time>svg{width:48px;height:48px;margin:0 auto}
+.td-press .td-word{font-size:48px;color:#ffc629}
+/* The agility run timer (components/AgilityTimer.jsx) and the push-up counter (PushupCounter.jsx). */
+.ag-cam{position:relative;width:132px;height:176px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.08)}
+.ag-cam.off{display:none}
+.ag-cam video{width:100%;height:100%;object-fit:cover;display:block}
+.ag-cam .ag-line{position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#ffc629;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.ag-cam span{position:absolute;left:6px;right:6px;bottom:6px;font-size:11px;line-height:1.25;text-align:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.ag-set{font-size:.4em}
+.ag-toggle{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+/* Race your best: a ghost mark on the 20 s bar */
+.td-mark .ag-ghost{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;opacity:.75}
+.td-mark .ag-ghost.past{background:#ff8a65}
+.ag-beat{margin:0;font-size:17px;font-weight:900;color:#ffc629}
+.ag-toggle input{width:22px;height:22px;accent-color:#ffc629}
+.ag-err{color:#ffd27a}
+.td-alt{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid rgba(255,198,41,.6);background:transparent;color:inherit;font-weight:800;font-size:15px}
+.pc .rp-body{gap:14px}
+.pc-n{font-size:96px;font-variant-numeric:tabular-nums}
+.pc-n small{font-size:28px}
+.pc-tap{display:flex;flex-direction:column;align-items:center;gap:4px;width:min(320px,80vw);padding:24px 12px;border-radius:28px;border:0;background:transparent;color:inherit}
+.pc-tap.on{background:rgba(255,198,41,.16);border:2px dashed rgba(255,198,41,.7)}
+.pc-tap small{font-size:20px;opacity:.75}
+.pc-tap em{font-style:normal;font-weight:800;color:#ffc629}
 .td-mark{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin:0 auto 12px;max-width:320px}
 .td-mark span{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#ffc629;transition:width .1s linear}
 .td-mark i{position:absolute;right:0;top:12px;font-style:normal;font-size:12px;opacity:.85}
@@ -1741,3 +1774,110 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .td-how summary{list-style:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12);cursor:pointer}
 .td-how summary::-webkit-details-marker{display:none}
 .td-how summary svg{width:18px;height:18px}
+
+/* The test screens (lib/police/test-screen.js): one layout for every test. Which test it is in
+   the top bar, the name, a still photo, one line, then the big number and one big button. Nothing
+   on these screens moves; the celebration waits for the results. */
+.tf.rp-body{justify-content:flex-start;gap:12px}
+.tf-name{margin:4px 0 0;font-size:22px}
+.tf-photo{width:min(340px,90vw);aspect-ratio:4/3;margin:0;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.08)}
+.tf-photo.empty{border:1px solid rgba(255,255,255,.16)}
+.tf-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.tf-line{margin:0;max-width:340px;font-size:17px;font-weight:700;line-height:1.35}
+.pc .tf-photo{margin-top:8px}
+.td-alt{border-width:1px;font-size:14px}
+.td *,.td *::before,.td *::after,.pc *,.pc *::before,.pc *::after,.bt:not(.bt-home) *,.bt:not(.bt-home) *::before,.bt:not(.bt-home) *::after{animation:none!important;transition:none!important}
+@media (max-height:700px){.tf-photo{aspect-ratio:16/9}}
+
+/* A test screen in BadgeFit's workout layout (components/TestDay.jsx): the navy bar with the name,
+   the clock, Test N of M and Finish; a thin progress line; the row of tests with the one you are on
+   ringed in gold; one white card with the picture, the name, one line and the big number; one gold
+   pill at the bottom. Light page, dark words. Nothing on it moves. */
+.rp.td.tw-on{background:#eef0f4;color:#0d1b33;padding:0 0 var(--sab,0px)}
+.tw-head{display:flex;align-items:center;gap:12px;background:#0d1b33;color:#fff;padding:calc(var(--sat,0px) + 12px) 16px 12px}
+.tw-hl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tw-hl b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tw-hl>span{font-size:14px;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+.tw-finish{flex:none;border:0;border-radius:999px;padding:9px 18px;background:#ffc629;color:#2b1d00;font-weight:800;font-size:15px}
+.tw-bar{height:4px;background:rgba(13,27,51,.12)}
+.tw-bar span{display:block;height:100%;background:#ffc629}
+.tw-thumbs{display:flex;gap:10px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+.tw-thumbs::-webkit-scrollbar{display:none}
+.tw-th{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;padding:0;border:0;background:none;color:#5b6a86;font-size:11.5px;font-weight:700;line-height:1.1}
+.tw-pic{display:block;width:60px;height:60px;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 1px 6px rgba(13,27,51,.12)}
+.tw-th small{font-size:inherit;white-space:nowrap}
+/* Finished tests: a faded ring. Green pass, yellow close, red further off, grey skipped. */
+.tw-th.b-pass .tw-pic{box-shadow:0 0 0 3px rgba(35,163,93,.45)}
+.tw-th.b-near .tw-pic{box-shadow:0 0 0 3px rgba(240,180,20,.5)}
+.tw-th.b-fail .tw-pic{box-shadow:0 0 0 3px rgba(220,60,60,.42)}
+.tw-th.b-skip .tw-pic{box-shadow:0 0 0 3px rgba(130,140,160,.4)}
+.tw-th.b-skip .tw-pic{filter:grayscale(1);opacity:.75}
+.tw-th.on{color:#0d1b33}.tw-th.on .tw-pic{box-shadow:0 0 0 3px #ffc629,0 1px 6px rgba(13,27,51,.12)}
+.tw-th .tf-photo.sm{width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:#fff;border:0}
+.tw-th .tf-photo.sm svg{width:180%;height:180%;margin:-40% 0 0 -40%}
+.tw-card.rp-body{flex:1;margin:12px 16px 0;padding:14px 16px 18px;border-radius:24px;background:#fff;color:#0d1b33;box-shadow:0 2px 14px rgba(13,27,51,.08);justify-content:flex-start;gap:10px}
+.tw-card .tf-photo{width:100%;max-width:420px;aspect-ratio:16/10;background:#fff;border:0;border-radius:16px}
+.tw-card .tf-art svg{display:block;width:100%;height:100%}
+.tw-card .tf-name{font-size:24px;font-weight:800;margin:0}
+.tw-card .tf-line{color:#4a5568;font-weight:600;font-size:16px}
+.tw-card .td-in{color:#0d1b33}
+.tw-card .td-in label{color:#4a5568}
+.tw-card .rp-time,.tw-card .td-time{color:#0d1b33}
+.tw-card .td-ring{background:conic-gradient(#ffc629 var(--p),rgba(13,27,51,.1) 0)}
+.tw-card .td-ring>.td-time{background:#fff}
+.tw-card .td-mark{background:rgba(13,27,51,.12)}
+.tw-card .td-phase.up{color:#0d1b33}
+.tw-card .td-phase.down{color:#b7791f}
+.tw-card .rp-hint{color:#4a5568}
+.tw-card .td-alt{border-color:#ffc629;color:#0d1b33}
+.tw-card .td-qb{border-color:rgba(13,27,51,.18);background:#f5f6f8;color:#0d1b33}
+.tw-card .td-qb.on{border-color:#ffc629;background:#fff6d6}
+.tw-card .td-ev.pass{color:#15803d}
+.tw-card .td-ev.fail{color:#b91c1c}
+.tw-card .pf-go,.tw-card .bt-out{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:min(320px,100%);height:56px;margin:4px auto 0;padding:0 24px;border:0;border-radius:999px;font-size:18px;font-weight:800;box-shadow:none}
+.tw-card .pf-go{background:#ffc629;color:#2b1d00}
+.tw-card .bt-out{background:#0d1b33;color:#fff}
+.tw-card .pf-go svg,.tw-card .bt-out svg{width:20px;height:20px}
+.tw-foot{display:flex;justify-content:center;padding:12px 16px 14px}
+.tw-pill{width:min(360px,100%);height:58px;border:0;border-radius:999px;background:#ffc629;color:#2b1d00;font-size:19px;font-weight:800}
+.tw-skip{border:0;background:none;color:#4a5568;font-size:15px;font-weight:600;text-decoration:underline;padding:12px}
+
+/* The beep test board (BeepTrainer.jsx BeepBoard): an evening field of our own, three live figures,
+   then the level and shuttle large with the clock, between two thin side lines. */
+.rp.bt.bt-field{background:
+  linear-gradient(180deg,transparent 58%,rgba(255,198,41,.07) 58.4%,transparent 59%),
+  repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.035) 46px 48px),
+  radial-gradient(90% 42% at 50% 60%,rgba(255,198,41,.16),transparent 70%),
+  linear-gradient(180deg,#1f3c72 0%,#16305d 45%,#0f2347 60%,#0b1a36 100%)}
+.bt .rp-top>span{flex:1}
+.bt-togs{display:flex;gap:8px}
+.bt-tog{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(13,27,51,.35);color:#fff;display:grid;place-items:center;padding:0}
+.bt-tog svg{width:20px;height:20px}
+.bt-tog.on{background:#ffc629;border-color:#ffc629;color:#111}
+.bt-board{width:min(360px,92vw);margin:6px auto 10px}
+.bt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:12px}
+.bt-stats span{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffc629}
+.bt-stats b{display:block;font-size:24px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:#fff}
+.bt-stats small{display:block;font-size:11px;color:rgba(255,255,255,.65)}
+.bt-stage{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 14px 18px;border-left:3px solid rgba(255,255,255,.7);border-right:3px solid rgba(255,255,255,.7)}
+.bt-stage b{font-size:clamp(40px,13vw,58px);font-weight:900;line-height:1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.bt-stage b em{font-style:normal;font-size:.55em;color:#ffc629;margin-left:2px}
+.bt-stage span{font-size:clamp(26px,8vw,36px);font-weight:300;font-variant-numeric:tabular-nums;color:#e6ebf5}
+
+/* Few words on the test screens (Ronald, 11 Dec): Finish is a flag and skip is a fast-forward,
+   both round icon buttons, and the prone bridge counts 5-4-3-2-1 in its ring before the hold. */
+.tw-finish{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.tw-finish svg{width:22px;height:22px}
+.tw-skip{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;background:#e6e9f0;color:#0d1b33;text-decoration:none}
+.tw-skip svg{width:22px;height:22px}
+.td-ring.cd{background:conic-gradient(#ffc629 100%,rgba(255,255,255,.18) 0)}
+.td-ring.cd .td-time{font-size:96px}
+.td-ring.cd small{font-size:15px;color:inherit;opacity:.8}
+/* Test screens: no buttons under the card. Swipe left to move on, the circle starts and stops. */
+.tw-card{touch-action:pan-y}
+.tw-swipe{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px 0 0;color:#6b7690;font-size:13px;font-weight:700}
+.tw-swipe svg{width:14px;height:14px}
+.ag-tap{display:block;margin:0 auto;border-radius:24px;padding:6px 18px;background:none}
+.ag-tap.idle{box-shadow:0 0 0 0 rgba(255,198,41,.55);animation:td-press 2s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.ag-tap.idle{animation:none}}
+.bt-stats span{color:#fff}

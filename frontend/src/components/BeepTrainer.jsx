@@ -7,19 +7,37 @@ import { screenOn } from '../lib/wakelock.js'
 import { useStore } from '../store/useStore.js'
 import Icon from './Icon.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { beepSchedule, positionAt, scoreAt, timeTo } from '../lib/police/beep-run.js'
+import { beepSchedule, beepStats, positionAt, scoreAt, timeTo } from '../lib/police/beep-run.js'
 import { evaluate, DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL } from '../lib/police/standards.js'
 import { tonePlayer } from '../lib/police/tones.js'
 import { say, primeSpeech, preloadSpeech, stopSpeaking } from '../lib/police/voice.js'
 import { pocketRemote } from '../lib/police/pocket.js'
 import { useRemote } from './useRemote.js'
-import CourseDiagram from './CourseDiagram.jsx'
+import TestPhoto from './TestPhoto.jsx'
 import '../police.css'
 
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 const COUNT = 5
 
-export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, remote = true, onClose, onSave, home = false }) {
+// The board on the beep test screens: three live figures (an estimated VO2 max, shuttles done,
+// distance), then the level and shuttle large with the clock beside them, between two side lines.
+function BeepBoard({ schedule, now, running }) {
+  const at = running ? now : 0
+  const st = beepStats(schedule, at), pos = running ? positionAt(schedule, at) : null
+  const live = pos && !pos.finished
+  return <div className="bt-board">
+    <div className="bt-stats">
+      <div><span>VO2 max</span><b>{st.vo2 ?? '0'}</b><small>est. ml/kg/min</small></div>
+      <div><span>Shuttles</span><b>{st.shuttles}</b></div>
+      <div><span>Distance</span><b>{st.metres} m</b></div>
+    </div>
+    <div className="bt-stage" aria-label={`Level ${live ? pos.level : 1}, shuttle ${live ? pos.shuttle : 0}, ${fmt(at)}`}>
+      <b>Level {live ? pos.level : 1}<em>.{live ? pos.shuttle : 0}</em></b><span>{fmt(at)}</span>
+    </div>
+  </div>
+}
+
+export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, remote = true, onClose, onSave, home = false, label = 'Beep test' }) {
   // PCT Lite's start screen (home): four round buttons, play/stop, pause, Hayden's voice, vibration.
   // The beep itself always sounds.
   const police = useStore(s => s.S.police) || {}
@@ -76,7 +94,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     let n = COUNT
     countdown.current = setInterval(() => {
       n--
-      if (n > 0 && n <= 3) tones.current.count.play()
+      if (n > 0) tones.current.count.play()
       if (n <= 0) { clearInterval(countdown.current); tones.current.shuttle.play(); setPhase('run') }
     }, 1000)
     timer.current = setInterval(() => setNow(elapsed()), 100)
@@ -139,7 +157,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
   const p = score && evaluate('beep', score, target), g = score && evaluate('beep', score, goal)
 
   const playStop = () => (phase === 'run' ? stop() : phase === 'setup' || phase === 'out' ? start() : null)
-  if (home) return <div className={'rp bt bt-home ' + (phase === 'run' ? 'rp-work' : 'rp-warm')} role="region" aria-label="Beep test">
+  if (home) return <div className={'rp bt bt-home bt-field ' + (phase === 'run' ? 'rp-work' : 'rp-warm')} role="region" aria-label="Beep test">
     <div className="bt-circles" role="toolbar" aria-label="Beep test controls">
       <button className="bt-circle" onClick={playStop} aria-label={phase === 'run' ? 'Stop' : 'Play'}><Icon name={phase === 'run' ? 'stop' : 'play'} /></button>
       <button className="bt-circle" onClick={togglePause} disabled={phase !== 'run'} aria-label={paused ? 'Carry on' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} /></button>
@@ -147,40 +165,36 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       <button className={'bt-circle' + (police.vibrate !== false ? ' on' : '')} onClick={() => setPolice({ vibrate: police.vibrate === false ? undefined : false })} aria-pressed={police.vibrate !== false} aria-label="Vibration"><Icon name="vibrate" /></button>
     </div>
     {phase === 'setup' && <div className="rp-body">
-      <div className="bt-facts"><div><b>20 m</b><span>between lines</span></div><div><b>{target}</b><span>pass mark</span></div></div>
+      <BeepBoard schedule={schedule} now={0} running={false} />
+      <p className="rp-sub">Lines 20 m apart. Pass mark {target}.</p>
       <p className="rp-hint">Volume up. The beep always sounds.</p>
     </div>}
     {phase === 'count' && <div className="rp-body"><div className="rp-kind">Get ready</div><div className="rp-time">{Math.max(1, Math.ceil(-now))}</div></div>}
     {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
-      <div className="rp-kind">Level</div><div className="rp-time">{pos.level}</div>
+      <BeepBoard schedule={schedule} now={now} running />
       <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
+      <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
     </div>}
     {phase === 'out' && <div className="rp-body"><h2>{score ? `Level ${score}` : 'No shuttles yet'}</h2></div>}
   </div>
-  return <div className={'rp bt ' + (phase === 'run' ? 'rp-work' : 'rp-warm')} role="dialog" aria-label="Beep test">
+  // Hayden's voice and vibration, as on PCT Lite's home, on every screen but the result.
+  const toggles = <div className="bt-togs" role="toolbar" aria-label="Sound and vibration">
+    <button className={'bt-tog' + (police.voice === true ? ' on' : '')} onClick={() => setPolice({ voice: police.voice !== true })} aria-pressed={police.voice === true} aria-label="Hayden's voice"><Icon name="chat" /></button>
+    <button className={'bt-tog' + (police.vibrate !== false ? ' on' : '')} onClick={() => setPolice({ vibrate: police.vibrate === false ? undefined : false })} aria-pressed={police.vibrate !== false} aria-label="Vibration"><Icon name="vibrate" /></button>
+  </div>
+  return <div className={'rp bt bt-field ' + (phase === 'run' ? 'rp-work' : 'rp-warm')} role="dialog" aria-label="Beep test">
     <div className="rp-top">
       <button className="rp-x" onClick={() => { if (phase === 'run' && !confirm('Stop the beep test?')) return; clearInterval(timer.current); clearInterval(countdown.current); onClose() }} aria-label="Close">✕</button>
-      <span>Beep test</span>
-      <span>{phase === 'run' ? fmt(now) : ''}</span>
+      <span>{label}</span>
+      {phase !== 'out' && toggles}
     </div>
 
-    {phase === 'setup' && <div className="rp-body">
-      <div className="rp-emoji"><Icon name="speaker" /></div>
-      <div className="bt-facts">
-        <div><b>20 m</b><span>between lines</span></div>
-        <div><b>{target}</b><span>pass mark</span></div>
-      </div>
-      <p className="rp-hint">Volume up. The screen stays on.</p>
+    {phase === 'setup' && <div className="rp-body tf">
+      <h2 className="tf-name">Beep test</h2>
+      <TestPhoto id="beep" />
+      <BeepBoard schedule={schedule} now={0} running={false} />
+      <p className="tf-line">Two lines 20 m apart. Reach the far line before each beep. Pass mark {target}.</p>
       <button className="pf-go bt-start" onClick={start} aria-label="Start"><Icon name="play" /></button>
-      <details className="bt-how">
-        <summary>How it works</summary>
-        <ol className="rp-steps">
-          <li>Two lines, <b>20 m</b> apart. Warm up first.</li>
-          <li>One beep: reach the other line. Three beeps: faster.</li>
-          <li>Miss two in a row: tap <b>I'm out</b>.</li>
-        </ol>
-        <CourseDiagram id="beep" />
-      </details>
     </div>}
 
     {phase === 'count' && <div className="rp-body">
@@ -190,8 +204,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     </div>}
 
     {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
-      <div className="rp-kind">Level</div>
-      <div className="rp-time">{pos.level}</div>
+      <BeepBoard schedule={schedule} now={now} running />
       <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
       <div className="bt-row">

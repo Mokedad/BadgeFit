@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { cardModel, wrapLines } from './share-card.js'
+import { cardModel, wrapLines, liteCardModel } from './share-card.js'
+import { readiness } from './standards.js'
 
 describe('the BadgeFit share card', () => {
   it('says what the session was, how long, and the countdown', () => {
@@ -24,5 +25,43 @@ describe('the BadgeFit share card', () => {
   })
   it('wraps a long title to the width', () => {
     expect(wrapLines('Arms, Back, Shoulders & Abs', t => t.length * 10, 120)).toEqual(['Arms, Back,', 'Shoulders &', 'Abs'])
+  })
+})
+
+describe('the PCT Lite results card', () => {
+  const std = (id, name, unit) => ({ id, name, unit })
+  const ready = {
+    passed: 1, total: 3, pct: 64,
+    rows: [
+      { std: std('beep', 'Beep test', 'level'), latest: { v: { level: 7, shuttle: 5 } }, ev: { pass: true, pct: 100 } },
+      { std: std('pushups', 'Push-ups', 'reps'), latest: { v: 14 }, ev: { pass: false, pct: 70 } },
+      { std: std('illinois', 'Illinois agility', 's'), latest: null, ev: null },
+    ],
+  }
+  it('is a teaser: the score, the name and where to try it', () => {
+    const m = liteCardModel(ready)
+    expect(m.head).toBe('PCT Lite')
+    expect([m.score, m.total, m.pct]).toEqual(['1', '3', 64])
+    expect(m.line).toMatch(/Can you beat it\?/)
+    expect(m.cta).toBe('Try PCT Lite')
+    expect(m.foot).toMatch(/badgefit/)
+    expect(m.ready).toBe(true)
+  })
+  it('gives nothing else away: no test numbers, no price, nothing personal', () => {
+    const words = JSON.stringify(liteCardModel(ready))
+    expect(words).not.toMatch(/Push-ups|Beep|Agility|7\.5|\b14\b/)
+    expect(words).not.toMatch(/\$|price|free|pass\b(?! marks)/i)
+    expect(words).not.toMatch(/lat|lng|email|birth/i)
+  })
+  it('says so when every mark is reached', () => {
+    expect(liteCardModel({ ...ready, passed: 3 }).line).toBe('Every pass mark. Can you match it?')
+  })
+  it('can carry the rank, and only the rank', () => {
+    expect(liteCardModel(ready).rank).toBe(null)
+    expect(liteCardModel(ready, 'Trainee').rank).toBe('Trainee')
+    expect(JSON.stringify(liteCardModel(ready, 'Recruit ready'))).not.toMatch(/XP|Level|\$|price/)
+  })
+  it('is not ready before any test', () => {
+    expect(liteCardModel(readiness([])).ready).toBe(false)
   })
 })

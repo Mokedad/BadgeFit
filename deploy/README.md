@@ -61,9 +61,9 @@ You set a daily limit per person there, which keeps the cost under control.
 
 The daily briefing, "Hear it" and everything else work without a key.
 
-## 6. Continue with Google / Apple (optional)
+## 6. Continue with Google / Apple / Facebook (optional)
 
-The sign-in screen shows **Continue with Google / Apple** as soon as the keys are in
+The sign-in screen shows **Continue with Google / Apple / Facebook** as soon as the keys are in
 `/opt/badgefit/deploy/.env`. After adding them, run the setup command again.
 
 **Google (free, about 10 min):** console.cloud.google.com → create a project → **APIs & Services
@@ -79,7 +79,14 @@ domain `app.YOURDOMAIN` and return URL `https://app.YOURDOMAIN/api/auth/apple/ca
 (the Services ID), `APPLE_TEAM_ID` (top right of the developer site), `APPLE_KEY_ID` and
 `APPLE_PRIVATE_KEY` (the .p8 contents on one line, with `\n` where the line breaks were).
 
-Accounts made with Google or Apple are separate from password accounts: someone who already has
+**Facebook (free, about 10 min):** developers.facebook.com → **My Apps → Create app** (use case:
+*Authenticate and request data from users with Facebook Login*). In **Facebook Login → Settings**
+add `https://app.YOURDOMAIN/api/auth/facebook/callback` under *Valid OAuth Redirect URIs*. Copy the
+**App ID** and **App secret** from **App settings → Basic** into `FACEBOOK_APP_ID` and
+`FACEBOOK_APP_SECRET`. Facebook asks for a privacy policy link and a data deletion link before the
+app can go live; `https://app.YOURDOMAIN/privacy.html` covers both.
+
+Accounts made with Google, Apple or Facebook are separate from password accounts: someone who already has
 a password account keeps signing in with the password.
 
 ## 7. Spotify remote control (optional, 5 min)
