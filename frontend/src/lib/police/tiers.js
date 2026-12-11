@@ -6,10 +6,11 @@
 //   member  signed in (Google or Apple for now). Every plan (running focus, Hayden's own plan,
 //           Academy prep, the intermediate level), Community, sharing, Hayden's look and gear,
 //           and the training saved to the account.
-//   pass    the paying tier, the Prep Pass (docs/dev/BADGEFIT_MONETISATION.md, the owner's
-//           revision of 18 November 2026). NOT BUILT: there is no purchase anywhere in the app,
-//           and nothing is gated on it while PASS_LIVE is false. Every member keeps everything
-//           until payments go on. It is here so the shape is ready (App Store in-app purchase).
+//   pass    the paying tier: a PCT Pass or an Academy Pass, each bought once on the App Store
+//           for 12 weeks, or both together (docs/dev/BADGEFIT_PASSES.md). The purchase is built
+//           (lib/police/passes.js, PassStorePlugin.swift, api/passes.js) but switched off: nothing
+//           is gated on it while PASS_LIVE is false, and every member keeps everything until the
+//           owner switches payments on, here and with PASSES_LIVE on the server.
 
 export const TIERS = ['guest', 'member', 'pass']
 
@@ -26,11 +27,20 @@ export const FEATURES = {
   community: 'member',           // Community chats, cheers and live workout bubbles
   share: 'member',               // Sharing a win or a week to Community
   'hayden.look': 'member',       // Hayden's colour and gear
-  // The Prep Pass candidates from the monetisation note, never enforced while PASS_LIVE is false
-  // (see can()): members keep all of these until the owner switches payments on.
+  // What the passes add, never enforced while PASS_LIVE is false (see can()): members keep all
+  // of these until the owner switches payments on. PASS_KIND says which pass each one needs.
   'pass.adaptive': 'pass',       // The plan changes every week to fit you
-  'pass.hayden': 'pass',         // Unlimited Hayden questions
+  'pass.hayden': 'pass',         // Hayden every day (the server counts the questions)
   'pass.taper': 'pass',          // The easy week before the test
+  'pass.academy': 'pass',        // Academy prep that changes every week, with Hayden on it
+}
+
+/** Which pass a Pass feature needs: the PCT Pass, the Academy Pass, or either. */
+export const PASS_KIND = {
+  'pass.adaptive': 'pct',
+  'pass.taper': 'pct',
+  'pass.academy': 'academy',
+  'pass.hayden': 'any',
 }
 
 /** Which tier this person is on. `pass` only counts once the paid tier is live. */
@@ -48,11 +58,16 @@ export const needs = feature => FEATURES[feature] || 'guest'
 /**
  * Whether this tier may use the feature. While the paid tier is not live, a Pass feature is
  * treated as a member one, so nothing a member has today is ever taken away by the placeholder.
+ * Once live, `passes` ({ pct, academy } from GET /api/passes) says which pass the person holds.
  */
-export function can(tier, feature) {
+export function can(tier, feature, passes = null, live = PASS_LIVE) {
   let need = needs(feature)
-  if (need === 'pass' && !PASS_LIVE) need = 'member'
-  return rank(tier) >= rank(need)
+  if (need === 'pass' && !live) need = 'member'
+  if (rank(tier) < rank(need)) return false
+  if (need !== 'pass') return true
+  const kind = PASS_KIND[feature] || 'any'
+  if (!passes) return true
+  return kind === 'any' ? Boolean(passes.pct || passes.academy) : Boolean(passes[kind])
 }
 
 /** What the person gets at each tier, for the "what members get" sheet. The Pass is left out until live. */
@@ -65,18 +80,24 @@ export const TIER_CARDS = [
     id: 'member', name: 'Member', price: 'Free, sign in',
     gets: ['Every plan: running focus, Academy prep, the intermediate level, and one Hayden builds for you', 'Community chats and cheers on your sessions', 'Your training saved to your account, on any phone', 'Hayden\'s colour and gear'],
   },
+  // The App Store sets the price the buyer sees; these are the suggested ones (A$19, A$29, A$39).
   {
-    // Prices to test, from the monetisation note: $19 once for the 12-week block, or $9.99 a month.
-    id: 'pass', name: 'Prep Pass', price: 'Not on sale yet',
-    gets: ['The plan changes every week to fit you', 'Unlimited Hayden questions', 'The easy week before your test'],
+    id: 'pass-pct', product: 'pct', name: 'PCT Pass', price: '12 weeks, one payment',
+    gets: ['The plan changes every week to fit you', 'Hayden every day', 'The easy week before your test'],
+  },
+  {
+    id: 'pass-academy', product: 'academy', name: 'Academy Pass', price: '12 weeks, one payment',
+    gets: ['Academy prep that changes every week to fit you', 'Hayden every day'],
   },
 ]
 
-/** The cards to show: guest and member now, the Pass only once it is live. */
-export const shownTiers = () => TIER_CARDS.filter(t => t.id !== 'pass' || PASS_LIVE)
+/** The cards to show: guest and member now, the passes only once they are live. */
+export const shownTiers = (live = PASS_LIVE) => TIER_CARDS.filter(t => !t.id.startsWith('pass') || live)
 
 /** One line for a locked feature, naming what unlocks it. */
-export function lockedLine(feature) {
+export function lockedLine(feature, live = PASS_LIVE) {
   const need = needs(feature)
-  return need === 'pass' && PASS_LIVE ? 'Part of the Prep Pass' : 'Sign up free to unlock this'
+  if (need !== 'pass' || !live) return 'Sign up free to unlock this'
+  const kind = PASS_KIND[feature] || 'any'
+  return kind === 'pct' ? 'Part of the PCT Pass' : kind === 'academy' ? 'Part of the Academy Pass' : 'Part of the PCT or Academy Pass'
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tierOf, can, needs, shownTiers, lockedLine, PASS_LIVE, FEATURES } from './tiers.js'
+import { tierOf, can, needs, shownTiers, lockedLine, PASS_LIVE, FEATURES, PASS_KIND } from './tiers.js'
 
 describe('BadgeFit tiers', () => {
   it('reads the tier from the account', () => {
@@ -29,5 +29,18 @@ describe('BadgeFit tiers', () => {
 
   it('names what unlocks a locked feature', () => {
     expect(lockedLine('plan.run')).toBe('Sign up free to unlock this')
+  })
+
+  it('once live, a Pass feature needs the right pass', () => {
+    const pct = { pct: 1, academy: null }
+    const academy = { pct: null, academy: 1 }
+    expect(can('pass', 'pass.taper', pct, true)).toBe(true)
+    expect(can('pass', 'pass.taper', academy, true)).toBe(false)
+    expect(can('pass', 'pass.academy', academy, true)).toBe(true)
+    expect(can('pass', 'pass.hayden', academy, true)).toBe(true)
+    expect(can('member', 'pass.hayden', null, true)).toBe(false)
+    expect(lockedLine('pass.taper', true)).toBe('Part of the PCT Pass')
+    expect(shownTiers(true).map(t => t.id)).toEqual(['guest', 'member', 'pass-pct', 'pass-academy'])
+    for (const f of Object.keys(PASS_KIND)) expect(needs(f)).toBe('pass')
   })
 })

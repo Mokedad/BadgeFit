@@ -248,7 +248,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
     <span>openGym v1.4.3</span>
-    <span>133 endpoints</span>
+    <span>135 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
@@ -4227,11 +4227,90 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">429</span>
-    <span class="p-desc">The Coach will not take this job, and says which reason in <code>code</code>: - <code>busy</code> (409): a job for this profile is already running. - <code>shared</code> (409): instance mode, and the credential belongs to another profile. - <code>cap</code> (429): this profile's or the instance's daily limit is spent. - <code>consent</code> (403): no consent recorded for this profile. - <code>unprivileged</code> (503): the privilege drop cannot be performed, so no job runs. The message is the one to show; the raw provider detail never reaches the user.<span class="r-sig"><code>{&quot;error&quot;:&quot;the Coach is already thinking about your training&quot;}</code></span></span>
+    <span class="p-desc">Refused for rate (see CoachRefused), or, on BadgeFit with passes on sale, the member's Hayden allowance is used up: <code>code</code> is <code>allowance</code> and <code>allowance</code> says which.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s5">503</span>
     <span class="p-desc">The Coach is not set up on this instance (switched off, or no provider connected). Every Coach route answers this rather than pretending, so an unconfigured instance renders exactly the app it was before the feature existed. <code>code</code> is <code>off</code>, the class a job refused at enqueue for the same reason carries; the app shows its own line for it.<span class="r-sig"><code>{&quot;error&quot;:&quot;the Coach is not set up on this instance&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-getPasses">
+  <summary>
+    <span class="m get">GET</span>
+    <span class="ep-path"><code>/api/passes</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">The member's passes and Hayden allowance</span>
+  </summary>
+  <div class="ep-body">
+<p>BadgeFit's one-off passes (PCT Pass, Academy Pass, both together), bought on the App Store. Says which passes the member holds and until when, how many Hayden questions are left, and the <code>accountToken</code> the phone hands to StoreKit with a purchase so the server can tell the purchase was made for this account. With <code>PASSES_LIVE</code> off, <code>live</code> is false and the allowance is unlimited.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">The member's passes.<span class="r-sig"><a href="#schema-PassStatus">PassStatus</a></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-postPassesApple">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/passes/apple</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Record App Store pass purchases</span>
+  </summary>
+  <div class="ep-body">
+<p>Takes StoreKit 2 signed transactions (a purchase just made, or a restore). Each is believed only when its certificate chain ends at the Apple root certificate the owner put on the server, it is for this app's bundle id and a pass product, and its <code>appAccountToken</code> is this account's. A transaction already claimed by another account is refused; sending one again changes nothing. A refunded transaction takes its pass away.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">transactions</span>
+    <span class="p-type">string[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">transaction</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">One signed transaction</span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Recorded; the passes as they now stand.<span class="r-sig">object</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">No transaction, or none that could be believed.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc">The purchase was made for another account.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">Another account already holds this purchase.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s5">503</span>
+    <span class="p-desc">Passes are not on sale on this server (<code>code</code> is <code>off</code>).</span>
   </div>
     </div>
   </div>
@@ -5793,6 +5872,119 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">failed</span>
     <span class="p-type">integer</span>
     <span class="p-desc">Deliveries given up on; Retry sends them again.</span>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="ep sch" id="schema-PassStatus">
+  <summary>
+    <span class="sch-name"><code>PassStatus</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">BadgeFit's passes for one member (see <code>GET /api/passes</code>).</span>
+  </summary>
+  <div class="ep-body">
+
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">live</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">Whether passes are on sale on this server (<code>PASSES_LIVE</code>).</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">products</span>
+    <span class="p-type">object[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">products[].key</span>
+    <span class="p-type">&quot;pct&quot; | &quot;academy&quot; | &quot;bundle&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">products[].appleId</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The App Store product id.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">products[].name</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">products[].weeks</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">products[].gets</span>
+    <span class="p-type">(&quot;pct&quot; | &quot;academy&quot;)[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">passes</span>
+    <span class="p-type">object</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">passes.pct</span>
+    <span class="p-type">integer | null</span>
+    <span class="p-desc">When the PCT Pass ends (ms since 1970)</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">passes.academy</span>
+    <span class="p-type">integer | null</span>
+    <span class="p-desc">When the Academy Pass ends</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">passes.any</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">passes.pctDays</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">passes.academyDays</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">hayden</span>
+    <span class="p-type">object</span>
+    <span class="p-desc">The Hayden question allowance.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">hayden.unlimited</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">hayden.period</span>
+    <span class="p-type">&quot;week&quot; | &quot;day&quot; | null</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">hayden.limit</span>
+    <span class="p-type">integer | null</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">hayden.used</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">hayden.left</span>
+    <span class="p-type">integer | null</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">accountToken</span>
+    <span class="p-type">string <span class="p-hint">(uuid)</span></span>
+    <span class="p-desc">Handed to StoreKit as the purchase's appAccountToken.</span>
   </div>
 </div>
   </div>

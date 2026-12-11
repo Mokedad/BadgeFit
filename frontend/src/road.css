@@ -506,6 +506,8 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .mb-tier li svg{flex:none;margin-top:3px;color:#23a35d}
 .mb-go{display:block;width:100%;min-height:52px;margin-top:16px;border:0;border-radius:16px;background:#ffc629;color:#111;font-size:17px;font-weight:900}
 .mb-later{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--label-2);font-weight:700}
+.mb-buy{display:block;width:100%;min-height:44px;margin-top:10px;border:0;border-radius:12px;background:#ffc629;color:#111;font-size:15px;font-weight:900}
+.mb-buy:disabled,.mb-later:disabled{opacity:.5}
 .pf-tiers-link{display:block;margin-top:10px}
 .pf-choice .locked small svg{vertical-align:-2px;width:14px;height:14px}
 /* PCT Lite's test run (components/TestDay.jsx, lite): jump to any test not done yet. */

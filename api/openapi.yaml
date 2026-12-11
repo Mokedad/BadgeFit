@@ -4064,8 +4064,86 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/CoachRefused' }
         '409': { $ref: '#/components/responses/CoachRefused' }
-        '429': { $ref: '#/components/responses/CoachRefused' }
+        '429':
+          description: |
+            Refused for rate (see CoachRefused), or, on BadgeFit with passes on sale, the member's
+            Hayden allowance is used up: `code` is `allowance` and `allowance` says which.
         '503': { $ref: '#/components/responses/CoachOff' }
+
+  /api/passes:
+    get:
+      tags: [coach]
+      operationId: getPasses
+      summary: The member's passes and Hayden allowance
+      description: |
+        BadgeFit's one-off passes (PCT Pass, Academy Pass, both together), bought on the App Store.
+        Says which passes the member holds and until when, how many Hayden questions are left,
+        and the `accountToken` the phone hands to StoreKit with a purchase so the server can tell
+        the purchase was made for this account. With `PASSES_LIVE` off, `live` is false and the
+        allowance is unlimited.
+      responses:
+        '200':
+          description: The member's passes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PassStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/passes/apple:
+    post:
+      tags: [coach]
+      operationId: postPassesApple
+      summary: Record App Store pass purchases
+      description: |
+        Takes StoreKit 2 signed transactions (a purchase just made, or a restore). Each is
+        believed only when its certificate chain ends at the Apple root certificate the owner
+        put on the server, it is for this app's bundle id and a pass product, and its
+        `appAccountToken` is this account's. A transaction already claimed by another account is
+        refused; sending one again changes nothing. A refunded transaction takes its pass away.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                transactions:
+                  type: array
+                  maxItems: 50
+                  items: { type: string, description: A StoreKit 2 `jwsRepresentation`. }
+                transaction: { type: string, description: One signed transaction, instead of the list. }
+      responses:
+        '200':
+          description: Recorded; the passes as they now stand.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/PassStatus' }
+                  - type: object
+                    properties:
+                      added: { type: integer, description: How many new purchases were recorded. }
+        '400':
+          description: No transaction, or none that could be believed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The purchase was made for another account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Another account already holds this purchase.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Passes are not on sale on this server (`code` is `off`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /api/coach/adapt:
     post:
@@ -4707,6 +4785,39 @@ components:
         queued: { type: integer }
         failed: { type: integer, description: Deliveries given up on; Retry sends them again. }
 
+    PassStatus:
+      type: object
+      description: BadgeFit's passes for one member (see `GET /api/passes`).
+      properties:
+        live: { type: boolean, description: Whether passes are on sale on this server (`PASSES_LIVE`). }
+        products:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string, enum: [pct, academy, bundle] }
+              appleId: { type: string, description: The App Store product id. }
+              name: { type: string }
+              weeks: { type: integer }
+              gets: { type: array, items: { type: string, enum: [pct, academy] } }
+        passes:
+          type: object
+          properties:
+            pct: { type: [integer, 'null'], description: When the PCT Pass ends (ms since 1970), or null. }
+            academy: { type: [integer, 'null'], description: When the Academy Pass ends, or null. }
+            any: { type: boolean }
+            pctDays: { type: integer }
+            academyDays: { type: integer }
+        hayden:
+          type: object
+          description: The Hayden question allowance.
+          properties:
+            unlimited: { type: boolean }
+            period: { type: [string, 'null'], enum: [week, day, null] }
+            limit: { type: [integer, 'null'] }
+            used: { type: integer }
+            left: { type: [integer, 'null'] }
+        accountToken: { type: string, format: uuid, description: Handed to StoreKit as the purchase's appAccountToken. }
     Error:
       type: object
       required: [error]

@@ -14,6 +14,7 @@ import webpush from 'web-push';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
+import * as passes from './passes.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
 import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
@@ -3558,7 +3559,18 @@ const routes = {
   // Routes live in coach/routes.js and are handed the helpers above rather than importing
   // them: they are closures over db and SECRET, and passing them in keeps that module free of
   // a cycle. Every one of them is inert while the feature is unconfigured.
-  ...coachRoutes({ json, readBody, readSession, requireAdmin }),
+  ...coachRoutes({ json, readBody, readSession, requireAdmin, askGate: {
+    may: user => {
+      const r = passes.mayAsk(user.id, { unlimited: isAdmin(user) });
+      return r.ok ? r : { ...r, error: passes.allowanceLine(r.allowance) };
+    },
+    count: user => passes.countAsk(user.id, { unlimited: isAdmin(user) })
+  } }),
+
+  /* ---------- BadgeFit passes ---------- */
+  // passes.js: App Store purchases checked against Apple's root certificate, and the Hayden
+  // question allowance. Off (no sale, nothing counted) unless PASSES_LIVE=1.
+  ...passes.passRoutes({ json, readBody, readSession, isAdmin }),
 
   /* ---------- integrations ---------- */
   // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
