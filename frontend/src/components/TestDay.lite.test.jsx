@@ -30,25 +30,26 @@ afterEach(async () => { await act(async () => root.unmount()); el.remove() })
 const click = async sel => { await act(async () => { el.querySelector(sel).click() }) }
 
 describe('TestDay', () => {
-  it('PCT Lite: no rest clock, and the other tests are one tap away', async () => {
+  it('PCT Lite: no rest clock, and every test screen reads the same', async () => {
     await mount(<TestDay lite onClose={() => {}} onSave={() => {}} />)
     expect(el.textContent).toContain('at your own pace')
     await click('[aria-label="Start"]')
+    expect(el.querySelector('.rp-top span').textContent).toBe('Test 1 of 5')
     expect(el.querySelector('h2').textContent).toBe('Prone bridge')
-    expect(el.querySelector('[aria-label="Try something else"]')).toBeTruthy()
+    expect(el.querySelector('.tf-line').textContent).toBe('Forearms and toes. Hold one straight line.')
+    expect(el.querySelector('.tf-photo')).toBeTruthy()
+    // Nothing drawn or moving on a test screen: no course map, no picture of the move.
+    expect(el.querySelector('.cd, .rp-emoji, .pc-pic')).toBe(null)
     await click('[aria-label="Skip this one"]')
     expect(el.querySelector('.rp-kind')?.textContent).not.toBe('Rest')
+    expect(el.querySelector('.rp-top span').textContent).toBe('Test 2 of 5')
     expect(el.querySelector('h2').textContent).toBe('Vertical jump')
-    // Jump straight to the beep test from the chips.
-    const beep = [...el.querySelectorAll('.td-others button')].find(b => /Beep test/.test(b.textContent))
-    await act(async () => { beep.click() })
-    expect(el.querySelector('h2').textContent).toMatch(/Beep test/)
   })
 
   it('the full Test day keeps its rest between tests', async () => {
     await mount(<TestDay onClose={() => {}} onSave={() => {}} />)
     await click('[aria-label="Start"]')
-    expect(el.querySelector('[aria-label="Try something else"]')).toBeFalsy()
+    expect(el.querySelector('.rp-top span').textContent).toBe('Test 1 of 6')
     await click('[aria-label="Skip this one"]')
     expect(el.querySelector('.rp-kind')?.textContent).toBe('Rest')
   })

@@ -13,13 +13,13 @@ import { tonePlayer } from '../lib/police/tones.js'
 import { say, primeSpeech, preloadSpeech, stopSpeaking } from '../lib/police/voice.js'
 import { pocketRemote } from '../lib/police/pocket.js'
 import { useRemote } from './useRemote.js'
-import CourseDiagram from './CourseDiagram.jsx'
+import TestPhoto from './TestPhoto.jsx'
 import '../police.css'
 
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 const COUNT = 5
 
-export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, remote = true, onClose, onSave, home = false }) {
+export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, remote = true, onClose, onSave, home = false, label = 'Beep test' }) {
   // PCT Lite's start screen (home): four round buttons, play/stop, pause, Hayden's voice, vibration.
   // The beep itself always sounds.
   const police = useStore(s => s.S.police) || {}
@@ -160,27 +160,15 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
   return <div className={'rp bt ' + (phase === 'run' ? 'rp-work' : 'rp-warm')} role="dialog" aria-label="Beep test">
     <div className="rp-top">
       <button className="rp-x" onClick={() => { if (phase === 'run' && !confirm('Stop the beep test?')) return; clearInterval(timer.current); clearInterval(countdown.current); onClose() }} aria-label="Close">✕</button>
-      <span>Beep test</span>
+      <span>{label}</span>
       <span>{phase === 'run' ? fmt(now) : ''}</span>
     </div>
 
-    {phase === 'setup' && <div className="rp-body">
-      <div className="rp-emoji"><Icon name="speaker" /></div>
-      <div className="bt-facts">
-        <div><b>20 m</b><span>between lines</span></div>
-        <div><b>{target}</b><span>pass mark</span></div>
-      </div>
-      <p className="rp-hint">Volume up. The screen stays on.</p>
+    {phase === 'setup' && <div className="rp-body tf">
+      <h2 className="tf-name">Beep test</h2>
+      <TestPhoto id="beep" />
+      <p className="tf-line">Two lines 20 m apart. Reach the far line before each beep.</p>
       <button className="pf-go bt-start" onClick={start} aria-label="Start"><Icon name="play" /></button>
-      <details className="bt-how">
-        <summary>How it works</summary>
-        <ol className="rp-steps">
-          <li>Two lines, <b>20 m</b> apart. Warm up first.</li>
-          <li>One beep: reach the other line. Three beeps: faster.</li>
-          <li>Miss two in a row: tap <b>I'm out</b>.</li>
-        </ol>
-        <CourseDiagram id="beep" />
-      </details>
     </div>}
 
     {phase === 'count' && <div className="rp-body">

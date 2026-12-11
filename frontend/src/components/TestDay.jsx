@@ -1,12 +1,11 @@
-// Test day (BadgeFit): the whole PCT in one go, in its order, on the phone. Each standard shows
-// how it is done and takes its score (a 90 s hold for the prone bridge, push-ups to a beat, a
+// Test day (BadgeFit): the whole PCT in one go, in its order, on the phone. Each test screen is
+// laid out the same (lib/police/test-screen.js): Test N of M, a still photo, one line, then it takes its score (a 90 s hold for the prone bridge, push-ups to a beat, a
 // stopwatch for the Illinois run with a spoken 5-4-3-2-1 and a camera finish line (AgilityTimer), the phone feeling the jump, the beep trainer saving
 // its own level; grip needs a dynamometer), then a rest counts down before
 // the next. At the end: what passed, the biggest gap, and one tap to save it all. Use it for a
 // baseline now and a mock PCT a week out. Logic: lib/police/test-day.js. English only.
 import { screenOn } from '../lib/wakelock.js'
 import Icon from './Icon.jsx'
-import { iconFor } from '../lib/police/emoji-icon.js'
 import { useEffect, useRef, useState } from 'react'
 import { TEST_ORDER, REST_SEC, GRIP_SELF, restsBefore, scorable, testDaySummary, testDayLine } from '../lib/police/test-day.js'
 import { standardById, evaluate, fmtResult, DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL } from '../lib/police/standards.js'
@@ -21,7 +20,8 @@ import { useRemote } from './useRemote.js'
 const wantsStart = c => c === 'play' || c === 'toggle'
 const wantsStop = c => c === 'pause' || c === 'toggle'
 import BeepTrainer from './BeepTrainer.jsx'
-import CourseDiagram from './CourseDiagram.jsx'
+import TestPhoto from './TestPhoto.jsx'
+import { testLine, stepLabel, shortName } from '../lib/police/test-screen.js'
 import AgilityTimer from './AgilityTimer.jsx'
 import PushupCounter from './PushupCounter.jsx'
 import '../police.css'
@@ -164,7 +164,7 @@ function ScoreInput({ id, value, onChange, onBeep, onCounter, ghost = null }) {
   </>
   if (id === 'pushups') return <>
     <PushupCadence value={value} onChange={onChange} />
-    <button type="button" className="td-alt" onClick={onCounter}><Icon name="arm" />The phone counts them</button>
+    <button type="button" className="td-alt" onClick={onCounter}>Let the phone count them</button>
     <TypeIt><label>Reps<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt>
   </>
   if (id === 'bridge') return <><HoldTimer onStop={onChange} /><TypeIt><label>Seconds held<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt></>
@@ -243,22 +243,21 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   useEffect(() => () => { pocketRemote({ on: false }) }, [])
   useRemote(c => { if (c !== 'next' || beep) return; if (resting) setResting(null); else if (std) next() })
 
-  if (counter) return <PushupCounter goal={standardById('pushups').min} onClose={() => setCounter(false)} onDone={r => setVals(o => ({ ...o, pushups: r }))} />
-  if (beep) return <BeepTrainer remote={false} target={target} goal={goal} onClose={() => setBeep(false)} onSave={s => { setVals(o => ({ ...o, beep: s })); setBeep(false) }} />
+  if (counter) return <PushupCounter label={stepLabel(only ? 1 : step + 1, order.length, 'Push-ups')} goal={standardById('pushups').min} onClose={() => setCounter(false)} onDone={r => setVals(o => ({ ...o, pushups: r }))} />
+  if (beep) return <BeepTrainer label={stepLabel(only ? 1 : step + 1, order.length, 'Beep test')} remote={false} target={target} goal={goal} onClose={() => setBeep(false)} onSave={s => { setVals(o => ({ ...o, beep: s })); setBeep(false) }} />
 
   return <div className="rp td rp-warm" role="dialog" aria-label="Test day">
     <div className="rp-top">
       <button className="rp-x" onClick={() => { if (step >= 0 && step < order.length && !confirm('Leave test day? Scores not saved are lost.')) return; onClose() }} aria-label="Close">✕</button>
-      <span>{only ? 'Test' : `${lite ? 'PCT Lite' : 'Test day'}${step >= 0 && step < order.length ? (lite ? ` · ${order.filter(x => vals[x] != null).length} of ${order.length} done` : ` · ${step + 1} of ${order.length}`) : ''}`}</span>
+      <span>{std ? stepLabel(only ? 1 : step + 1, order.length, std.name) : lite ? 'PCT Lite' : 'Test day'}</span>
       {std && !resting ? <button className="rp-x td-skipx" onClick={next} aria-label="Skip this one"><Icon name="skipForward" /></button> : <span />}
     </div>
-    {step >= 0 && step < order.length && <div className="rp-prog"><span style={{ width: `${((lite ? order.filter(x => vals[x] != null).length : step) / order.length) * 100}%` }} /></div>}
 
     {step === -1 && <div className="rp-body">
       <div className="rp-emoji"><Icon name="clipboard" /></div>
       <h2>Test day</h2>
       <p className="rp-sub">{lite ? 'Five tests at your own pace. Rest as long as you like between them, skip one, or come back to it later.' : 'Five tests with 5 minutes rest between, then one question about your grip. Do it once a week and watch the numbers move.'}</p>
-      <ol className="rp-steps">{order.map(x => <li key={x}><Icon name={iconFor(standardById(x).icon)} /> {standardById(x).name}</li>)}</ol>
+      <ol className="rp-steps">{order.map(x => <li key={x}>{shortName(standardById(x).name)}</li>)}</ol>
       <p className="rp-hint">20 m · 4 cones</p>
       <button className="pf-go bt-start" onClick={begin} aria-label="Start"><Icon name="play" /></button>
     </div>}
@@ -266,34 +265,25 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
     {std && resting && <div className="rp-body">
       <div className="rp-kind">Rest</div>
       <div className="rp-time">{fmt((resting.until - Date.now()) / 1000)}</div>
-      <p className="rp-sub">Next: <Icon name={iconFor(std.icon)} /> <b>{std.name}</b>. Walk around, sip water, shake it out.</p>
+      <p className="rp-sub">Next: <b>{shortName(std.name)}</b>. Walk around, sip water, shake it out.</p>
       <button className="pf-go bt-start" onClick={() => setResting(null)} aria-label="Skip the rest"><Icon name="skipForward" /></button>
     </div>}
 
-    {std && !resting && <div className="rp-body td-step">
-      <div className="rp-emoji"><Icon name={iconFor(std.icon)} /></div>
-      <h2>{std.name}</h2>
-      {/* The Illinois course and the beep lines, drawn: set it up from the picture. */}
-      <CourseDiagram id={id} />
-      {id !== 'grip' && <details className="td-how"><summary aria-label="How it is done"><Icon name="info" /></summary><p className="rp-sub">{std.how}</p></details>}
-      {id === 'grip'
-        ? <p className="td-ask">Can you carry 35 kg in each hand for 30 seconds, or squeeze an orange dry?</p>
-        : <p className="rp-hint">{id === 'beep' ? `Pass ${target} · goal ${goal}` : `${std.better === 'lower' ? 'At most' : 'At least'} ${std.min} ${std.unit}${std.perHand ? ' each hand' : ''}`}</p>}
+    {/* Every test reads the same: which one, a still photo, one line, the big number, one button. */}
+    {std && !resting && <div className="rp-body td-step tf">
+      <h2 className="tf-name">{shortName(std.name)}</h2>
+      <TestPhoto id={id} />
+      <p className="tf-line">{testLine(id)}</p>
       <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => setBeep(true)} onCounter={() => setCounter(true)} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} /></div>
       {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
       {v != null && scorable(id, v, target) && <button className="pf-go bt-start" onClick={next} aria-label="Next"><Icon name="chevronRight" /></button>}
-      {/* PCT Lite: any test, in any order. The ones not done yet, one tap away. */}
-      {lite && !only && order.length > 1 && <div className="td-others" aria-label="Try something else">
-        <span>Try something else</span>
-        <div>{order.map((x, i) => i !== step && vals[x] == null && <button key={x} type="button" onClick={() => setStep(i)}><Icon name={iconFor(standardById(x).icon)} /> {standardById(x).name.replace(/ \(.*\)$/, '')}</button>)}</div>
-      </div>}
     </div>}
 
     {sum && <div className="rp-body">
       <div className="rp-emoji"><Icon name={sum.passed === sum.total ? 'trophy' : 'clipboard'} /></div>
       <h2>{sum.passed} of {sum.tested} passed</h2>
       <div className="td-sum">{sum.rows.map(r => <div key={r.std.id} className="td-row">
-        <span><Icon name={iconFor(r.std.icon)} /> {r.std.name}</span>
+        <span>{shortName(r.std.name)}</span>
         <b className={r.ev ? (r.ev.pass ? 'pass' : 'fail') : ''}>{r.ev ? <>{fmtResult(r.std.id, r.v)} <Icon name={r.ev.pass ? 'check' : 'xmark'} /></> : 'skipped'}</b>
       </div>)}</div>
       {sum.weakest && <p className="rp-sub">Biggest gap: <b>{sum.weakest.std.name}</b>. Hayden will put the work there.</p>}

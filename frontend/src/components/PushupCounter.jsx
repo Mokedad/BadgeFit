@@ -6,6 +6,7 @@
 // the screen for each rep instead.
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
+import TestPhoto from './TestPhoto.jsx'
 import { tonePlayer } from '../lib/police/tones.js'
 import { callOut, COUNTDOWN } from '../lib/police/call-out.js'
 import { repCounter } from '../lib/police/rep-counter.js'
@@ -14,7 +15,7 @@ import { screenOn } from '../lib/wakelock.js'
 
 const DONE_AFTER_MS = 8000 // no rep for this long: the set is over
 
-export default function PushupCounter({ goal = 25, onDone, onClose }) {
+export default function PushupCounter({ goal = 25, onDone, onClose, label = 'Push-ups' }) {
   const [phase, setPhase] = useState('setup') // setup | count | go | done
   const [n, setN] = useState(null)
   const [reps, setReps] = useState(0)
@@ -63,18 +64,12 @@ export default function PushupCounter({ goal = 25, onDone, onClose }) {
     timers.current.push(setTimeout(() => { setN(null); go.play(); callOut('Go'); phaseRef.current = 'go'; setPhase('go'); armIdle() }, (3 + COUNTDOWN.length) * 1000))
   }
   return <div className="rp pc" role="dialog" aria-label="Push-up counter">
-    <div className="rp-top"><span>Push-ups</span>
+    <div className="rp-top"><span>{label}</span>
       <button className="iconbtn" onClick={() => { if (live.current) end.current(); onClose() }} aria-label="Close"><Icon name="xmark" /></button></div>
     <div className="rp-body">
       {phase === 'setup' && <>
-        <div className="pc-pic" aria-hidden="true"><i className="pc-phone" /><i className="pc-chest" /></div>
-        <h2>The phone counts</h2>
-        <ul className="ag-steps">
-          <li><Icon name="arm" />Put the phone face up on the floor under your chest, top edge toward your head.</li>
-          <li><Icon name="arrowDown" />Each time your chest comes down close to it and back up is one.</li>
-          <li><Icon name="speaker" />Turn the volume up. Every rep is beeped and read out.</li>
-        </ul>
-        <p className="rp-sub">The screen goes dark while you are close, like on a call. It stops after {DONE_AFTER_MS / 1000} seconds with no rep.</p>
+        <TestPhoto id="pushups" />
+        <p className="tf-line">Phone face up under your chest. Down close to it and back up is one.</p>
         <button className="pf-go bt-start" onClick={start} aria-label="Start counting"><Icon name="play" /></button>
       </>}
       {phase === 'count' && <div className="rp-time pc-n">{n ?? <small>Get set</small>}</div>}

@@ -116,10 +116,6 @@ export default function AgilityTimer({ mark = 20, ghost = null, onStop }) {
   // The Apple Watch and AirPods start and stop it too (Now Playing), for testing alone.
   useRemote(c => { if (!running && (c === 'play' || c === 'toggle')) start(); else if (phase === 'run' && (c === 'pause' || c === 'toggle')) tapStop() })
   return <div className="td-sw ag">
-    {phase === 'setup' && <ul className="ag-steps">
-      <li><Icon name="flag" />Prop the phone at one end of the finish line (lean it on a shoe or a bottle), or have someone hold it there, the back camera looking along the line.</li>
-      <li><Icon name="speaker" />Turn the volume up. The countdown and your time are read out.</li>
-    </ul>}
     {useCam && <div className={'ag-cam' + (running ? ' on' : '') + (phase === 'done' ? ' off' : '')}>
       <video ref={video} playsInline muted aria-hidden="true" />
       <i className="ag-line" aria-hidden="true" />
@@ -133,7 +129,6 @@ export default function AgilityTimer({ mark = 20, ghost = null, onStop }) {
     {phase === 'done' && shown.by != null && <p className="ag-beat">You beat your best by {shown.by.toFixed(1)} s</p>}
     <div className="td-mark" aria-hidden="true"><span style={{ width: `${Math.min(100, (shown.el / mark) * 100)}%` }} /><i>{mark} s</i>
       {ghost != null && ghost < mark && <b className={'ag-ghost' + (phase === 'run' && shown.el > ghost ? ' past' : '')} style={{ left: `${(ghost / mark) * 100}%` }} />}</div>
-    {ghost != null && phase !== 'done' && <p className="ag-ghost-t"><Icon name="flag" />Race your best: {ghost.toFixed(1)} s</p>}
     {phase === 'setup' && <label className="ag-toggle"><input type="checkbox" checked={useCam} onChange={e => setUseCam(e.target.checked)} /> Stop the clock with the camera</label>}
     {running
       ? <button className="bt-out" aria-label={phase === 'run' ? 'Stop' : 'Cancel'} onClick={tapStop}><Icon name={phase === 'run' ? 'stop' : 'xmark'} /></button>

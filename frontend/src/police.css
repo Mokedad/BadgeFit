@@ -1696,9 +1696,6 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .td-ring>.td-time{width:168px;height:168px;border-radius:50%;display:grid;place-content:center;background:rgba(0,0,0,.18);margin:0}
 .td-ring small{display:block;font-size:15px;opacity:.8}
 /* The agility run timer (components/AgilityTimer.jsx) and the push-up counter (PushupCounter.jsx). */
-.ag-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left;max-width:340px}
-.ag-steps li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35}
-.ag-steps li svg{flex:none;margin-top:2px;color:#ffc629}
 .ag-cam{position:relative;width:132px;height:176px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.08)}
 .ag-cam.off{display:none}
 .ag-cam video{width:100%;height:100%;object-fit:cover;display:block}
@@ -1709,7 +1706,6 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 /* Race your best: a ghost mark on the 20 s bar */
 .td-mark .ag-ghost{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;opacity:.75}
 .td-mark .ag-ghost.past{background:#ff8a65}
-.ag-ghost-t{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;font-weight:700;opacity:.85}
 .ag-beat{margin:0;font-size:17px;font-weight:900;color:#ffc629}
 .ag-toggle input{width:22px;height:22px;accent-color:#ffc629}
 .ag-err{color:#ffd27a}
@@ -1721,11 +1717,6 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .pc-tap.on{background:rgba(255,198,41,.16);border:2px dashed rgba(255,198,41,.7)}
 .pc-tap small{font-size:20px;opacity:.75}
 .pc-tap em{font-style:normal;font-weight:800;color:#ffc629}
-.pc-pic{position:relative;width:180px;height:70px}
-.pc-phone{position:absolute;left:62px;bottom:4px;width:56px;height:12px;border-radius:4px;background:#ffc629}
-.pc-chest{position:absolute;left:20px;top:6px;width:140px;height:26px;border-radius:14px;background:rgba(255,255,255,.35);animation:pc-dip 1.6s ease-in-out infinite}
-@keyframes pc-dip{50%{transform:translateY(22px)}}
-@media (prefers-reduced-motion:reduce){.pc-chest{animation:none}}
 .td-mark{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin:0 auto 12px;max-width:320px}
 .td-mark span{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#ffc629;transition:width .1s linear}
 .td-mark i{position:absolute;right:0;top:12px;font-style:normal;font-size:12px;opacity:.85}
@@ -1774,3 +1765,17 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .td-how summary{list-style:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12);cursor:pointer}
 .td-how summary::-webkit-details-marker{display:none}
 .td-how summary svg{width:18px;height:18px}
+
+/* The test screens (lib/police/test-screen.js): one layout for every test. Which test it is in
+   the top bar, the name, a still photo, one line, then the big number and one big button. Nothing
+   on these screens moves; the celebration waits for the results. */
+.tf.rp-body{justify-content:flex-start;gap:12px}
+.tf-name{margin:4px 0 0;font-size:22px}
+.tf-photo{width:min(340px,90vw);aspect-ratio:4/3;margin:0;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.08)}
+.tf-photo.empty{border:1px solid rgba(255,255,255,.16)}
+.tf-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.tf-line{margin:0;max-width:340px;font-size:17px;font-weight:700;line-height:1.35}
+.pc .tf-photo{margin-top:8px}
+.td-alt{border-width:1px;font-size:14px}
+.td *,.td *::before,.td *::after,.pc *,.pc *::before,.pc *::after,.bt:not(.bt-home) *,.bt:not(.bt-home) *::before,.bt:not(.bt-home) *::after{animation:none!important;transition:none!important}
+@media (max-height:700px){.tf-photo{aspect-ratio:16/9}}
