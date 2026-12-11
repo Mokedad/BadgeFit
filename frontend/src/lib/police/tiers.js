@@ -6,14 +6,15 @@
 //   member  signed in (Google or Apple for now). Every plan (running focus, Hayden's own plan,
 //           Academy prep, the intermediate level), Community, sharing, Hayden's look and gear,
 //           and the training saved to the account.
-//   pro     the paying tier. NOT BUILT: there is no purchase anywhere in the app, and nothing is
-//           gated on it while PRO_LIVE is false. It is here so the shape is ready when the owner
-//           decides what it holds and how it is sold (App Store in-app purchase on the phones).
+//   pass    the paying tier, the Prep Pass (docs/dev/BADGEFIT_MONETISATION.md, the owner's
+//           revision of 18 November 2026). NOT BUILT: there is no purchase anywhere in the app,
+//           and nothing is gated on it while PASS_LIVE is false. Every member keeps everything
+//           until payments go on. It is here so the shape is ready (App Store in-app purchase).
 
-export const TIERS = ['guest', 'member', 'pro']
+export const TIERS = ['guest', 'member', 'pass']
 
 /** The paid tier is switched off: no screen shows it, no feature needs it. */
-export const PRO_LIVE = false
+export const PASS_LIVE = false
 
 // What each feature needs. A feature not listed here is open to everyone.
 export const FEATURES = {
@@ -25,15 +26,18 @@ export const FEATURES = {
   community: 'member',           // Community chats, cheers and live workout bubbles
   share: 'member',               // Sharing a win or a week to Community
   'hayden.look': 'member',       // Hayden's colour and gear
-  // Placeholders for the paid tier, never enforced while PRO_LIVE is false (see can()).
-  'pro.placeholder': 'pro',
+  // The Prep Pass candidates from the monetisation note, never enforced while PASS_LIVE is false
+  // (see can()): members keep all of these until the owner switches payments on.
+  'pass.adaptive': 'pass',       // The plan changes every week to fit you
+  'pass.hayden': 'pass',         // Unlimited Hayden questions
+  'pass.taper': 'pass',          // The easy week before the test
 }
 
-/** Which tier this person is on. `pro` only counts once the paid tier is live. */
-export function tierOf({ user = null, demo = false, pro = false } = {}) {
+/** Which tier this person is on. `pass` only counts once the paid tier is live. */
+export function tierOf({ user = null, demo = false, pass = false } = {}) {
   if (demo) return 'member'
   if (!user) return 'guest'
-  return PRO_LIVE && pro ? 'pro' : 'member'
+  return PASS_LIVE && pass ? 'pass' : 'member'
 }
 
 const rank = t => Math.max(0, TIERS.indexOf(t))
@@ -42,16 +46,16 @@ const rank = t => Math.max(0, TIERS.indexOf(t))
 export const needs = feature => FEATURES[feature] || 'guest'
 
 /**
- * Whether this tier may use the feature. While the paid tier is not live, a pro feature is
+ * Whether this tier may use the feature. While the paid tier is not live, a Pass feature is
  * treated as a member one, so nothing a member has today is ever taken away by the placeholder.
  */
 export function can(tier, feature) {
   let need = needs(feature)
-  if (need === 'pro' && !PRO_LIVE) need = 'member'
+  if (need === 'pass' && !PASS_LIVE) need = 'member'
   return rank(tier) >= rank(need)
 }
 
-/** What the person gets at each tier, for the "what members get" sheet. Pro is left out until live. */
+/** What the person gets at each tier, for the "what members get" sheet. The Pass is left out until live. */
 export const TIER_CARDS = [
   {
     id: 'guest', name: 'Guest', price: 'Free, no account',
@@ -62,16 +66,17 @@ export const TIER_CARDS = [
     gets: ['Every plan: running focus, Academy prep, the intermediate level, and one Hayden builds for you', 'Community chats and cheers on your sessions', 'Your training saved to your account, on any phone', 'Hayden\'s colour and gear'],
   },
   {
-    id: 'pro', name: 'Pro', price: 'Not decided',
-    gets: [],
+    // Prices to test, from the monetisation note: $19 once for the 12-week block, or $9.99 a month.
+    id: 'pass', name: 'Prep Pass', price: 'Not on sale yet',
+    gets: ['The plan changes every week to fit you', 'Unlimited Hayden questions', 'The easy week before your test'],
   },
 ]
 
-/** The cards to show: guest and member now, pro only once it is live. */
-export const shownTiers = () => TIER_CARDS.filter(t => t.id !== 'pro' || PRO_LIVE)
+/** The cards to show: guest and member now, the Pass only once it is live. */
+export const shownTiers = () => TIER_CARDS.filter(t => t.id !== 'pass' || PASS_LIVE)
 
 /** One line for a locked feature, naming what unlocks it. */
 export function lockedLine(feature) {
   const need = needs(feature)
-  return need === 'pro' && PRO_LIVE ? 'Part of BadgeFit Pro' : 'Sign up free to unlock this'
+  return need === 'pass' && PASS_LIVE ? 'Part of the Prep Pass' : 'Sign up free to unlock this'
 }

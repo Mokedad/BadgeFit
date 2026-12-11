@@ -1,26 +1,28 @@
-# BadgeFit: guest, member and a paid tier
+# BadgeFit tiers in the code: Guest, Member, Prep Pass
 
 The rules live in `frontend/src/lib/police/tiers.js`. Screens ask `can(tier, feature)` instead of
-repeating `!user && !DEMO` with their own idea of what is locked.
+repeating `!user && !DEMO` with their own idea of what is locked. The business side (prices, the
+reverse trial, Pass days) is in [BADGEFIT_MONETISATION.md](BADGEFIT_MONETISATION.md); this note
+is only how the code holds it.
 
-| Tier | How you get it | What it holds |
+| Tier | How you get it | What it holds today |
 | --- | --- | --- |
-| Guest | Open the app | The BadgeFit beginner plan to your test, every test, the beep test, PCT Lite. Kept on the phone. |
+| Guest | Open the app | The BadgeFit beginner plan to the test, every test, the beep test, PCT Lite. Kept on the phone. |
 | Member | Sign in (Google or Apple today) | Every plan (running focus, Hayden's own plan, Academy prep, intermediate), Community, sharing, Hayden's look, training saved to the account. |
-| Pro | Not built | `PRO_LIVE = false`. Nothing is gated on it and no screen shows it. |
+| Prep Pass | Not built | `PASS_LIVE = false`. Nothing is gated on it and no screen shows it. Members keep everything until payments go on. |
 
 A locked feature opens `components/MembersSheet.jsx`, which compares the tiers and has one
 "Sign up free" button.
 
-## Paid tier: open questions for the owner
+## Switching the Pass on, when the owner decides
 
-- **How it is sold.** On iPhone, anything unlocked inside the app has to be an App Store in-app
-  purchase (a subscription or a one-off unlock); Google Play is the same with Play Billing. A
-  website-only payment for features used in the app is not allowed by Apple.
-- **What it holds.** The parts that cost money to run are the server AI (Hayden's chat and
-  building plans, reading a program from a photo). Those are the natural paid features. Taking
-  something members have today away and putting it behind Pro would upset existing members.
-- **Before switching it on:** pick the features, add them to `FEATURES` with `'pro'`, read the
-  purchase state into `tierOf({ pro })`, add the Pro card copy in `TIER_CARDS`, then set
-  `PRO_LIVE = true`. Don't show a "coming soon" Pro card before then: App Review rejects
-  placeholders for features that do not exist yet.
+1. On iPhone the Pass has to be an App Store in-app purchase (the one-off 12-week block is a
+   non-consumable or non-renewing purchase; the monthly one an auto-renewing subscription).
+   Google Play is the same with Play Billing. Check receipts on the server.
+2. Pick which features move to the Pass. The candidates from the monetisation note are already in
+   `FEATURES` as `pass.*` and are not enforced. The ones that cost money to run are the server AI
+   (Hayden's answers, plan from a photo).
+3. Read the purchase into `tierOf({ pass })`, write the Pass card in `TIER_CARDS`, then set
+   `PASS_LIVE = true`.
+4. Don't show a "coming soon" Pass card before then: App Review rejects screens for features
+   that are not there yet.

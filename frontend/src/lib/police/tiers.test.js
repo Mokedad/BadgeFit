@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tierOf, can, needs, shownTiers, lockedLine, PRO_LIVE, FEATURES } from './tiers.js'
+import { tierOf, can, needs, shownTiers, lockedLine, PASS_LIVE, FEATURES } from './tiers.js'
 
 describe('BadgeFit tiers', () => {
   it('reads the tier from the account', () => {
@@ -9,8 +9,8 @@ describe('BadgeFit tiers', () => {
   })
 
   it('keeps the paid tier off while it is not live', () => {
-    expect(PRO_LIVE).toBe(false)
-    expect(tierOf({ user: { id: 1 }, pro: true })).toBe('member')
+    expect(PASS_LIVE).toBe(false)
+    expect(tierOf({ user: { id: 1 }, pass: true })).toBe('member')
     expect(shownTiers().map(t => t.id)).toEqual(['guest', 'member'])
   })
 
@@ -22,9 +22,9 @@ describe('BadgeFit tiers', () => {
     expect(needs('beep')).toBe('guest')
   })
 
-  it('never takes a feature away from a member through the pro placeholder', () => {
+  it('never takes a feature away from a member through the Pass placeholder', () => {
     for (const f of Object.keys(FEATURES)) expect(can('member', f)).toBe(true)
-    expect(can('guest', 'pro.placeholder')).toBe(false)
+    expect(can('guest', 'pass.hayden')).toBe(false)
   })
 
   it('names what unlocks a locked feature', () => {
