@@ -3570,7 +3570,8 @@ const routes = {
       const r = passes.mayAsk(user.id, { unlimited: isAdmin(user) });
       return r.ok ? r : { ...r, error: passes.allowanceLine(r.allowance) };
     },
-    count: user => passes.countAsk(user.id, { unlimited: isAdmin(user) })
+    count: user => passes.countAsk(user.id, { unlimited: isAdmin(user) }),
+    tier: user => passes.askTier(user.id, { unlimited: !user.guest && isAdmin(user), guest: !!user.guest })
   } }),
 
   /* ---------- BadgeFit passes ---------- */

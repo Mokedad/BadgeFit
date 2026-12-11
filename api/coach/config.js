@@ -239,8 +239,12 @@ export const SHARED_ACCOUNT_REFUSAL =
  * Refusals are terminal by design (Duarte, PR-1 constraints): no job is enqueued, rather than a
  * job that runs on somebody else's subscription behind a dismissible warning.
  */
-export function credentialFor(uid) {
-  const cfg = load();
+// `provider`: a provider other than the selected one, for Hayden's chat routed by pass
+// (askProviderFor below). Its own saved credential is used; the selected one is the default.
+const withProvider = (cfg, provider) => (provider && provider !== cfg.provider ? { ...cfg, provider } : cfg);
+
+export function credentialFor(uid, provider = null) {
+  const cfg = withProvider(load(), provider);
   if (cfg.provider === 'fixture') return { ok: true, auth: null, mode: cfg.authMode };
 
   if (cfg.authMode === 'profile') {
@@ -336,8 +340,8 @@ export function publicConfig() {
  * anything else this server happens to hold. The credential is passed in already resolved, so
  * this function never decides whose account is being spent.
  */
-export function jobEnv(jobDir, resolved) {
-  const cfg = load();
+export function jobEnv(jobDir, resolved, provider = null) {
+  const cfg = withProvider(load(), provider);
   const meta = providerMeta(cfg);
   const env = { PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME: jobDir, TMPDIR: jobDir };
   const auth = resolved && resolved.auth;
@@ -362,3 +366,30 @@ export function logJob(entry) {
 }
 export const lastError = () => [...(load().log || [])].reverse().find(e => e.outcome === 'failed') || null;
 export const lastSuccess = () => [...(load().log || [])].reverse().find(e => e.outcome === 'ready' || e.outcome === 'nochange') || null;
+
+/* ---------- Hayden's chat by pass (BadgeFit) ----------
+   A question from someone holding a paid pass goes to Claude; everyone else's goes to Gemini.
+   The tier comes from the server's own record of the passes (api/passes.js askTier), never
+   from the app. Only API keys the admin saved for that provider are used: a personal login
+   stays with the provider it was made for. A paid question with no Anthropic key falls back to
+   Gemini, and with no key for either it stays on the selected provider. Hayden's voice is
+   untouched (coach/tts.js keeps to the saved Gemini key). */
+export const ASK_ROUTE = Object.freeze({ pass: Object.freeze(['anthropic', 'gemini']), free: Object.freeze(['gemini']) });
+
+const hasApiKey = (cfg, p) => {
+  const rec = authFor(cfg, p);
+  if (!rec || rec.type !== 'apikey' || !rec.data) return false;
+  const auth = decrypt(rec.data);
+  return !!(auth && auth.token);
+};
+
+/** The provider a question with this tier ('pass' | 'free' | null) runs on. */
+export function askProviderFor(tier, cfg = load()) {
+  if (!tier || !ASK_ROUTE[tier] || cfg.provider === 'fixture' || cfg.authMode === 'profile') return cfg.provider;
+  for (const p of ASK_ROUTE[tier]) {
+    if (!PROVIDERS[p]) continue;
+    if (p === cfg.provider || hasApiKey(cfg, p)) return p;
+  }
+  return cfg.provider;
+}
+

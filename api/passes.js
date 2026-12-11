@@ -163,6 +163,19 @@ export function mayAsk(uid, { unlimited = false, now = Date.now() } = {}) {
   return allowance.left > 0 ? { ok: true, allowance } : { ok: false, allowance };
 }
 
+/**
+ * Which tier a Hayden question is answered on: 'pass' (Claude) while a paid pass runs, or for
+ * the owner and admins; 'free' (Gemini) otherwise. null while the passes are off, so the
+ * admin's chosen provider answers everyone as before.
+ */
+export function askTier(uid, { unlimited = false, guest = false, now = Date.now() } = {}) {
+  if (!PASSES_LIVE) return null;
+  if (unlimited) return 'pass';
+  if (guest) return 'free';
+  const r = load().users[uid] || null;
+  return activePasses(r ? r.purchases : [], now).any ? 'pass' : 'free';
+}
+
 /** Counts one question that was accepted. */
 export function countAsk(uid, { unlimited = false, now = Date.now() } = {}) {
   if (!PASSES_LIVE || unlimited) return;

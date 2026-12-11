@@ -204,6 +204,9 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin, askGate
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'ask',
+          // Which model answers: Claude with a paid pass, Gemini without (config.askProviderFor).
+          // Worked out here from the server's own pass records; nothing in the request sets it.
+          tier: askGate && askGate.tier ? askGate.tier(user) : null,
           lang: body.lang,
           note: text.slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING),
           today: body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null,
