@@ -5946,7 +5946,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">products[].key</span>
-    <span class="p-type">&quot;pct&quot; | &quot;academy&quot; | &quot;bundle&quot;</span>
+    <span class="p-type">&quot;pct&quot; | &quot;academy&quot; | &quot;bundle&quot; | &quot;monthly&quot;</span>
     <span class="p-desc"></span>
   </div>
   <div class="prow">
@@ -5961,13 +5961,13 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">products[].weeks</span>
-    <span class="p-type">integer</span>
-    <span class="p-desc"></span>
+    <span class="p-type">integer | null</span>
+    <span class="p-desc">The 12-week passes run this long; null for the monthly, which renews each month.</span>
   </div>
   <div class="prow">
     <span class="p-name">products[].gets</span>
-    <span class="p-type">(&quot;pct&quot; | &quot;academy&quot;)[]</span>
-    <span class="p-desc"></span>
+    <span class="p-type">string[]</span>
+    <span class="p-desc">What the pass gives</span>
   </div>
   <div class="prow">
     <span class="p-name">passes</span>
@@ -5985,6 +5985,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">When the Academy Pass ends</span>
   </div>
   <div class="prow">
+    <span class="p-name">passes.monthly</span>
+    <span class="p-type">integer | null</span>
+    <span class="p-desc">When the paid month of BadgeFit Monthly ends</span>
+  </div>
+  <div class="prow">
     <span class="p-name">passes.any</span>
     <span class="p-type">boolean</span>
     <span class="p-desc"></span>
@@ -5998,6 +6003,16 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">passes.academyDays</span>
     <span class="p-type">integer</span>
     <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">passes.monthlyDays</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">renew</span>
+    <span class="p-type">object | null</span>
+    <span class="p-desc">Set in the last 14 days of a 12-week pass when no monthly is running, so the app can offer the monthly.</span>
   </div>
   <div class="prow">
     <span class="p-name">hayden</span>
