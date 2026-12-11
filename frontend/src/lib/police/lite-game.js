@@ -4,11 +4,14 @@
 // takes its XP with it. Pure, so it is tested beside this file.
 //
 // The streak counts weeks with a test, not days. The tests are hard efforts and a daily streak
-// would nudge people to max out every day; a week is the honest pace for retesting.
+// would nudge people to max out every day; a week is the honest pace for retesting. The weekly
+// goal (three days with a test) and the daily challenge (beat one best) add XP the same way:
+// read back from the results, never stored.
 import { activeStandards, evaluate, scoreOf, standardById, DEFAULT_BEEP_TARGET } from './standards.js'
 import { TEST_ORDER } from './test-day.js'
 
-export const XP = { result: 50, pb: 25, pass: 100 }
+export const XP = { result: 50, pb: 25, pass: 100, daily: 40, week: 60 }
+export const WEEK_GOAL = 3
 export const XP_PER_LEVEL = 300
 export const RANKS = ['Applicant', 'Trainee', 'Contender']
 export const TOP_RANK = 'Recruit ready'
@@ -23,6 +26,7 @@ const mondayOf = iso => {
   const dow = (new Date(t).getUTCDay() + 6) % 7
   return new Date(t - dow * DAY).toISOString().slice(0, 10)
 }
+const dayNo = iso => Math.floor(Date.parse(iso + 'T00:00:00Z') / DAY)
 const weekBefore = mon => new Date(Date.parse(mon + 'T00:00:00Z') - 7 * DAY).toISOString().slice(0, 10)
 
 /** The rank for a level, or the top rank once every pass mark is met. */
@@ -55,9 +59,27 @@ export function liteGame(results, today, beepTarget = DEFAULT_BEEP_TARGET) {
     .filter(({ r }) => r && ids.includes(r.id) && scoreOf(r.id, r.v) != null)
     .sort((a, b) => (a.r.at || '').localeCompare(b.r.at || '') || a.i - b.i)
     .map(({ r }) => r)
-  let xp = 0, pbs = 0
+  let xp = 0, pbs = 0, dailies = 0, weeksMet = 0
   const best = {}, logged = new Set(), pbDays = new Set(), passed = new Set(), tried = new Set()
+  const weekDays = {}, dailyDone = new Set()
+  let today_ = null, before = {}, triedBefore = []
   for (const r of list) {
+    const at = r.at || ''
+    // A new day: the day's challenge is set from what was tried before it.
+    if (at !== today_) { today_ = at; before = { ...best }; triedBefore = TEST_ORDER.filter(id => tried.has(id)) }
+    if (at && !dailyDone.has(at)) {
+      const ch = challengeFor(at, triedBefore)
+      const s0 = scoreOf(r.id, r.v), std0 = standardById(r.id)
+      const hit = ch.kind === 'any' || (r.id === ch.id && before[r.id] != null && (std0.better === 'lower' ? s0 < before[r.id] : s0 > before[r.id]))
+      if (hit) { dailyDone.add(at); dailies++; xp += XP.daily }
+    }
+    const mon = at && mondayOf(at)
+    if (mon) {
+      const set = weekDays[mon] || (weekDays[mon] = new Set())
+      const had = set.size
+      set.add(at)
+      if (had < WEEK_GOAL && set.size === WEEK_GOAL) { weeksMet++; xp += XP.week }
+    }
     const std = standardById(r.id), s = scoreOf(r.id, r.v), day = `${r.id}@${r.at || ''}`
     if (!logged.has(day)) { logged.add(day); xp += XP.result }
     const prev = best[r.id]
@@ -83,6 +105,8 @@ export function liteGame(results, today, beepTarget = DEFAULT_BEEP_TARGET) {
     { id: 'all-tried', name: 'Tried them all', icon: 'target', earned: ids.every(id => tried.has(id)) },
     { id: 'first-pb', name: 'First best', icon: 'star', earned: pbs > 0 },
     { id: 'streak-3', name: '3 weeks running', icon: 'calendar', earned: streak >= 3 },
+    { id: 'full-week', name: 'Full week', icon: 'calendar', earned: weeksMet > 0 },
+    { id: 'daily-3', name: '3 daily challenges', icon: 'bolt', earned: dailies >= 3 },
     ...ids.map(id => ({ id: 'pass-' + id, name: shortName(id) + ' pass', icon: 'check', earned: passed.has(id) })),
     { id: 'all-pass', name: 'Every pass mark', icon: 'trophy', earned: allPass },
   ]
@@ -91,7 +115,40 @@ export function liteGame(results, today, beepTarget = DEFAULT_BEEP_TARGET) {
     rank: rankOf(level, allPass), allPass, streak, pbs,
     badges, earned: badges.filter(b => b.earned).length,
     mission: missionOf(now, list),
+    week: { days: weekDays[mondayOf(today)]?.size || 0, goal: WEEK_GOAL, met: (weekDays[mondayOf(today)]?.size || 0) >= WEEK_GOAL, xp: XP.week },
+    daily: dailyOf(today, list, best, tried, dailyDone),
+    bests: best, dailies,
   }
+}
+
+/**
+ * One small challenge a day: beat one of your bests, a different test each day, from the
+ * tests tried before that day. With nothing tried yet it is just to log a test.
+ */
+export function challengeFor(day, triedIds) {
+  if (!triedIds.length) return { id: null, kind: 'any', text: 'Log any test today' }
+  const n = dayNo(day)
+  const id = triedIds[((Number.isFinite(n) ? n : 0) % triedIds.length + triedIds.length) % triedIds.length]
+  return { id, kind: 'beat', text: `Beat your ${shortName(id).toLowerCase()} best today` }
+}
+
+function dailyOf(today, list, best, tried, dailyDone) {
+  // Today's challenge is set from what was tried before today, as in the replay.
+  const earlier = new Set(list.filter(r => (r.at || '') < today).map(r => r.id))
+  const ch = challengeFor(today, TEST_ORDER.filter(id => earlier.has(id)))
+  const target = ch.id ? bestBefore(list, ch.id, today) : null
+  return { ...ch, xp: XP.daily, done: dailyDone.has(today), target }
+}
+
+function bestBefore(list, id, day) {
+  const std = standardById(id)
+  let b = null
+  for (const r of list) {
+    if (r.id !== id || (r.at || '') >= day) continue
+    const s = scoreOf(id, r.v)
+    if (b == null || (std.better === 'lower' ? s < b : s > b)) b = s
+  }
+  return b
 }
 
 /** The one thing to do next: a test not tried yet, then the furthest from its pass mark. */
@@ -110,7 +167,8 @@ function missionOf(now, list) {
 
 /**
  * What changed between two snapshots of the results, for one short cheer after a save:
- * { xp, pbs, badges, levelUp, rankUp, line }. line is '' when nothing was earned.
+ * { xp, pbs, badges, levelUp, rankUp, daily, weekMet, celebrate, line }. line is '' when nothing
+ * was earned; celebrate is the one moment to show big, or null.
  */
 export function gains(before, after, today, beepTarget = DEFAULT_BEEP_TARGET) {
   const a = liteGame(before, today, beepTarget), b = liteGame(after, today, beepTarget)
@@ -120,11 +178,23 @@ export function gains(before, after, today, beepTarget = DEFAULT_BEEP_TARGET) {
   const pbs = Math.max(0, b.pbs - a.pbs)
   const levelUp = b.level > a.level ? b.level : null
   const rankUp = b.rank !== a.rank ? b.rank : null
+  const daily = !a.daily.done && b.daily.done
+  const weekMet = !a.week.met && b.week.met
+  // The one moment worth a short celebration on screen, biggest first.
+  const celebrate = rankUp ? { kind: 'rank', title: rankUp, sub: 'New rank' }
+    : levelUp ? { kind: 'level', title: `Level ${levelUp}`, sub: 'Level up' }
+    : pbs ? { kind: 'pb', title: 'New best', sub: `+${xp} XP` }
+    : daily ? { kind: 'daily', title: 'Challenge done', sub: `+${xp} XP` }
+    : weekMet ? { kind: 'week', title: 'Weekly goal', sub: `+${xp} XP` }
+    : badges.length ? { kind: 'badge', title: badges[0], sub: 'Badge earned' }
+    : null
   const parts = []
   if (xp) parts.push(`+${xp} XP`)
   if (pbs) parts.push(pbs > 1 ? `${pbs} new bests` : 'New best')
   if (rankUp) parts.push(`Rank up: ${rankUp}`)
   else if (levelUp) parts.push(`Level ${levelUp}`)
+  if (daily) parts.push('Daily challenge done')
+  if (weekMet) parts.push('Weekly goal met')
   if (badges.length) parts.push(`Badge: ${badges.join(', ')}`)
-  return { xp, pbs, badges, levelUp, rankUp, line: parts.join('  ·  ') }
+  return { xp, pbs, badges, levelUp, rankUp, daily, weekMet, celebrate, line: parts.join('  ·  ') }
 }

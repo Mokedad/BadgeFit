@@ -478,7 +478,29 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .lg-mission small{display:block;font-size:12px;font-weight:700;color:var(--label-2)}
 .lg-mission b{display:block;font-size:15px}
 .lg-mission em{margin-left:auto;font-style:normal;font-weight:900;color:#8a5a00;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.lg-bar span{transition:none}}
+/* Today's challenge and this week's three test days, one row under the mission */
+.lg-row{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.lg-daily{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px dashed rgba(255,198,41,.7);border-radius:14px;background:none;color:var(--label);text-align:left}
+.lg-daily>svg{flex:none;color:#c28a00}
+.lg-daily span{min-width:0}.lg-daily small{display:block;font-size:11px;font-weight:700;color:var(--label-2)}
+.lg-daily b{display:block;font-size:13px;line-height:1.25}
+.lg-daily em{margin-left:auto;font-style:normal;font-weight:900;font-size:13px;color:#8a5a00}
+.lg-daily.done{border-style:solid;border-color:#1f9d55;background:rgba(31,157,85,.1)}.lg-daily.done>svg{color:#1f9d55}
+.lg-daily:disabled{opacity:1}
+.lg-week{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 10px;border-radius:14px;background:rgba(120,130,150,.12)}
+.lg-week small{font-size:11px;font-weight:700;color:var(--label-2)}
+.lg-week span{display:flex;gap:4px}.lg-week i{width:14px;height:14px;border-radius:50%;background:rgba(120,130,150,.3)}
+.lg-week i.on{background:#ffc629}.lg-week.met i{background:#1f9d55}
+/* The one big moment after a save (components/LiteCelebrate.jsx) */
+.lc{position:fixed;left:50%;top:38%;z-index:90;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:200px;padding:22px 26px 18px;border:0;border-radius:24px;background:#0c1730;color:#fff;box-shadow:0 16px 48px rgba(0,0,0,.35);animation:lc-in .35s cubic-bezier(.2,1.4,.4,1)}
+.lc small{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffc629}
+.lc b{font-size:24px;font-weight:900}
+.lc-i{width:56px;height:56px;margin-bottom:6px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:#ffc629;color:#0c1730}
+.lc-burst{position:absolute;left:50%;top:50px;width:0;height:0}
+.lc-burst i{position:absolute;width:6px;height:14px;margin:-7px -3px;border-radius:3px;background:#ffc629;transform:rotate(var(--a)) translateY(-20px);opacity:0;animation:lc-ray .7s ease-out .1s}
+@keyframes lc-in{from{transform:translate(-50%,-50%) scale(.6);opacity:0}}
+@keyframes lc-ray{30%{opacity:1}to{transform:rotate(var(--a)) translateY(-58px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lg-bar span{transition:none}.lc,.lc-burst i{animation:none}}
 .lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .lp-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px 14px;border-radius:22px;border:2px solid transparent;
   background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 2px 12px rgba(11,26,54,.07);min-width:0}

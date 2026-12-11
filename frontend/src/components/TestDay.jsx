@@ -142,7 +142,7 @@ function JumpMeter({ onResult }) {
 // The typed box, tucked away under the guided test: the timer or the phone fills it in.
 const TypeIt = ({ children }) => <details className="td-kg"><summary aria-label="Type it instead"><Icon name="pencil" /></summary>{children}</details>
 
-function ScoreInput({ id, value, onChange, onBeep, onCounter }) {
+function ScoreInput({ id, value, onChange, onBeep, onCounter, ghost = null }) {
   if (id === 'grip') {
     const pick = k => onChange(GRIP_SELF[k])
     const on = k => value?.self && value.left === GRIP_SELF[k].left
@@ -168,7 +168,7 @@ function ScoreInput({ id, value, onChange, onBeep, onCounter }) {
     <TypeIt><label>Reps<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt>
   </>
   if (id === 'bridge') return <><HoldTimer onStop={onChange} /><TypeIt><label>Seconds held<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt></>
-  if (id === 'illinois') return <><AgilityTimer mark={standardById('illinois').min} onStop={onChange} /><TypeIt><label>Seconds<NumberField className="field" value={value ?? null} nullable onChange={onChange} /></label></TypeIt></>
+  if (id === 'illinois') return <><AgilityTimer mark={standardById('illinois').min} ghost={ghost} onStop={onChange} /><TypeIt><label>Seconds<NumberField className="field" value={value ?? null} nullable onChange={onChange} /></label></TypeIt></>
   return <><JumpMeter onResult={onChange} /><TypeIt><label>Centimetres (wall test)<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt></>
 }
 
@@ -181,9 +181,10 @@ export function readDraft() {
 }
 const writeDraft = d => { try { if (d) localStorage.setItem(DRAFT, JSON.stringify(d)); else localStorage.removeItem(DRAFT) } catch { /* private mode */ } }
 
-export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, testName = 'PCT', onClose, onSave, only = null, lite = false }) {
+export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, testName = 'PCT', onClose, onSave, only = null, lite = false, bests = {} }) {
   // `only`: one standard picked from PCT Lite's board, straight in, no intro and no saved draft.
-  // `lite`: PCT Lite's run of the standards, without handgrip.
+  // `lite`: PCT Lite's run of the standards, without handgrip. `bests`: best score per standard
+  // (lib/police/lite-game.js), so the agility run can race your best time.
   const order = only ? [only] : lite ? TEST_ORDER.filter(x => x !== 'grip') : TEST_ORDER
   const draft = useRef(only ? null : readDraft())
   const [step, setStep] = useState(only ? 0 : draft.current ? Math.min(draft.current.step, order.length - 1) : -1) // -1 intro, 0..5 a standard, 6 the read-out
@@ -278,7 +279,7 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
       {id === 'grip'
         ? <p className="td-ask">Can you carry 35 kg in each hand for 30 seconds, or squeeze an orange dry?</p>
         : <p className="rp-hint">{id === 'beep' ? `Pass ${target} · goal ${goal}` : `${std.better === 'lower' ? 'At most' : 'At least'} ${std.min} ${std.unit}${std.perHand ? ' each hand' : ''}`}</p>}
-      <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => setBeep(true)} onCounter={() => setCounter(true)} /></div>
+      <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => setBeep(true)} onCounter={() => setCounter(true)} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} /></div>
       {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
       {v != null && scorable(id, v, target) && <button className="pf-go bt-start" onClick={next} aria-label="Next"><Icon name="chevronRight" /></button>}
       {/* PCT Lite: any test, in any order. The ones not done yet, one tap away. */}

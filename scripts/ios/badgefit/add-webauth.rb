@@ -10,7 +10,7 @@
 require 'xcodeproj'
 require 'fileutils'
 
-PLUGINS = %w[WebAuthPlugin RunCuesPlugin HaydenEarPlugin AppleSignInPlugin ReviewAskPlugin PassStorePlugin ProximityPlugin]
+PLUGINS = %w[WebAuthPlugin RunCuesPlugin HaydenEarPlugin AppleSignInPlugin ReviewAskPlugin PassStorePlugin ProximityPlugin SharpBeepPlugin]
 dir = File.expand_path('../../../frontend/ios/App', __dir__)
 proj = Xcodeproj::Project.open(File.join(dir, 'App.xcodeproj'))
 app = proj.targets.find { |t| t.name == 'App' }

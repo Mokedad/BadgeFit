@@ -1706,6 +1706,11 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .ag-cam span{position:absolute;left:6px;right:6px;bottom:6px;font-size:11px;line-height:1.25;text-align:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .ag-set{font-size:.4em}
 .ag-toggle{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+/* Race your best: a ghost mark on the 20 s bar */
+.td-mark .ag-ghost{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;opacity:.75}
+.td-mark .ag-ghost.past{background:#ff8a65}
+.ag-ghost-t{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;font-weight:700;opacity:.85}
+.ag-beat{margin:0;font-size:17px;font-weight:900;color:#ffc629}
 .ag-toggle input{width:22px;height:22px;accent-color:#ffc629}
 .ag-err{color:#ffd27a}
 .td-alt{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid rgba(255,198,41,.6);background:transparent;color:inherit;font-weight:800;font-size:15px}

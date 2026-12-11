@@ -43,6 +43,7 @@ import MusicBar from '../components/MusicBar.jsx'
 import { useRun } from '../store/useRun.js'
 import { runForRoutine } from '../lib/police/run-routines.js'
 import BeepTrainer from '../components/BeepTrainer.jsx'
+import LiteCelebrate, { celebrateLite } from '../components/LiteCelebrate.jsx'
 import { buildPushPlan, nudgeSettings } from '../lib/police/push-plan.js'
 import { voiceCheck } from '../lib/police/voice.js'
 import TestDay from '../components/TestDay.jsx'
@@ -775,6 +776,7 @@ function LitePct({ P, openBeep, openTest, openOne }) {
       </div>
     </div>
     <LiteGameStrip game={game} openOne={id => (id === 'beep' ? openBeep() : openOne(id))} />
+    <LiteCelebrate />
     <div className="lp-grid">
       {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-card' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
         aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}, pass mark ${mark(std)}${ev?.pass ? ', reached' : ''}`}>
@@ -794,9 +796,10 @@ function LitePct({ P, openBeep, openTest, openOne }) {
 }
 
 // PCT Lite's game layer (lib/police/lite-game.js), kept small so the board stays the point: the
-// rank and level with a bar to the next, the weekly streak, the badges, and one mission to tap.
+// rank and level with a bar to the next, the weekly streak, the badges, one mission to tap, and
+// today's small challenge beside this week's three test days.
 function LiteGameStrip({ game, openOne }) {
-  const { mission } = game
+  const { mission, daily, week } = game
   return <section className="lg" aria-label="Your rank">
     <div className="lg-top">
       <span className={'lg-rank' + (game.allPass ? ' top' : '')}><Icon name="shield" />{game.rank}</span>
@@ -812,12 +815,21 @@ function LiteGameStrip({ game, openOne }) {
     {mission && <button type="button" className="lg-mission" onClick={() => openOne(mission.id)}>
       <span className="lg-mission-i" aria-hidden="true"><Icon name="target" /></span>
       <span><small>Next mission</small><b>{mission.text}</b></span><em>+{mission.xp} XP</em></button>}
+    <div className="lg-row">
+      <button type="button" className={'lg-daily' + (daily.done ? ' done' : '')} onClick={() => daily.id && !daily.done && openOne(daily.id)} disabled={daily.done || !daily.id}
+        aria-label={daily.done ? 'Daily challenge done' : `Daily challenge: ${daily.text}, ${daily.xp} XP`}>
+        <Icon name={daily.done ? 'check' : 'bolt'} /><span><small>Today</small><b>{daily.done ? 'Challenge done' : daily.text}</b></span>{!daily.done && <em>+{daily.xp}</em>}</button>
+      <div className={'lg-week' + (week.met ? ' met' : '')} aria-label={`This week: ${week.days} of ${week.goal} test days${week.met ? ', goal met' : `, ${week.xp} XP at ${week.goal}`}`}>
+        <small>This week</small><span>{Array.from({ length: week.goal }, (_, i) => <i key={i} className={i < week.days ? 'on' : ''} />)}</span></div>
+    </div>
   </section>
 }
 
-// One short cheer after a PCT Lite save: what was saved, then XP, bests, badges, rank or level.
+// One short cheer after a PCT Lite save: what was saved, then XP, bests, badges, rank or level,
+// and the biggest of those shown big for a moment (components/LiteCelebrate.jsx).
 const liteCheer = (said, before, after, P) => {
   const g = gains(before, after, todayISO(), P.beepTarget)
+  if (g.celebrate) celebrateLite(g.celebrate)
   return g.line ? `${said}  ·  ${g.line}` : said
 }
 
@@ -1383,7 +1395,7 @@ export default function PoliceFit() {
       if (best) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       if (ev?.pass || best) shareWin(winText({ kind: 'result', name: 'Beep test', value: fmtResult('beep', v), pass: ev?.pass, best }))
     }} />}
-    {overlay?.startsWith('test') && <TestDay only={overlay.split(':')[1] || null} lite={P.lite === true} target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
+    {overlay?.startsWith('test') && <TestDay only={overlay.split(':')[1] || null} lite={P.lite === true} bests={P.lite === true ? liteGame(P.results, todayISO(), P.beepTarget).bests : {}} target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
       const add = testDayResults(vals, todayISO(), P.beepTarget || DEFAULT_BEEP_TARGET)
       setP(p => ({ results: [...(p.results || []), ...add] }))
       const said = `${add.length} ${add.length === 1 ? "result" : "results"} saved`

@@ -1,12 +1,14 @@
 // The Illinois agility run, timed by the phone at the finish line. Start, get to the start line,
 // then a spoken five, four, three, two, one and a beep. The camera watches the finish line like a
-// timing gate (lib/police/finish-gate.js) and stops the clock as you cross; the time is beeped and
-// read out, so nobody has to look. Nothing crosses by 20 s: it stops with a beep, as 20 s is the
-// mark. A tap on Stop always works, camera or not. The camera's frames are read in memory and
-// dropped: no picture is kept, saved or sent.
+// timing gate (lib/police/finish-gate.js) and stops the clock as you cross; one short, sharp beep
+// (lib/police/sharp-beep.js, heard from the far cones and on silent) and then the time read out,
+// so nobody has to look. Nothing crosses by 20 s: the same beep, as 20 s is the mark. A tap on
+// Stop always works, camera or not. Your best time runs as a ghost to race. The camera's frames
+// are read in memory and dropped: no picture is kept, saved or sent.
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { tonePlayer } from '../lib/police/tones.js'
+import { sharpBeeper } from '../lib/police/sharp-beep.js'
 import { callOut, spokenTime, COUNTDOWN } from '../lib/police/call-out.js'
 import { finishGate, middleStrip } from '../lib/police/finish-gate.js'
 import { screenOn } from '../lib/wakelock.js'
@@ -15,7 +17,8 @@ import { useRemote } from './useRemote.js'
 const GET_SET_SEC = 10 // walk to the start line and lie down
 const W = 48, H = 64 // the size each frame is shrunk to before it is read
 
-export default function AgilityTimer({ mark = 20, onStop }) {
+// `ghost`: the best time so far, to race (null before the first run).
+export default function AgilityTimer({ mark = 20, ghost = null, onStop }) {
   const [phase, setPhase] = useState('setup') // setup | getset | count | run | done
   const [useCam, setUseCam] = useState(() => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia)
   const [camErr, setCamErr] = useState(null)
@@ -26,7 +29,7 @@ export default function AgilityTimer({ mark = 20, onStop }) {
 
   const stopCamera = () => { try { stream.current?.getTracks().forEach(t => t.stop()) } catch { /* gone */ } stream.current = null; if (video.current) video.current.srcObject = null }
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; cancelAnimationFrame(raf.current); live.current = false }
-  useEffect(() => () => { clear(); stopCamera(); screenOn('agility', false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { clear(); stopCamera(); screenOn('agility', false); tones.current?.sharp.release() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const openCamera = async () => {
     try {
@@ -53,17 +56,20 @@ export default function AgilityTimer({ mark = 20, onStop }) {
     clear()
     stopCamera()
     screenOn('agility', false)
+    const beep = tones.current?.sharp
+    beep?.play()
+    // The time after the beep, so neither covers the other; the beep is the instant.
+    const later = text => timers.current.push(setTimeout(() => callOut(text), 350))
     if (how === 'time-up') {
-      tones.current?.low.play()
-      callOut(`Time. ${mark} seconds.`)
+      later(`Time. ${mark} seconds.`)
       setShown(s => ({ ...s, el: mark, over: true }))
       setPhase('done')
       return
     }
     const v = Math.round(sec * 10) / 10
-    tones.current?.high.play()
-    callOut(spokenTime(v))
-    setShown({ n: null, el: v, last: v, over: false })
+    const by = ghost != null && v < ghost ? Math.round((ghost - v) * 10) / 10 : null
+    later(by ? `${spokenTime(v)}. You beat your best by ${spokenTime(by)}.` : spokenTime(v))
+    setShown({ n: null, el: v, last: v, over: false, by })
     setPhase('done')
     done.current(v)
   }
@@ -79,8 +85,11 @@ export default function AgilityTimer({ mark = 20, onStop }) {
 
   const start = async () => {
     clear()
-    tones.current = { count: tonePlayer({ freq: 660, ms: 160, volume: 1 }), go: tonePlayer({ freq: 880, ms: 500, volume: 1 }), high: tonePlayer({ freq: 990, ms: 220, tones: 2, volume: 1 }), low: tonePlayer({ freq: 520, ms: 400, tones: 2, volume: 1 }) }
-    Object.values(tones.current).forEach(p => p.unlock())
+    tones.current?.sharp.release()
+    // The count is a soft pip under the spoken number; go, the finish and the cut-off are the sharp one.
+    const count = tonePlayer({ freq: 660, ms: 120, volume: 0.7 })
+    count.unlock()
+    tones.current = { count, sharp: sharpBeeper() }
     screenOn('agility', true)
     live.current = true
     const cam = useCam ? await openCamera() : false
@@ -91,7 +100,7 @@ export default function AgilityTimer({ mark = 20, onStop }) {
     const at = (ms, fn) => timers.current.push(setTimeout(fn, ms))
     COUNTDOWN.forEach((n, i) => at((GET_SET_SEC + i) * 1000, () => { setPhase('count'); setShown(s => ({ ...s, n })); tones.current?.count.play(); callOut(String(n)) }))
     at((GET_SET_SEC + COUNTDOWN.length) * 1000, () => {
-      tones.current?.go.play(); callOut('Go')
+      tones.current?.sharp.play()
       goAt.current = performance.now()
       setShown(s => ({ ...s, n: null, el: 0 }))
       setPhase('run')
@@ -101,7 +110,7 @@ export default function AgilityTimer({ mark = 20, onStop }) {
       raf.current = requestAnimationFrame(tick)
     })
   }
-  const tapStop = () => { if (phase === 'run') finish((performance.now() - goAt.current) / 1000, 'tap'); else { clear(); stopCamera(); screenOn('agility', false); setPhase('setup') } }
+  const tapStop = () => { if (phase === 'run') finish((performance.now() - goAt.current) / 1000, 'tap'); else { clear(); stopCamera(); screenOn('agility', false); tones.current?.sharp.release(); setPhase('setup') } }
 
   const running = phase === 'getset' || phase === 'count' || phase === 'run'
   // The Apple Watch and AirPods start and stop it too (Now Playing), for testing alone.
@@ -121,7 +130,10 @@ export default function AgilityTimer({ mark = 20, onStop }) {
       {phase === 'getset' ? <small className="ag-set">Get set</small> : phase === 'count' ? shown.n : <>{(phase === 'done' && shown.over ? mark : shown.el).toFixed(1)}<small>s</small></>}
     </div>
     {phase === 'done' && shown.over && <p className="rp-sub">Time is up at {mark} s. Finished after that? Type your time below.</p>}
-    <div className="td-mark" aria-hidden="true"><span style={{ width: `${Math.min(100, (shown.el / mark) * 100)}%` }} /><i>{mark} s</i></div>
+    {phase === 'done' && shown.by != null && <p className="ag-beat">You beat your best by {shown.by.toFixed(1)} s</p>}
+    <div className="td-mark" aria-hidden="true"><span style={{ width: `${Math.min(100, (shown.el / mark) * 100)}%` }} /><i>{mark} s</i>
+      {ghost != null && ghost < mark && <b className={'ag-ghost' + (phase === 'run' && shown.el > ghost ? ' past' : '')} style={{ left: `${(ghost / mark) * 100}%` }} />}</div>
+    {ghost != null && phase !== 'done' && <p className="ag-ghost-t"><Icon name="flag" />Race your best: {ghost.toFixed(1)} s</p>}
     {phase === 'setup' && <label className="ag-toggle"><input type="checkbox" checked={useCam} onChange={e => setUseCam(e.target.checked)} /> Stop the clock with the camera</label>}
     {running
       ? <button className="bt-out" aria-label={phase === 'run' ? 'Stop' : 'Cancel'} onClick={tapStop}><Icon name={phase === 'run' ? 'stop' : 'xmark'} /></button>
