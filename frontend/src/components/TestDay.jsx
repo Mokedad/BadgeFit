@@ -1,6 +1,6 @@
 // Test day (BadgeFit): the whole PCT in one go, in its order, on the phone. Each standard shows
 // how it is done and takes its score (a 90 s hold for the prone bridge, push-ups to a beat, a
-// stopwatch with 3-2-1 for the Illinois run, the phone feeling the jump, the beep trainer saving
+// stopwatch for the Illinois run with a spoken 5-4-3-2-1 and a camera finish line (AgilityTimer), the phone feeling the jump, the beep trainer saving
 // its own level; grip needs a dynamometer), then a rest counts down before
 // the next. At the end: what passed, the biggest gap, and one tap to save it all. Use it for a
 // baseline now and a mock PCT a week out. Logic: lib/police/test-day.js. English only.
@@ -22,6 +22,8 @@ const wantsStart = c => c === 'play' || c === 'toggle'
 const wantsStop = c => c === 'pause' || c === 'toggle'
 import BeepTrainer from './BeepTrainer.jsx'
 import CourseDiagram from './CourseDiagram.jsx'
+import AgilityTimer from './AgilityTimer.jsx'
+import PushupCounter from './PushupCounter.jsx'
 import '../police.css'
 
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
@@ -33,33 +35,6 @@ const makeTones = () => {
   return t
 }
 const COUNT_IN = 3
-
-/** A stopwatch with 3, 2, 1, go, and the mark to beat drawn under it (the Illinois run: 20 s). */
-function Stopwatch({ onStop, decimals = 0, mark = null }) {
-  const [t0, setT0] = useState(null), [now, setNow] = useState(0)
-  const tones = useRef(null), beeped = useRef(0)
-  useEffect(() => {
-    if (t0 == null) return
-    const i = setInterval(() => {
-      const n = performance.now(), left = Math.ceil((t0 - n) / 1000)
-      if (left > 0 && left !== beeped.current) { beeped.current = left; tones.current?.count.play() }
-      if (left <= 0 && beeped.current !== 'go') { beeped.current = 'go'; tones.current?.go.play() }
-      setNow(n)
-    }, 50)
-    return () => clearInterval(i)
-  }, [t0])
-  const el = t0 == null ? 0 : (now - t0) / 1000
-  const start = () => { primeSpeech(); tones.current = makeTones(); beeped.current = 0; const n = performance.now(); setT0(n + COUNT_IN * 1000); setNow(n) }
-  const stopNow = () => { const v = Number(((performance.now() - t0) / 1000).toFixed(decimals)); setT0(null); onStop(v) }
-  useRemote(c => { if (t0 == null) { if (wantsStart(c)) start() } else if (wantsStop(c) && performance.now() >= t0) stopNow() })
-  return <div className="td-sw">
-    <div className={'rp-time td-time' + (mark && el > mark ? ' over' : '')}>{el < 0 ? Math.ceil(-el) : el.toFixed(decimals)}{el >= 0 && <small>s</small>}</div>
-    {mark != null && <div className="td-mark" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, el / mark) * 100)}%` }} /><i>{mark} s</i></div>}
-    {t0 == null
-      ? <button className="pf-go" onClick={start} aria-label="Start"><Icon name="play" /></button>
-      : <button className="bt-out" aria-label="Stop" disabled={el < 0} onClick={stopNow}><Icon name="stop" /></button>}
-  </div>
-}
 
 /** The prone bridge: hold for 90 s. Hayden calls the time, and 90 stops by itself as a pass. */
 function HoldTimer({ goal = 90, onStop }) {
@@ -167,7 +142,7 @@ function JumpMeter({ onResult }) {
 // The typed box, tucked away under the guided test: the timer or the phone fills it in.
 const TypeIt = ({ children }) => <details className="td-kg"><summary aria-label="Type it instead"><Icon name="pencil" /></summary>{children}</details>
 
-function ScoreInput({ id, value, onChange, onBeep }) {
+function ScoreInput({ id, value, onChange, onBeep, onCounter }) {
   if (id === 'grip') {
     const pick = k => onChange(GRIP_SELF[k])
     const on = k => value?.self && value.left === GRIP_SELF[k].left
@@ -189,10 +164,11 @@ function ScoreInput({ id, value, onChange, onBeep }) {
   </>
   if (id === 'pushups') return <>
     <PushupCadence value={value} onChange={onChange} />
+    <button type="button" className="td-alt" onClick={onCounter}><Icon name="arm" />The phone counts them</button>
     <TypeIt><label>Reps<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt>
   </>
   if (id === 'bridge') return <><HoldTimer onStop={onChange} /><TypeIt><label>Seconds held<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt></>
-  if (id === 'illinois') return <><Stopwatch decimals={1} mark={standardById('illinois').min} onStop={onChange} /><TypeIt><label>Seconds<NumberField className="field" value={value ?? null} nullable onChange={onChange} /></label></TypeIt></>
+  if (id === 'illinois') return <><AgilityTimer mark={standardById('illinois').min} onStop={onChange} /><TypeIt><label>Seconds<NumberField className="field" value={value ?? null} nullable onChange={onChange} /></label></TypeIt></>
   return <><JumpMeter onResult={onChange} /><TypeIt><label>Centimetres (wall test)<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt></>
 }
 
@@ -217,6 +193,7 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   // Picked from the board: say what it is and how it is tested, once.
   useEffect(() => { if (!only) return; primeSpeech(); const sd = standardById(only); if (sd) say(`${sd.name}. ${sd.how}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [beep, setBeep] = useState(false)
+  const [counter, setCounter] = useState(false)
   const [, tick] = useState(0)
   const wake = useRef(null)
   useEffect(() => () => { try { wake.current?.release() } catch { /* gone */ } screenOn('test', false); stopSpeaking() }, [])
@@ -265,6 +242,7 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   useEffect(() => () => { pocketRemote({ on: false }) }, [])
   useRemote(c => { if (c !== 'next' || beep) return; if (resting) setResting(null); else if (std) next() })
 
+  if (counter) return <PushupCounter goal={standardById('pushups').min} onClose={() => setCounter(false)} onDone={r => setVals(o => ({ ...o, pushups: r }))} />
   if (beep) return <BeepTrainer remote={false} target={target} goal={goal} onClose={() => setBeep(false)} onSave={s => { setVals(o => ({ ...o, beep: s })); setBeep(false) }} />
 
   return <div className="rp td rp-warm" role="dialog" aria-label="Test day">
@@ -300,7 +278,7 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
       {id === 'grip'
         ? <p className="td-ask">Can you carry 35 kg in each hand for 30 seconds, or squeeze an orange dry?</p>
         : <p className="rp-hint">{id === 'beep' ? `Pass ${target} · goal ${goal}` : `${std.better === 'lower' ? 'At most' : 'At least'} ${std.min} ${std.unit}${std.perHand ? ' each hand' : ''}`}</p>}
-      <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => setBeep(true)} /></div>
+      <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => setBeep(true)} onCounter={() => setCounter(true)} /></div>
       {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
       {v != null && scorable(id, v, target) && <button className="pf-go bt-start" onClick={next} aria-label="Next"><Icon name="chevronRight" /></button>}
       {/* PCT Lite: any test, in any order. The ones not done yet, one tap away. */}
