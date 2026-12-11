@@ -94,7 +94,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     let n = COUNT
     countdown.current = setInterval(() => {
       n--
-      if (n > 0 && n <= 3) tones.current.count.play()
+      if (n > 0) tones.current.count.play()
       if (n <= 0) { clearInterval(countdown.current); tones.current.shuttle.play(); setPhase('run') }
     }, 1000)
     timer.current = setInterval(() => setNow(elapsed()), 100)

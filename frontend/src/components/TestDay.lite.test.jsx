@@ -28,6 +28,12 @@ const mount = async node => {
 }
 afterEach(async () => { await act(async () => root.unmount()); el.remove() })
 const click = async sel => { await act(async () => { el.querySelector(sel).click() }) }
+// A swipe to the left across the test card, the one way to move on (no buttons under the card).
+const swipeLeft = async () => {
+  const card = el.querySelector('.tw-card')
+  const fire = (type, x) => { const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 300 }); card.dispatchEvent(e) }
+  await act(async () => { fire('pointerdown', 300); fire('pointerup', 120) })
+}
 
 describe('TestDay', () => {
   it('PCT Lite: no rest clock, and every test screen reads the same', async () => {
@@ -42,14 +48,16 @@ describe('TestDay', () => {
     expect(el.querySelector('.tw-card .tf-art svg')).toBeTruthy()
     expect(el.querySelectorAll('.tw-thumbs .tw-th').length).toBe(5)
     expect(el.querySelector('.tw-th.on').getAttribute('aria-label')).toBe('Prone bridge')
-    // Few words: Finish and skip are icons, and the header clock waits for the first Start.
+    // Few words: Finish is an icon, the header clock waits for the first Start, and nothing sits
+    // under the card: no skip, no done, no typing it in. The circle is the button.
     expect(el.querySelector('.tw-finish').getAttribute('aria-label')).toBe('Finish')
     expect(el.querySelector('.tw-finish').textContent).toBe('')
-    expect(el.querySelector('[aria-label="Skip this one"]').textContent).toBe('')
+    expect(el.querySelector('.tw-foot, .tw-skip, .td-kg, .pf-go, .bt-out')).toBe(null)
+    expect(el.querySelector('.tw-card .td-ring.td-press').getAttribute('aria-label')).toBe('Start 90 seconds')
     expect(el.querySelector('.tw-clock')).toBe(null)
     // Nothing drawn or moving on a test screen: no course map, no picture of the move.
     expect(el.querySelector('.cd, .rp-emoji, .pc-pic')).toBe(null)
-    await click('[aria-label="Skip this one"]')
+    await swipeLeft()
     expect(el.querySelector('.rp-kind')?.textContent).not.toBe('Rest')
     expect(el.querySelector('.tw-step').textContent).toBe('Test 2 of 5')
     expect(el.querySelector('h2').textContent).toBe('Vertical jump')
@@ -65,13 +73,16 @@ describe('TestDay', () => {
     await click('.tw-th[aria-label="Push-ups"]')
     expect(el.querySelector('h2').textContent).toBe('Push-ups')
     expect(el.querySelector('.tw-step').textContent).toBe('Test 3 of 5')
+    // Push-ups: the circle starts them, and nothing else is there to press.
+    expect(el.querySelector('.tw-card .td-ring.td-press').getAttribute('aria-label')).toBe('Start 25 push-ups')
+    expect(el.querySelector('.td-alt')).toBe(null)
   })
 
   it('the full Test day keeps its rest between tests', async () => {
     await mount(<TestDay onClose={() => {}} onSave={() => {}} />)
     await click('[aria-label="Start"]')
     expect(el.querySelector('.tw-step').textContent).toBe('Test 1 of 6')
-    await click('[aria-label="Skip this one"]')
+    await swipeLeft()
     expect(el.querySelector('.rp-kind')?.textContent).toBe('Rest')
   })
 })

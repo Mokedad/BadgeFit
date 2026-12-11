@@ -10,11 +10,11 @@ import { useEffect, useRef, useState } from 'react'
 import { TEST_ORDER, REST_SEC, GRIP_SELF, restsBefore, scorable, testDaySummary, testDayLine } from '../lib/police/test-day.js'
 import { standardById, evaluate, fmtResult, DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL } from '../lib/police/standards.js'
 import { say, primeSpeech, stopSpeaking } from '../lib/police/voice.js'
-import { NumberField } from './ui.jsx'
 import { tonePlayer } from '../lib/police/tones.js'
 import { sharpBeeper } from '../lib/police/sharp-beep.js'
 import { callOut, COUNTDOWN } from '../lib/police/call-out.js'
-import { cadenceAt } from '../lib/police/pushup-cadence.js'
+import { repCounter } from '../lib/police/rep-counter.js'
+import { watchProximity, buzz } from '../lib/police/proximity.js'
 import { airTime, jumpCm, gOf } from '../lib/police/jump-meter.js'
 import { pocketRemote } from '../lib/police/pocket.js'
 import { useRemote } from './useRemote.js'
@@ -26,7 +26,6 @@ import TestPhoto from './TestPhoto.jsx'
 import { testLine, stepLabel, shortName } from '../lib/police/test-screen.js'
 import { testBand } from '../lib/police/test-band.js'
 import AgilityTimer from './AgilityTimer.jsx'
-import PushupCounter from './PushupCounter.jsx'
 import '../police.css'
 
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
@@ -37,10 +36,11 @@ const makeTones = () => {
   Object.values(t).forEach(p => p.unlock())
   return t
 }
-const COUNT_IN = 3
+const DONE_AFTER_MS = 8000 // push-ups: no rep for this long and the set is over
 
-/** The prone bridge: hold for 90 s. Start counts 5-4-3-2-1 in the ring (a pip and the number
- * each second, a sharp beep on go), then the ring fills as you hold. Hayden calls the time, and
+/** The prone bridge: hold for 90 s. The 0 in the ring is the start button: a tap counts
+ * 5-4-3-2-1 (a pip and the number each second, a sharp beep on go), then the ring fills as you
+ * hold. A tap in the countdown cancels, a tap while holding stops it. Hayden calls the time, and
  * 90 stops by itself as a pass. */
 function HoldTimer({ goal = 90, onStop, onBegin }) {
   const [t0, setT0] = useState(null), [now, setNow] = useState(0), [cd, setCd] = useState(null)
@@ -72,54 +72,70 @@ function HoldTimer({ goal = 90, onStop, onBegin }) {
   const cancel = () => { clearCd(); setCd(null) }
   const drop = () => { const v = Math.floor((performance.now() - t0) / 1000); setT0(null); say(`${v} seconds.`); onStop(v) }
   useRemote(c => { if (t0 == null && cd == null) { if (wantsStart(c)) begin() } else if (wantsStop(c)) { if (cd != null) cancel(); else drop() } })
+  const idle = t0 == null && cd == null
   return <div className="td-sw">
-    <div className={'td-ring' + (cd != null ? ' cd' : '')} style={{ '--p': `${(el / goal) * 100}%` }}>
+    <button type="button" className={'td-ring td-press' + (cd != null ? ' cd' : idle ? ' idle' : ' run')} style={{ '--p': `${(el / goal) * 100}%` }}
+      onClick={cd != null ? cancel : idle ? begin : drop} aria-label={cd != null ? 'Cancel' : idle ? `Start ${goal} seconds` : 'Dropped'}>
       {cd != null
-        ? <div className="rp-time td-time" aria-live="assertive">{cd}<small>Get ready</small></div>
-        : <div className="rp-time td-time">{Math.floor(el)}<small>/ {goal} s</small></div>}</div>
-    {cd != null
-      ? <button className="bt-out" aria-label="Cancel" onClick={cancel}><Icon name="stop" /></button>
-      : t0 == null
-        ? <button className="pf-go" onClick={begin} aria-label={`Start ${goal} seconds`}><Icon name="play" />Start</button>
-        : <button className="bt-out" aria-label="Dropped" onClick={drop}><Icon name="stop" />Stop</button>}
+        ? <span className="rp-time td-time" aria-live="assertive">{cd}<small>Get ready</small></span>
+        : <span className="rp-time td-time">{Math.floor(el)}<small>{idle ? <Icon name="play" /> : <Icon name="stop" />}{goal} s</small></span>}</button>
   </div>
 }
 
-/** Push-ups to the beat: down on the low beep, up on the high one, Hayden counts. 25 is a pass. */
-function PushupCadence({ goal = 25, value, onChange, onBegin }) {
-  const [t0, setT0] = useState(null), [now, setNow] = useState(0)
-  const tones = useRef(null), last = useRef(null)
+/** Push-ups: the circle is the only control. A tap counts 5-4-3-2-1, then the phone, face up
+ * under your chest, counts each time the chest comes down close and goes back up (the iPhone's
+ * proximity sensor, lib/police/rep-counter.js). A tap on the circle ends the set and keeps the
+ * score; it also ends by itself after 8 s with no rep. Where there is no such sensor (the web,
+ * Android, an iPad) each tap on the circle is one rep, by you or a partner, and the set ends
+ * itself 8 s after the last tap. 25 is a pass. */
+function PushupRing({ goal = 25, value, onChange, onBegin }) {
+  const [phase, setPhase] = useState('idle') // idle | cd | go
+  const [cd, setCd] = useState(null), [reps, setReps] = useState(0), [taps, setTaps] = useState(false)
+  const counter = useRef(repCounter()), watch = useRef(null), timers = useRef([]), idleT = useRef(null), tones = useRef(null)
+  const repsRef = useRef(0), live = useRef(false), phaseRef = useRef('idle'), end = useRef(null)
   const set = useRef(onChange); set.current = onChange
-  useEffect(() => {
-    if (t0 == null) return
-    const i = setInterval(() => {
-      const n = performance.now(), c = cadenceAt(n - t0), key = c.reps + c.phase
-      if (c.phase === 'ready') { const left = Math.ceil((t0 - n) / 1000); if (last.current !== 'r' + left) { last.current = 'r' + left; tones.current?.count.play() } }
-      else if (key !== last.current) {
-        last.current = key
-        if (c.phase === 'down') { tones.current?.low.play(); if (c.reps > 0) { set.current(c.reps); say(String(c.reps)) } } else tones.current?.high.play()
-      }
-      if (c.reps >= goal) { clearInterval(i); setT0(null); set.current(goal); say(`${goal}. That is a pass.`); return }
-      setNow(n)
-    }, 40)
-    return () => clearInterval(i)
-  }, [t0, goal])
-  const c = t0 == null ? null : cadenceAt(now - t0)
-  const start = () => { primeSpeech(); onBegin?.(); tones.current = makeTones(); last.current = null; onChange(0); say('Down on the low beep, up on the high beep.'); const n = performance.now(); setT0(n + (COUNT_IN + 1) * 1000); setNow(n) }
-  const stopNow = () => { const r = cadenceAt(performance.now() - t0).reps; setT0(null); onChange(r); say(`${r} push-ups.`) }
-  useRemote(c => { if (t0 == null) { if (wantsStart(c)) start() } else if (wantsStop(c)) stopNow() })
+  const to = p => { phaseRef.current = p; setPhase(p) }
+  const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; clearTimeout(idleT.current) }
+  const quiet = () => { live.current = false; clear(); watch.current?.stop(); watch.current = null; screenOn('pushups', false) }
+  useEffect(() => () => quiet(), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const armIdle = () => { clearTimeout(idleT.current); idleT.current = setTimeout(() => end.current(), DONE_AFTER_MS) }
+  end.current = () => { if (!live.current) return; quiet(); to('idle'); const r = repsRef.current; set.current(r); callOut(`${r} push-ups.`) }
+  const rep = () => {
+    if (!live.current || phaseRef.current !== 'go') return
+    const r = ++repsRef.current
+    setReps(r); buzz(); tones.current?.high.play(); callOut(r === goal ? `${r}. That is the pass mark.` : String(r)); armIdle()
+  }
+  const start = async () => {
+    primeSpeech(); onBegin?.(); clear()
+    tones.current = makeTones(); counter.current.reset(); repsRef.current = 0; setReps(0); setCd(null)
+    live.current = true; screenOn('pushups', true); to('cd')
+    const w = await watchProximity(near => { if (live.current && phaseRef.current === 'go' && counter.current.feed(near, performance.now())) rep() })
+    if (!live.current) { w.stop(); return }
+    watch.current = w; setTaps(!w.available)
+    COUNTDOWN.forEach((k, i) => timers.current.push(setTimeout(() => { setCd(k); tones.current?.count.play(); callOut(String(k)) }, i * 1000)))
+    timers.current.push(setTimeout(() => { setCd(null); tones.current?.go.play(); callOut('Go'); to('go'); armIdle() }, COUNTDOWN.length * 1000))
+  }
+  const cancel = () => { quiet(); setCd(null); to('idle') }
+  useRemote(c => { if (phase === 'idle') { if (wantsStart(c)) start() } else if (wantsStop(c)) { if (phase === 'cd') cancel(); else end.current() } })
+  const n = phase === 'idle' ? Number(value) || 0 : reps
   return <div className="td-sw">
-    <div className="rp-time td-time">{Number(value) || 0}<small>/ {goal}</small></div>
-    {c && <div className={'td-phase ' + c.phase}>{c.phase === 'ready' ? `Get ready · ${Math.max(1, Math.ceil(-(now - t0) / 1000))}` : c.phase === 'down' ? '▼ Down' : '▲ Up'}</div>}
-    {t0 == null
-      ? <button className="pf-go" onClick={start} aria-label="Start to the beat"><Icon name="play" />Start</button>
-      : <button className="bt-out" aria-label="Stop" onClick={stopNow}><Icon name="stop" />Stop</button>}
+    <button type="button" className={'td-ring td-press' + (phase === 'cd' ? ' cd' : phase === 'idle' ? ' idle' : ' run')} style={{ '--p': `${Math.min(100, (n / goal) * 100)}%` }}
+      onClick={phase === 'cd' ? cancel : phase === 'idle' ? start : taps ? rep : () => end.current()}
+      aria-label={phase === 'cd' ? 'Cancel' : phase === 'idle' ? `Start ${goal} push-ups` : taps ? `Rep. ${reps} so far` : `Done, ${reps} push-ups`}>
+      {phase === 'cd'
+        ? <span className="rp-time td-time" aria-live="assertive">{cd ?? COUNTDOWN[0]}<small>Get ready</small></span>
+        : <span className="rp-time td-time">{n}<small>{phase === 'idle' ? <Icon name="play" /> : !taps && <Icon name="stop" />}/ {goal}</small></span>}</button>
+    {phase === 'go' && taps && <p className="rp-hint">Tap the circle for each rep</p>}
   </div>
 }
 
-/** The vertical jump, estimated: the phone held to the chest feels the time in the air. */
-function JumpMeter({ onResult, onBegin }) {
+/** The vertical jump, estimated: the phone held flat to the chest feels the time in the air
+ * (lib/police/jump-meter.js, h = g t² / 8). The big number is the start button: a tap counts
+ * 5-4-3-2-1, a beep says jump, and the height lands in the same spot. Read on the phone only, kept
+ * nowhere but the score. A tap while waiting or in the air ends the try. */
+function JumpMeter({ value, onResult, onBegin }) {
   const [phase, setPhase] = useState('idle') // idle | ready | jump | done | none
+  const [cd, setCd] = useState(null)
   const samples = useRef([]), timers = useRef([]), handler = useRef(null)
   const stop = () => { if (handler.current) window.removeEventListener('devicemotion', handler.current); handler.current = null; timers.current.forEach(clearTimeout); timers.current = [] }
   useEffect(() => stop, [])
@@ -144,24 +160,27 @@ function JumpMeter({ onResult, onBegin }) {
     samples.current = []
     handler.current = e => { samples.current.push({ t: performance.now(), g: gOf(e) }) }
     window.addEventListener('devicemotion', handler.current)
-    setPhase('ready')
-    say('Hold the phone flat to your chest with both hands. Jump on the beep.')
-    timers.current.push(setTimeout(() => { tones.go.play(); setPhase('jump') }, 3500))
-    timers.current.push(setTimeout(finish, 9000))
+    setPhase('ready'); setCd(COUNTDOWN[0])
+    COUNTDOWN.forEach((k, i) => timers.current.push(setTimeout(() => { setCd(k); tones.count.play(); callOut(String(k)) }, i * 1000)))
+    const go = COUNTDOWN.length * 1000
+    timers.current.push(setTimeout(() => { tones.go.play(); callOut('Jump'); setPhase('jump') }, go))
+    timers.current.push(setTimeout(finish, go + 5500))
   }
+  const live = phase === 'ready' || phase === 'jump'
+  const cm = Number(value) || 0
   return <div className="td-sw">
-    {phase === 'ready' && <div className="td-phase">Phone to your chest · wait for the beep</div>}
-    {phase === 'jump' && <><div className="td-phase down">Jump!</div><button className="bt-out" onClick={finish} aria-label="Done"><Icon name="check" />Done</button></>}
-    {phase === 'none' && <p className="rp-hint">This phone cannot feel the jump. Type it in.</p>}
-    {(phase === 'idle' || phase === 'done') && <button className="pf-go" onClick={start} aria-label={phase === 'done' ? 'Jump again' : 'Measure with the phone'}><Icon name={phase === 'done' ? 'reset' : 'phoneScreen'} />{phase === 'done' ? 'Again' : 'Start'}</button>}
-    {phase === 'done' && <p className="rp-hint">≈ estimate</p>}
+    <button type="button" className={'td-ring td-press' + (live ? ' run' : ' idle') + (phase === 'jump' ? ' cd' : '')} style={{ '--p': live ? '100%' : '0%' }}
+      onClick={live ? finish : start} aria-label={live ? 'Done' : cm ? `${cm} centimetres, jump again` : 'Measure with the phone'}>
+      {phase === 'ready'
+        ? <span className="rp-time td-time" aria-live="assertive">{cd}<small>Get ready</small></span>
+        : phase === 'jump'
+          ? <span className="rp-time td-time td-word" aria-live="assertive">Jump!</span>
+          : <span className="rp-time td-time">{cm ? `≈${cm}` : 0}<small><Icon name={cm ? 'reset' : 'play'} />cm</small></span>}</button>
+    {phase === 'none' && <p className="rp-hint">This phone cannot feel the jump. Swipe left to skip it.</p>}
   </div>
 }
 
-// The typed box, tucked away under the guided test: the timer or the phone fills it in.
-const TypeIt = ({ children }) => <details className="td-kg"><summary aria-label="Type it instead"><Icon name="pencil" /></summary>{children}</details>
-
-function ScoreInput({ id, value, onChange, onBeep, onCounter, onBegin, ghost = null }) {
+function ScoreInput({ id, value, onChange, onBeep, onBegin, ghost = null }) {
   if (id === 'grip') {
     const pick = k => onChange(GRIP_SELF[k])
     const on = k => value?.self && value.left === GRIP_SELF[k].left
@@ -170,25 +189,17 @@ function ScoreInput({ id, value, onChange, onBeep, onCounter, onBegin, ghost = n
         <button type="button" className={'td-qb' + (on('yes') ? ' on' : '')} onClick={() => pick('yes')}><Icon name="check" /><b>Yes</b></button>
         <button type="button" className={'td-qb' + (on('no') ? ' on' : '')} onClick={() => pick('no')}><Icon name="reset" /><b>Not yet</b></button>
       </div>
-      <details className="td-kg"><summary aria-label="Type kilograms from a dynamometer"><Icon name="pencil" /> kg</summary>
-        <div className="pf-2">
-          <label>Left (kg)<NumberField className="field" value={value?.self ? null : value?.left ?? null} nullable onChange={x => onChange({ left: x, right: value?.self ? null : value?.right ?? null })} /></label>
-          <label>Right (kg)<NumberField className="field" value={value?.self ? null : value?.right ?? null} nullable onChange={x => onChange({ left: value?.self ? null : value?.left ?? null, right: x })} /></label>
-        </div>
-      </details>
     </>
   }
-  if (id === 'beep') return <>
-    <button className="pf-go" onClick={onBeep} aria-label="Run the beep test"><Icon name="play" />Start</button>
-  </>
-  if (id === 'pushups') return <>
-    <PushupCadence value={value} onChange={onChange} onBegin={onBegin} />
-    <button type="button" className="td-alt" onClick={onCounter}>Let the phone count them</button>
-    <TypeIt><label>Reps<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt>
-  </>
-  if (id === 'bridge') return <><HoldTimer onStop={onChange} onBegin={onBegin} /><TypeIt><label>Seconds held<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt></>
-  if (id === 'illinois') return <><AgilityTimer mark={standardById('illinois').min} ghost={ghost} onStart={onBegin} onStop={onChange} /><TypeIt><label>Seconds<NumberField className="field" value={value ?? null} nullable onChange={onChange} /></label></TypeIt></>
-  return <><JumpMeter onResult={onChange} onBegin={onBegin} /><TypeIt><label>Centimetres (wall test)<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt></>
+  // The beep test runs on its own screen, which counts 5-4-3-2-1 before level 1. The circle opens it.
+  if (id === 'beep') return <div className="td-sw">
+    <button type="button" className="td-ring td-press idle" style={{ '--p': '0%' }} onClick={onBeep} aria-label="Run the beep test">
+      <span className="rp-time td-time">{value != null && value !== '' ? value : 0}<small><Icon name="play" />level</small></span></button>
+  </div>
+  if (id === 'pushups') return <PushupRing value={value} onChange={onChange} onBegin={onBegin} />
+  if (id === 'bridge') return <HoldTimer onStop={onChange} onBegin={onBegin} />
+  if (id === 'illinois') return <AgilityTimer mark={standardById('illinois').min} ghost={ghost} onStart={onBegin} onStop={onChange} />
+  return <JumpMeter value={value} onResult={onChange} onBegin={onBegin} />
 }
 
 // A Test day left part way (a call, the gym closing, the app closed) picks up where it stopped,
@@ -213,13 +224,12 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   const [step, setStep] = useState(only ? 0 : draft.current ? Math.min(draft.current.step, order.length - 1) : -1) // -1 intro, 0..5 a standard, 6 the read-out
   const [resting, setResting] = useState(null) // { until } between standards
   const [vals, setVals] = useState(draft.current?.vals || {})
-  // Tests passed over with the skip button or a swipe: their picture gets a plain grey ring.
+  // Tests passed over with a swipe: their picture gets a plain grey ring.
   const [skipped, setSkipped] = useState({})
   useEffect(() => { if (!only && step >= 0 && step < order.length) writeDraft({ day: today(), step, vals }) }, [step, vals]) // eslint-disable-line react-hooks/exhaustive-deps
   // Picked from the board: say what it is and how it is tested, once.
   useEffect(() => { if (!only) return; primeSpeech(); const sd = standardById(only); if (sd) say(`${sd.name}. ${sd.how}`) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [beep, setBeep] = useState(false)
-  const [counter, setCounter] = useState(false)
   const [, tick] = useState(0)
   const wake = useRef(null)
   useEffect(() => () => { try { wake.current?.release() } catch { /* gone */ } screenOn('test', false); stopSpeaking() }, [])
@@ -273,15 +283,18 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   }
   const lastOne = order.every((x, i) => i === step || vals[x] != null)
   const skip = () => { setSkipped(o => ({ ...o, [id]: true })); next() }
-  // A swipe to the left across the card skips the test, the same as the fast-forward button.
-  const swipe = useRef(null)
-  const onTouchStart = e => { const p = e.touches?.[0]; swipe.current = p ? { x: p.clientX, y: p.clientY } : null }
-  const onTouchEnd = e => {
-    const a = swipe.current, p = e.changedTouches?.[0]; swipe.current = null
-    if (!a || !p || order.length < 2) return
-    const dx = p.clientX - a.x, dy = p.clientY - a.y
-    if (dx < -70 && Math.abs(dy) < 50 && !(v != null && scorable(id, v, target))) skip()
+  // No buttons under the card: a swipe to the left moves on, to the next test once this one has a
+  // score, else it skips it (a grey ring). By finger or mouse. The tap that ends a swipe starts nothing.
+  const swipe = useRef(null), swiped = useRef(0)
+  const scored = v != null && scorable(id, v, target)
+  const onPointerDown = e => { swipe.current = { x: e.clientX, y: e.clientY } }
+  const onPointerUp = e => {
+    const a = swipe.current; swipe.current = null
+    if (!a) return
+    const dx = e.clientX - a.x, dy = e.clientY - a.y
+    if (dx < -70 && Math.abs(dy) < 60) { swiped.current = performance.now(); if (scored) next(); else if (order.length > 1) skip() }
   }
+  const onClickCapture = e => { if (performance.now() - swiped.current < 400) { e.preventDefault(); e.stopPropagation() } }
   // Each finished test's ring: green pass, yellow close, red further off, grey skipped.
   const ring = x => { const b = vals[x] != null ? testBand(x, vals[x], target) : null; return b || (skipped[x] ? 'skip' : '') }
   const bandWord = { pass: 'passed', near: 'close', fail: 'not yet', skip: 'skipped' }
@@ -295,7 +308,6 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   useEffect(() => () => { pocketRemote({ on: false }) }, [])
   useRemote(c => { if (c !== 'next' || beep) return; if (resting) setResting(null); else if (std) next() })
 
-  if (counter) return <PushupCounter label={stepLabel(only ? 1 : step + 1, order.length, 'Push-ups')} goal={standardById('pushups').min} onClose={() => setCounter(false)} onDone={r => setVals(o => ({ ...o, pushups: r }))} />
   if (beep) return <BeepTrainer label={stepLabel(only ? 1 : step + 1, order.length, 'Beep test')} remote={false} target={target} goal={goal} onClose={() => setBeep(false)} onSave={s => { setVals(o => ({ ...o, beep: s })); setBeep(false) }} />
 
   return <div className={'rp td rp-warm' + (onStep ? ' tw-on' : '')} role="dialog" aria-label="Test day">
@@ -335,16 +347,14 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
           onClick={() => i !== step && goTo(i)} aria-label={`${shortName(standardById(x).name)}${b ? ', ' + bandWord[b] : ''}`} aria-current={i === step ? 'step' : undefined}>
           <span className="tw-pic"><TestPhoto id={x} uid="th" small /></span><small>{thumbName(x)}</small></button> })}</div>
       </>}
-      <div className="rp-body td-step tf tw-card" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="rp-body td-step tf tw-card" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null }} onClickCapture={onClickCapture}>
         <TestPhoto id={id} />
         <h2 className="tf-name">{shortName(std.name)}</h2>
         <p className="tf-line">{testLine(id)}</p>
-        <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => { markStart(); setBeep(true) }} onCounter={() => { markStart(); setCounter(true) }} onBegin={markStart} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} /></div>
+        <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => { markStart(); setBeep(true) }} onBegin={markStart} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} /></div>
         {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
+        {scored && <p className="tw-swipe" aria-hidden="true"><Icon name="chevronLeft" />{lastOne ? 'Swipe to finish' : 'Swipe for the next test'}</p>}
       </div>
-      <div className="tw-foot">{v != null && scorable(id, v, target)
-        ? <button type="button" className="tw-pill" onClick={next} aria-label="Next">{lastOne ? 'Done' : 'Next test'}</button>
-        : <button type="button" className="tw-skip" onClick={skip} aria-label="Skip this one"><Icon name="skipForward" /></button>}</div>
     </>}
 
     {sum && <div className="rp-body">

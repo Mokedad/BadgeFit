@@ -768,17 +768,10 @@ function LitePct({ P, openBeep, openTest, openOne }) {
   const mark = std => (std.id === 'beep' ? `${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? '<' : ''}${std.min}${LITE_UNIT[std.unit] ?? ''}`)
   const game = liteGame(P.results, todayISO(), P.beepTarget)
   return <div className="lp">
-    <div className="lp-score">
-      <div className="lp-ring" style={{ '--p': ready.pct }} aria-label={`${ready.passed} of ${ready.total} at the pass mark`}><b>{ready.passed}</b><span>/{ready.total}</span></div>
-      <div className="lp-meta">
-        <span className="lp-chip"><Icon name="target" />{ready.pct}%</span>
-        <button type="button" className="lp-chip" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? 'Change your test date' : 'Set your test date'}>
-          <Icon name="calendar" />{left != null && left >= 0 ? `${left} ${left === 1 ? 'day' : 'days'}` : 'Set date'}</button>
-        {ready.rows.some(r => r.latest) && <button type="button" className="lp-chip lp-share" onClick={() => shareLiteResults(ready, m => useUI.getState().toast(m), game.rank)} aria-label="Share your results">
-          <Icon name="share" />Share</button>}
-      </div>
-    </div>
-    <LiteGameStrip game={game} openOne={id => (id === 'beep' ? openBeep() : openOne(id))} />
+    <LiteGameStrip game={game} ready={ready} openOne={id => (id === 'beep' ? openBeep() : openOne(id))}
+      date={<button type="button" className="lp-ib" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? `Test date, ${left != null && left >= 0 ? `${left} ${left === 1 ? 'day' : 'days'} to go` : 'passed'}. Change it` : 'Set your test date'}>
+        <Icon name="calendar" />{left != null && left >= 0 && <b>{left}d</b>}</button>}
+      share={ready.rows.some(r => r.latest) && <button type="button" className="lp-ib lp-share" onClick={() => shareLiteResults(ready, m => useUI.getState().toast(m), game.rank)} aria-label="Share your results"><Icon name="share" /></button>} />
     <LiteCelebrate />
     <div className="lp-grid">
       {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-card' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
@@ -798,32 +791,35 @@ function LitePct({ P, openBeep, openTest, openOne }) {
   </div>
 }
 
-// PCT Lite's game layer (lib/police/lite-game.js), kept small so the board stays the point: the
-// rank and level with a bar to the next, the weekly streak, the badges, one mission to tap, and
-// today's small challenge beside this week's three test days.
-function LiteGameStrip({ game, openOne }) {
+// PCT Lite's top card (lib/police/lite-game.js), lean: the ring of tests at the mark beside the
+// rank, level and XP bar, the date and share as icons, one mission to tap, then one line for the
+// weekly streak, today's small challenge and this week's test days. No badge shelf.
+function LiteGameStrip({ game, ready, date, share, openOne }) {
   const { mission, daily, week } = game
   return <section className="lg" aria-label="Your rank">
-    <div className="lg-top">
-      <span className={'lg-rank' + (game.allPass ? ' top' : '')}><Icon name="shield" />{game.rank}</span>
-      <span className="lg-lvl">Level {game.level}</span>
-      <span className="lg-streak" aria-label={`${game.streak} ${game.streak === 1 ? 'week' : 'weeks'} in a row`}><Icon name="flame" />{game.streak} wk</span>
+    <div className="lg-head">
+      <div className="lp-ring" style={{ '--p': ready.pct }} aria-label={`${ready.passed} of ${ready.total} at the pass mark`}><b>{ready.passed}</b><span>/{ready.total}</span></div>
+      <div className="lg-mid">
+        <div className="lg-top">
+          <span className={'lg-rank' + (game.allPass ? ' top' : '')}><Icon name="shield" />{game.rank}</span>
+          <span className="lg-lvl">L{game.level}</span>
+        </div>
+        <div className="lg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={game.levelPct} aria-label={`Level ${game.level}, ${game.xp} XP, ${game.toNext} XP to level ${game.level + 1}`}>
+          <span style={{ width: game.levelPct + '%' }} /></div>
+        <div className="lg-xp"><span>{game.xp} XP</span><span>+{game.toNext}</span></div>
+      </div>
+      <div className="lg-ibs">{date}{share}</div>
     </div>
-    <div className="lg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={game.levelPct} aria-label={`${game.toNext} XP to level ${game.level + 1}`}>
-      <span style={{ width: game.levelPct + '%' }} /></div>
-    <div className="lg-xp"><span>{game.xp} XP</span><span>{game.toNext} to level {game.level + 1}</span></div>
-    <ul className="lg-badges" aria-label={`${game.earned} of ${game.badges.length} badges`}>
-      {game.badges.map(b => <li key={b.id} className={b.earned ? 'on' : ''} title={b.name} aria-label={`${b.name}${b.earned ? '' : ', not yet'}`}><Icon name={b.icon} /></li>)}
-    </ul>
-    {mission && <button type="button" className="lg-mission" onClick={() => openOne(mission.id)}>
+    {mission && <button type="button" className="lg-mission" onClick={() => openOne(mission.id)} aria-label={`Next mission: ${mission.text}, ${mission.xp} XP`}>
       <span className="lg-mission-i" aria-hidden="true"><Icon name="target" /></span>
-      <span><small>Next mission</small><b>{mission.text}</b></span><em>+{mission.xp} XP</em></button>}
-    <div className="lg-row">
+      <b>{mission.text}</b><em>+{mission.xp}</em></button>}
+    <div className="lg-line">
+      <span className="lg-streak" aria-label={`${game.streak} ${game.streak === 1 ? 'week' : 'weeks'} in a row`}><Icon name="flame" />{game.streak}</span>
       <button type="button" className={'lg-daily' + (daily.done ? ' done' : '')} onClick={() => daily.id && !daily.done && openOne(daily.id)} disabled={daily.done || !daily.id}
         aria-label={daily.done ? 'Daily challenge done' : `Daily challenge: ${daily.text}, ${daily.xp} XP`}>
-        <Icon name={daily.done ? 'check' : 'bolt'} /><span><small>Today</small><b>{daily.done ? 'Challenge done' : daily.text}</b></span>{!daily.done && <em>+{daily.xp}</em>}</button>
-      <div className={'lg-week' + (week.met ? ' met' : '')} aria-label={`This week: ${week.days} of ${week.goal} test days${week.met ? ', goal met' : `, ${week.xp} XP at ${week.goal}`}`}>
-        <small>This week</small><span>{Array.from({ length: week.goal }, (_, i) => <i key={i} className={i < week.days ? 'on' : ''} />)}</span></div>
+        <Icon name={daily.done ? 'check' : 'bolt'} />{!daily.done && <em>+{daily.xp}</em>}</button>
+      <span className={'lg-week' + (week.met ? ' met' : '')} aria-label={`This week: ${week.days} of ${week.goal} test days${week.met ? ', goal met' : `, ${week.xp} XP at ${week.goal}`}`}>
+        {Array.from({ length: week.goal }, (_, i) => <i key={i} className={i < week.days ? 'on' : ''} />)}</span>
     </div>
   </section>
 }

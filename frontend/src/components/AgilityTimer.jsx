@@ -123,16 +123,16 @@ export default function AgilityTimer({ mark = 20, ghost = null, onStart, onStop 
       {!running && <span>Line up the gold line with the finish line once it starts.</span>}
     </div>}
     {camErr && <p className="rp-sub ag-err">{camErr}</p>}
-    <div className={'rp-time td-time' + (shown.over ? ' over' : '')} aria-live="polite">
-      {phase === 'getset' ? <small className="ag-set">Get set</small> : phase === 'count' ? shown.n : <>{(phase === 'done' && shown.over ? mark : shown.el).toFixed(1)}<small>s</small></>}
-    </div>
-    {phase === 'done' && shown.over && <p className="rp-sub">Time is up at {mark} s. Finished after that? Type your time below.</p>}
+    {/* The clock is the button: a tap starts it (get set, 5-4-3-2-1, go), a tap stops it. */}
+    <button type="button" className={'td-press ag-tap' + (running ? ' run' : ' idle')} onClick={running ? tapStop : start}
+      aria-label={running ? (phase === 'run' ? 'Stop' : 'Cancel') : phase === 'done' ? 'Run again' : 'Start the timer'}>
+      <span className={'rp-time td-time' + (shown.over ? ' over' : '')} aria-live="polite">
+        {phase === 'getset' ? <small className="ag-set">Get set</small> : phase === 'count' ? shown.n : <>{(phase === 'done' && shown.over ? mark : shown.el).toFixed(1)}<small>{!running && <Icon name={phase === 'done' ? 'reset' : 'play'} />}{phase === 'run' && <Icon name="stop" />}s</small></>}
+      </span></button>
+    {phase === 'done' && shown.over && <p className="rp-sub">Time is up at {mark} s.</p>}
     {phase === 'done' && shown.by != null && <p className="ag-beat">You beat your best by {shown.by.toFixed(1)} s</p>}
     <div className="td-mark" aria-hidden="true"><span style={{ width: `${Math.min(100, (shown.el / mark) * 100)}%` }} /><i>{mark} s</i>
       {ghost != null && ghost < mark && <b className={'ag-ghost' + (phase === 'run' && shown.el > ghost ? ' past' : '')} style={{ left: `${(ghost / mark) * 100}%` }} />}</div>
     {phase === 'setup' && <label className="ag-toggle"><input type="checkbox" checked={useCam} onChange={e => setUseCam(e.target.checked)} /> Stop the clock with the camera</label>}
-    {running
-      ? <button className="bt-out" aria-label={phase === 'run' ? 'Stop' : 'Cancel'} onClick={tapStop}><Icon name={phase === 'run' ? 'stop' : 'xmark'} /></button>
-      : <button className="pf-go" onClick={start} aria-label={phase === 'done' ? 'Run again' : 'Start the timer'}><Icon name={phase === 'done' ? 'reset' : 'play'} /></button>}
   </div>
 }
