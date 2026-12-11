@@ -89,6 +89,11 @@ export const TIER_CARDS = [
     id: 'pass-academy', product: 'academy', name: 'Academy Pass', price: '12 weeks, one payment',
     gets: ['Academy prep that changes every week to fit you', 'Hayden every day'],
   },
+  // Renews each month (suggested A$15) until cancelled in the App Store; covers both passes.
+  {
+    id: 'pass-monthly', product: 'monthly', name: 'BadgeFit Monthly', price: 'Month to month, cancel any time',
+    gets: ['Everything in both passes', 'Hayden every day', 'Keeps going after your 12 weeks'],
+  },
 ]
 
 /** The cards to show: guest and member now, the passes only once they are live. */

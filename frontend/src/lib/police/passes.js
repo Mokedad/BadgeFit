@@ -1,5 +1,6 @@
 // BadgeFit's passes on the phone: the PCT Pass and the Academy Pass, each 12 weeks from one App
-// Store payment, or both together (docs/dev/BADGEFIT_PASSES.md). The phone only asks the App Store
+// Store payment, or both together, and BadgeFit Monthly, which renews each month until cancelled in
+// the App Store (docs/dev/BADGEFIT_PASSES.md). The phone only asks the App Store
 // for the sale (PassStorePlugin.swift) and hands the signed receipt to the server, which checks it
 // and decides who holds what. Switched off until the owner sets PASS_LIVE (tiers.js) and
 // PASSES_LIVE on the server; nothing here runs on the web or in a guest's app.
@@ -76,11 +77,27 @@ export async function listenForLatePurchases(onPasses) {
   return () => handle.remove()
 }
 
-/** One line on what a pass holder has left, e.g. "PCT Pass: 41 days left". */
+const days = n => `${n} ${n === 1 ? 'day' : 'days'}`
+
+/**
+ * One line on what a pass holder has left, e.g. "PCT Pass: 41 days left". A monthly holder sees
+ * the monthly alone: it covers both passes, so their own days would only repeat its date.
+ */
 export function passLine(passes) {
   if (!passes) return ''
+  if (passes.monthly) return `BadgeFit Monthly: paid up for ${days(passes.monthlyDays)}`
   const parts = []
   if (passes.pct) parts.push(`PCT Pass: ${passes.pctDays} ${passes.pctDays === 1 ? 'day' : 'days'} left`)
   if (passes.academy) parts.push(`Academy Pass: ${passes.academyDays} ${passes.academyDays === 1 ? 'day' : 'days'} left`)
   return parts.join(' · ')
+}
+
+/**
+ * Near the end of a 12-week pass the server offers the monthly (GET /api/passes `renew`). Returns
+ * the words for that offer, or null when there is none or the passes can't be bought here.
+ */
+export function renewPrompt(status, buy = canBuy()) {
+  const d = status?.renew?.days
+  if (!buy || !Number.isFinite(d) || d < 1) return null
+  return { days: d, product: 'monthly', text: `Your pass ends in ${days(d)}. Keep going month to month?` }
 }

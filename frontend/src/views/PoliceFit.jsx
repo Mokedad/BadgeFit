@@ -63,7 +63,8 @@ import { tierOf, can } from '../lib/police/tiers.js'
 import { litePlan, LITE_EXERCISES } from '../lib/police/lite-plan.js'
 import { liteGame, gains } from '../lib/police/lite-game.js'
 import { openExerciseSlides } from '../components/ExerciseSlides.jsx'
-import { openMembersSheet } from '../components/MembersSheet.jsx'
+import { openMembersSheet, RenewNudge } from '../components/MembersSheet.jsx'
+import { listenForLatePurchases } from '../lib/police/passes.js'
 import SwipeAway from '../components/SwipeAway.jsx'
 import { KitRail, Commendations } from '../components/KitRail.jsx'
 import { lastCheck } from '../lib/police/kit.js'
@@ -136,6 +137,7 @@ function Today({ S, user, P, setTab, startRun, openTest }) {
   const fresh = !P.level || !P.start
   return <>
     {fresh && <Setup S={S} P={P} />}
+    <RenewNudge />
     {fresh ? null : <div className="card pf-todaycard">
       <div className="row between"><h3>{pw.after ? `After your ${testName}` : pw.final ? `Final week · week ${week} of ${pw.last}` : `Week ${week} of ${pw.last}`}</h3><span className="pf-chip">Phase {plan.phase.n} of 3</span></div>
       <p className="pf-sub pf-explain">{pw.after
@@ -1349,6 +1351,13 @@ export default function PoliceFit() {
   // A guest (no account) answers the same four questions (components/Welcome.jsx); the Academy
   // path and the intermediate plan wait for an account.
   const isGuest = !user && !DEMO
+  // Each month's renewal, and a purchase approved later, reaches the server from here (passes.js).
+  useEffect(() => {
+    if (!user) return
+    let stop = () => {}, gone = false
+    listenForLatePurchases().then(off => { if (gone) off(); else stop = off })
+    return () => { gone = true; stop() }
+  }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // Opening Plan or the test for the first time ticks it off Home's first steps.
   useEffect(() => { const patch = seenPatch(P, tab); if (patch) setP(patch) }, [tab]) // eslint-disable-line react-hooks/exhaustive-deps
   // My PCT is one of the bar's three places; the pages filed under it go back to it.

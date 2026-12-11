@@ -89,13 +89,15 @@ public class PassStorePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// Purchases finished while the app was closed (Ask to Buy approved later, for one) arrive here.
+    /// Purchases finished while the app was closed (Ask to Buy approved later, for one) and each
+    /// renewal of BadgeFit Monthly arrive here.
     override public func load() {
         Task.detached { [weak self] in
             for await verification in Transaction.updates {
                 if case .verified(let transaction) = verification {
                     await transaction.finish()
-                    self?.notifyListeners("transaction", data: ["transaction": verification.jwsRepresentation])
+                    // Kept until the app listens: a monthly renewal often arrives at launch, before it does.
+                    self?.notifyListeners("transaction", data: ["transaction": verification.jwsRepresentation], retainUntilConsumed: true)
                 }
             }
         }

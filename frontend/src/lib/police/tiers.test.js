@@ -40,7 +40,7 @@ describe('BadgeFit tiers', () => {
     expect(can('pass', 'pass.hayden', academy, true)).toBe(true)
     expect(can('member', 'pass.hayden', null, true)).toBe(false)
     expect(lockedLine('pass.taper', true)).toBe('Part of the PCT Pass')
-    expect(shownTiers(true).map(t => t.id)).toEqual(['guest', 'member', 'pass-pct', 'pass-academy'])
+    expect(shownTiers(true).map(t => t.id)).toEqual(['guest', 'member', 'pass-pct', 'pass-academy', 'pass-monthly'])
     for (const f of Object.keys(PASS_KIND)) expect(needs(f)).toBe('pass')
   })
 })

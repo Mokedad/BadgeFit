@@ -119,3 +119,46 @@ test('the route takes signed transactions and answers the passes', async () => {
   await routes['GET /api/passes']({ user: null }, {});
   assert.equal(sent.at(-1).code, 401);
 });
+
+test('the monthly runs to the end of each paid month, beside a 12-week pass', () => {
+  const m = core.PRODUCTS.monthly;
+  assert.equal(m.renews, true);
+  // A renewal is a new transaction with a later end; the latest end counts.
+  const ends = core.passEnds([
+    { productKey: 'monthly', purchasedAt: T0, expiresAt: T0 + 30 * DAY },
+    { productKey: 'monthly', purchasedAt: T0 + 30 * DAY, expiresAt: T0 + 60 * DAY },
+  ]);
+  assert.equal(ends.monthly, T0 + 60 * DAY);
+  assert.equal(ends.pct, T0 + 60 * DAY);
+  // It does not stack onto the 12 weeks: whichever ends later.
+  const both = core.passEnds([{ productKey: 'pct', purchasedAt: T0 }, { productKey: 'monthly', purchasedAt: T0 + DAY, expiresAt: T0 + 31 * DAY }]);
+  assert.equal(both.pct, T0 + 84 * DAY);
+  // Lapsed: nothing running, so Hayden is back on the free tier.
+  const a = core.activePasses([{ productKey: 'monthly', purchasedAt: T0, expiresAt: T0 + 30 * DAY }], T0 + 31 * DAY);
+  assert.equal(a.any, false);
+  assert.equal(a.monthly, null);
+  // A monthly with no end date gives nothing.
+  assert.equal(core.activePasses([{ productKey: 'monthly', purchasedAt: T0 }], T0 + DAY).any, false);
+});
+
+test('a monthly purchase is recorded with its end date, and answers the Hayden tier', () => {
+  const m = core.PRODUCTS.monthly;
+  assert.equal(passes.recordTransaction('mia', tx('mia', { productId: m.appleId, type: 'Auto-Renewable Subscription' })).ok, false, 'no end date');
+  const r = passes.recordTransaction('mia', tx('mia', { productId: m.appleId, type: 'Auto-Renewable Subscription', expiresDate: T0 + 30 * DAY }));
+  assert.equal(r.ok, true);
+  const s = passes.statusFor('mia', { now: T0 + DAY });
+  assert.equal(s.passes.monthly, T0 + 30 * DAY);
+  assert.equal(s.passes.monthlyDays, 29);
+  assert.equal(s.passes.any, true);
+  assert.equal(passes.askTier('mia', { now: T0 + DAY }), 'pass');
+  assert.equal(passes.askTier('mia', { now: T0 + 31 * DAY }), 'free');
+});
+
+test('the monthly is offered in the last two weeks of a 12-week pass, and not once it runs', () => {
+  const pct = [{ productKey: 'pct', purchasedAt: T0 }];
+  assert.equal(core.renewOffer(pct, T0 + 60 * DAY), null);
+  assert.deepEqual(core.renewOffer(pct, T0 + 75 * DAY), { days: 9 });
+  assert.equal(core.renewOffer(pct, T0 + 85 * DAY), null, 'ended: nothing to renew');
+  assert.equal(core.renewOffer([...pct, { productKey: 'monthly', purchasedAt: T0 + 75 * DAY, expiresAt: T0 + 105 * DAY }], T0 + 76 * DAY), null);
+  assert.equal(core.renewOffer([], T0), null);
+});

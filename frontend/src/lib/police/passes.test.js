@@ -68,5 +68,14 @@ describe('BadgeFit passes on the phone', () => {
   it('says how long a pass has left', () => {
     expect(passes.passLine({ pct: 1, pctDays: 41, academy: 1, academyDays: 1 })).toBe('PCT Pass: 41 days left · Academy Pass: 1 day left')
     expect(passes.passLine(null)).toBe('')
+    expect(passes.passLine({ pct: 1, pctDays: 30, academy: 1, academyDays: 30, monthly: 1, monthlyDays: 30 })).toBe('BadgeFit Monthly: paid up for 30 days')
+  })
+
+  it('offers the monthly near the end of a 12-week pass, and only where it can be bought', () => {
+    expect(passes.renewPrompt({ renew: { days: 9 } }, true)).toEqual({ days: 9, product: 'monthly', text: 'Your pass ends in 9 days. Keep going month to month?' })
+    expect(passes.renewPrompt({ renew: { days: 1 } }, true).text).toBe('Your pass ends in 1 day. Keep going month to month?')
+    expect(passes.renewPrompt({ renew: null }, true)).toBe(null)
+    expect(passes.renewPrompt({ renew: { days: 9 } }, false)).toBe(null)
+    expect(passes.renewPrompt(null, true)).toBe(null)
   })
 })

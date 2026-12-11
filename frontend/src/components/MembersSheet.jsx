@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { toSignIn } from '../lib/police/guest.js'
 import { shownTiers } from '../lib/police/tiers.js'
-import { canBuy, storeProducts, buyPass, restorePasses, passLine } from '../lib/police/passes.js'
+import { canBuy, storeProducts, buyPass, restorePasses, passLine, loadPasses, renewPrompt } from '../lib/police/passes.js'
 import Icon from './Icon.jsx'
 
 function MembersSheet({ close, why }) {
@@ -52,6 +52,25 @@ function MembersSheet({ close, why }) {
 /** Opens the sheet. `why` names what was tapped ("Running focus is for members"). */
 export function openMembersSheet(why) {
   useUI.getState().openSheet(close => <MembersSheet close={close} why={why} />)
+}
+
+/**
+ * Near the end of a 12-week pass, one line on the home offering BadgeFit Monthly. Shows nothing
+ * unless the passes are live in the iPhone app and the server says the pass ends soon. The price
+ * is the App Store's own, on the sheet's Buy button.
+ */
+export function RenewNudge() {
+  const [offer, setOffer] = useState(null)
+  useEffect(() => {
+    if (!canBuy()) return
+    let live = true
+    loadPasses().then(status => { if (live) setOffer(renewPrompt(status)) })
+    return () => { live = false }
+  }, [])
+  if (!offer) return null
+  return <button type="button" className="card mb-renew" onClick={() => openMembersSheet('Keep going month to month')}>
+    <Icon name="calendar" /><span>{offer.text}</span>
+  </button>
 }
 
 export default MembersSheet

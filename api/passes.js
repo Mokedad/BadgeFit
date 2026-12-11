@@ -16,7 +16,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PRODUCTS, productForAppleId, activePasses, haydenAllowance, countQuestion, daysLeft } from './coach/core/passes.js';
+import { PRODUCTS, productForAppleId, activePasses, haydenAllowance, countQuestion, daysLeft, renewOffer } from './coach/core/passes.js';
 
 const DATA = process.env.DATA_DIR || '/data';
 export const PASSES_LIVE = /^(1|true|yes|on)$/i.test(process.env.PASSES_LIVE || '');
@@ -127,6 +127,9 @@ export function recordTransaction(uid, tx) {
   const r = rec(uid);
   const existing = r.purchases.find(p => p.transactionId === id);
   const revokedAt = Number.isFinite(tx.revocationDate) ? tx.revocationDate : null;
+  // The monthly is the one that renews: Apple signs when the paid period ends.
+  const expiresAt = product.renews ? Number(tx.expiresDate) : null;
+  if (product.renews && !Number.isFinite(expiresAt)) return { ok: false, status: 400, error: 'a subscription with no end date' };
   if (existing) {
     if (revokedAt && !existing.revokedAt) { existing.revokedAt = revokedAt; save(); }
     return { ok: true, added: false };
@@ -134,6 +137,7 @@ export function recordTransaction(uid, tx) {
   r.purchases.push({
     transactionId: id, productKey: product.key, purchasedAt: Number(tx.purchaseDate) || Date.now(),
     environment: tx.environment === 'Sandbox' ? 'Sandbox' : 'Production', revokedAt,
+    ...(product.renews ? { expiresAt } : {}),
   });
   s.claimed[id] = uid;
   save();
@@ -147,7 +151,9 @@ export function statusFor(uid, { unlimited = false, now = Date.now() } = {}) {
   return {
     live: PASSES_LIVE,
     products: Object.values(PRODUCTS).map(p => ({ key: p.key, appleId: p.appleId, name: p.name, weeks: p.weeks, gets: p.gets })),
-    passes: { pct: passes.pct, academy: passes.academy, any: passes.any || unlimited, pctDays: daysLeft(passes.pct, now), academyDays: daysLeft(passes.academy, now) },
+    passes: { pct: passes.pct, academy: passes.academy, monthly: passes.monthly, any: passes.any || unlimited, pctDays: daysLeft(passes.pct, now), academyDays: daysLeft(passes.academy, now), monthlyDays: daysLeft(passes.monthly, now) },
+    // Near the end of a 12-week pass: the app offers the monthly (null otherwise).
+    renew: renewOffer(r ? r.purchases : [], now),
     hayden: haydenAllowance({ unlimited: unlimited || !PASSES_LIVE, pass: passes.any, usage: r ? r.usage : null, now }),
   };
 }

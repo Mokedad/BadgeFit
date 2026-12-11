@@ -550,6 +550,8 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .mb-later{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--label-2);font-weight:700}
 .mb-buy{display:block;width:100%;min-height:44px;margin-top:10px;border:0;border-radius:12px;background:#ffc629;color:#111;font-size:15px;font-weight:900}
 .mb-buy:disabled,.mb-later:disabled{opacity:.5}
+.mb-renew{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:15px;font-weight:700;color:inherit;border:1px solid #ffc629}
+.mb-renew svg{width:22px;height:22px;flex:none;fill:none;stroke:#ffc629;stroke-width:2}
 .pf-tiers-link{display:block;margin-top:10px}
 .pf-choice .locked small svg{vertical-align:-2px;width:14px;height:14px}
 /* PCT Lite's test run (components/TestDay.jsx, lite): jump to any test not done yet. */
