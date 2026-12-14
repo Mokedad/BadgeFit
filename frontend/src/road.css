@@ -745,3 +745,4 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .lw-path .lw-pics>*{width:40px;height:40px;border-radius:10px}
 .lw-gap{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#7a5200}
 @media (prefers-reduced-motion:reduce){.lw-node:active{transform:translate(-50%,-50%)}}
+.lw-tread{display:inline-flex;align-items:center;gap:5px;margin-top:6px;border:0;border-radius:14px;padding:6px 11px;background:rgba(255,255,255,.85);color:var(--lite-ink);font-size:13px;font-weight:700;box-shadow:0 4px 10px -6px rgba(13,27,51,.35)}

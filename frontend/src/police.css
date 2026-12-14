@@ -1901,3 +1901,5 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .bl-runner{position:absolute;bottom:4px;width:64px;height:80px;transform:translateX(-50%)}
 .bl-runner svg{width:100%;height:100%;display:block}
 .bl-runner.back svg{transform:scaleX(-1)}
+.bt-speed{margin:6px 0 0;font-size:17px;font-weight:700;text-align:center}
+.bt-speed b{font-size:30px;margin:0 2px}

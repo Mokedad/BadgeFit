@@ -2,6 +2,7 @@
 // by a dotted trail, the next one a big gold Play with Hayden beside it, then the PCT again to see
 // the improvement on last time. A gym day starts in BadgeFit's own workout screen, the run day as
 // the guided run with Hayden. Starting a day ticks it off this week (lib/police/lite-workout.js).
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { EXIDX } from '../lib/exercises.js'
@@ -15,6 +16,7 @@ import { Thumb } from './Media.jsx'
 import { HaydenMark } from './HaydenBot.jsx'
 import BadgeMark from './BadgeMark.jsx'
 import Icon from './Icon.jsx'
+import BeepTrainer from './BeepTrainer.jsx'
 
 /** Starts one day: the run as the guided run, a gym day straight into the session (no weigh-in). */
 export function startLiteDay(d) {
@@ -32,6 +34,12 @@ const ROW = 138, XS = [62, 36, 62, 38]
 export default function LiteWorkout() {
   const nav = useNavigate()
   const P = useStore(s => s.S.police) || {}
+  // The treadmill beep run (lib/police/lite-workout.js notes): practice, kept apart from PCT results.
+  const [tread, setTread] = useState(false)
+  if (tread) return <BeepTrainer treadmill remote={false} onClose={() => setTread(false)} onSave={v => {
+    useStore.getState().update(s => { const prev = s.police?.treadBeep?.best; s.police = { ...(s.police || {}), treadBeep: { best: prev && Number(prev) >= Number(v) ? prev : v, at: todayISO() } } })
+    setTread(false)
+  }} />
   const path = litePath(P, readiness(P.results, P.beepTarget).rows, todayISO())
   const dots = []
   for (let i = 0; i < path.length - 1; i++) for (let k = 1; k < 7; k++) {
@@ -60,6 +68,7 @@ export default function LiteWorkout() {
             <b>{label}</b>
             <small>{pct ? (d.tried ? `Last time ${d.last} of 5 at the mark` : 'Your first test day') : run ? `${runMinutes(run)} min run` : `${d.ex.length} exercises · about 25 min`}</small>
             {!pct && !run && <span className="lw-pics" aria-hidden="true">{d.ex.slice(0, 3).map(([id]) => EXIDX[id] ? <Thumb key={id} ex={EXIDX[id]} /> : null)}</span>}
+            {run && <button type="button" className="lw-tread" onClick={() => setTread(true)}><Icon name="gauge" />Treadmill{P.treadBeep?.best ? ` · best ${P.treadBeep.best}` : ''}</button>}
             {d.gap && d.state !== 'done' && <span className="lw-gap"><Icon name="target" />Your gap</span>}
           </div>
         </div>

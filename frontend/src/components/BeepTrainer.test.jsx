@@ -40,4 +40,12 @@ describe('BeepTrainer', () => {
     await act(async () => { el.querySelector('[aria-label="Hayden\'s voice"]').click() })
     expect(m.S.police.voice).toBe(true)
   })
+
+  it('opens the treadmill run: its own name, the speed to set and that it is practice', async () => {
+    await mount(<BeepTrainer treadmill onClose={() => {}} remote={false} />)
+    expect(el.textContent).toContain('Treadmill beep run')
+    expect(el.textContent).toContain('Set the treadmill to 8 km/h')
+    expect(el.textContent).toContain('about every 9 s')
+    expect(el.textContent).toContain('Practice only')
+  })
 })
