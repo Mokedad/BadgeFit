@@ -8,7 +8,6 @@ import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { pendingSteps, markStepSeen } from '../lib/onboarding-perms.js'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
 
 // What each step says. Literal t() calls, so check-source-strings sees them; a new step adds its
 // own entry here and its check/request in onboarding-perms.js.
@@ -46,15 +45,23 @@ export default function PermissionSteps() {
     setI(i + 1)
   }
   const c = (COPY[step.id] || (() => ({ icon: 'info', title: step.id, body: '', lines: [] })))()
-  return <div className="narrow" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }}>
-    <div style={{ fontSize: 54, display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}><Icon name={c.icon} /></div>
-    <div className="dim small" style={{ marginTop: 12, textTransform: 'uppercase', letterSpacing: '.06em' }}>{t('One quick thing')}</div>
-    <h1 className="t-large" style={{ fontWeight: 700, margin: '6px 0 10px' }}>{c.title}</h1>
-    <div className="muted" style={{ lineHeight: 1.5, marginBottom: 18 }}>{c.body}</div>
-    <div style={{ display: 'grid', gap: 8, marginBottom: 28, textAlign: 'start' }}>
-      {c.lines.map(l => <div key={l} className="row" style={{ gap: 10 }}><span style={{ color: 'var(--green)' }}><Icon name="check" /></span><span className="small">{l}</span></div>)}
+  // One screen, phone first: the symbol in a soft glow, the title, one line under it, what it does
+  // as small chips, and one compact round-cornered Continue (no full-width bar). Dots when there
+  // is more than one step.
+  return <div className="perm">
+    <div className="perm-mid">
+      <div className="perm-ic" aria-hidden="true"><Icon name={c.icon} /></div>
+      <div className="perm-k">{t('One quick thing')}</div>
+      <h1 className="perm-t">{c.title}</h1>
+      <p className="perm-b">{c.body}</p>
+      <ul className="perm-chips">
+        {c.lines.map(l => <li key={l}><Icon name="check" /><span>{l}</span></li>)}
+      </ul>
     </div>
-    <Button variant="primary" disabled={busy} onClick={next}>{t('Continue')}</Button>
-    <div className="dim small" style={{ marginTop: 18, lineHeight: 1.5 }}>{c.foot || t('You can change it anytime in your phone’s settings.')}</div>
+    <div className="perm-foot">
+      {steps.length > 1 && <div className="perm-dots" aria-hidden="true">{steps.map((x, k) => <i key={x.id} className={k === i ? 'on' : ''} />)}</div>}
+      <button type="button" className="perm-go" disabled={busy} onClick={next}>{t('Continue')}<Icon name="chevronRight" /></button>
+      <div className="perm-f">{c.foot || t('You can change it anytime in your phone’s settings.')}</div>
+    </div>
   </div>
 }

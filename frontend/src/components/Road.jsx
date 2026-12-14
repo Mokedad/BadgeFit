@@ -26,8 +26,9 @@ import RunShape from './RunShape.jsx'
 import { Thumb } from './Media.jsx'
 import { EXIDX } from '../lib/exercises.js'
 import { dayInfo } from '../lib/police/day-info.js'
-import { startToday } from './DaySheet.jsx'
-import { pushBack, halfMinutes } from '../lib/police/road.js'
+import { chestSwap } from './DaySheet.jsx'
+import { pushBack } from '../lib/police/road.js'
+import { isChestFirst } from '../lib/police/chest-first.js'
 import Icon from './Icon.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import '../road.css'
@@ -61,8 +62,10 @@ function Glance({ s }) {
   return d.runs[0] ? <RunShape run={d.runs[0]} h={14} className="rd-mini" /> : null
 }
 
-/** Today's two valves, right on the road: the short version and on shift (the rest of the week a day later). */
+/** Today's valves, right on the road: on shift (the rest of the week a day later), and for a
+ *  brand-new member chest first (a gym day today, the ten-minute run tomorrow), or back to the run. */
 function Valves({ s }) {
+  const S = useStore(st => st.S)
   if (s.state !== 'today') return null
   const shift = e => {
     e.stopPropagation()
@@ -71,9 +74,11 @@ function Valves({ s }) {
     useStore.getState().update(st => { st.dayPlan = { ...(st.dayPlan || {}), ...out } })
     useUI.getState().toast('Moved a day later')
   }
+  const swap = on => e => { e.stopPropagation(); chestSwap(on) }
   return <span className="rd-valves">
-    <button type="button" className="rd-vb" onClick={e => { e.stopPropagation(); startToday({ half: true, first: s.kind === 'first' ? s.run : null }) }} aria-label={`Short version: ${halfMinutes(s.minutes || 10)} minutes`}>½</button>
-    {s.kind !== 'first' && <button type="button" className="rd-vb" onClick={shift} aria-label="On shift: move today and the rest of the week a day later"><Icon name="shift" /></button>}
+    {s.kind === 'first' && <button type="button" className="rd-vb" onClick={swap(true)} aria-label="Chest workout today instead, the run moves to tomorrow"><Icon name="dumbbell" /></button>}
+    {isChestFirst(S, s.iso) && <button type="button" className="rd-vb" onClick={swap(false)} aria-label="Back to the ten-minute run today"><Icon name="figureRun" /></button>}
+    {s.kind !== 'first' && !isChestFirst(S, s.iso) && <button type="button" className="rd-vb" onClick={shift} aria-label="On shift: move today and the rest of the week a day later"><Icon name="shift" /></button>}
   </span>
 }
 
@@ -128,7 +133,7 @@ function StripeSheet({ close, S, today }) {
     <div className="rd-ss-i" aria-hidden="true"><Icon name="stripes" /></div>
     <h3>{stripesOf(S, today)}</h3>
     <div className="rd-ticks big" aria-label={`${Math.min(w.done, w.target)} of ${w.target} this week`}>{Array.from({ length: Math.max(w.target, 1) }, (_, i) => <span key={i} className={i < w.done ? 'on' : ''}>{i < w.done && <Icon name="check" />}</span>)}</div>
-    <p>One stripe for each week on plan: {Math.min(STRIPE_AT, w.target || STRIPE_AT)} sessions, and ½ counts. A missed day never takes one away.</p>
+    <p>One stripe for each week on plan: {Math.min(STRIPE_AT, w.target || STRIPE_AT)} sessions, short ones count. A missed day never takes one away.</p>
     {!w.earned && w.target > 0 && free && <button type="button" className="rd-pass" onClick={use}><Icon name="shift" /> Roster wrecked this week? Use your shift pass</button>}
     {w.pass && <p className="rd-ss-on"><Icon name="shift" /> Shift pass on this week</p>}
   </div>

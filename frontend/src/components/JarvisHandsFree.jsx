@@ -22,6 +22,7 @@ import { say, isSpeaking, onSpeaking, primeSpeech } from '../lib/police/voice.js
 import { runCommand } from './jarvis-actions.js'
 import { tonePlayer } from '../lib/police/tones.js'
 import { parseCommand } from '../lib/police/voice-commands.js'
+import { cameraOn, onCamera } from '../lib/police/camera-hold.js'
 
 // Apple's own recognition in the iPhone app, the browser's elsewhere (lib/police/native-ear.js).
 const Recognition = pickRecognition()
@@ -65,7 +66,8 @@ async function loop() {
   while (useJarvis.getState().handsFree) {
     const S = useStore.getState().S
     if (!S.active) { stopHandsFree(false); break }
-    if (document.hidden || useJarvis.getState().active || isSpeaking()) { await wait(400); continue }
+    // Off screen, Hayden in a chat, Hayden talking, or a camera on (lib/police/camera-hold.js): wait.
+    if (document.hidden || cameraOn() || useJarvis.getState().active || isSpeaking()) { await wait(400); continue }
     const l = listenOnce(Recognition, { timing: TIMING })
     current = l
     const off = onSpeaking(on => { if (on) l.cancel() })
@@ -133,7 +135,9 @@ export default function JarvisHandsFree() {
   useEffect(() => {
     const hide = () => { if (document.hidden) current?.cancel() }
     document.addEventListener('visibilitychange', hide)
-    return () => document.removeEventListener('visibilitychange', hide)
+    // A camera on lets the microphone go too; the loop listens again once it is off.
+    const cam = onCamera(on => { if (on) current?.cancel() })
+    return () => { document.removeEventListener('visibilitychange', hide); cam() }
   }, [])
   useEffect(() => useStore.subscribe((st, prev) => {
     const A = st.S.active, B = prev.S.active

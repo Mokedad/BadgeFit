@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pocketCues, pocketSay, pocketHanded, pocketBeats } from './pocket.js'
+import { pocketCues, pocketSay, pocketHanded, pocketBeats, pocketBeat } from './pocket.js'
 
 const say = s => s.label
 const run = { segments: [
@@ -47,5 +47,13 @@ describe('pocketBeats: the pace tick the phone plays by itself', () => {
   it('a missing step or beat is quiet, not an error', () => {
     expect(pocketBeats(run, 9, 0, gap)).toEqual([])
     expect(pocketBeats(run, 3, 0, () => null)).toEqual([{ in: 0, gap: 0 }])
+  })
+})
+
+describe('pocketBeat: the phone playing the tick for the whole run', () => {
+  it('outside the phone app it cannot take the tick, so the page keeps playing it', async () => {
+    const plan = [{ in: 0, gap: 0.36, vol: 0.4 }]
+    expect(await pocketBeat(plan, { now: true })).toBe(false)
+    expect(await pocketBeat(plan)).toBe(false)
   })
 })

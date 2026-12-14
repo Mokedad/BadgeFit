@@ -1,7 +1,8 @@
 // A stop on the Road, opened (BadgeFit): the day as pictures (a gym day's exercises, a run's
-// shape), and what you can do with it, as symbols: ▶ start (today), ½ the short version, the
-// shift arrow (on shift: today and the rest of the week move a day later) and swap (something
-// else for the day). The test opens its test-week checklist; the Academy shows when it opens.
+// shape), and what you can do with it, as symbols: ▶ start (today), the shift arrow (on shift:
+// today and the rest of the week move a day later) and swap (something else for the day). A
+// brand-new member's first session also has the dumbbell: chest today, the ten-minute run
+// tomorrow (lib/police/chest-first.js), and the runner takes that back. The test opens its test-week checklist; the Academy shows when it opens.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -12,7 +13,8 @@ import Icon from './Icon.jsx'
 import RunShape from './RunShape.jsx'
 import { HaydenMood } from './HaydenBot.jsx'
 import { dayInfo } from '../lib/police/day-info.js'
-import { pushBack, stopDay, testNameOf, halfMinutes } from '../lib/police/road.js'
+import { pushBack, stopDay, testNameOf } from '../lib/police/road.js'
+import { chestFirstIn, undoChestFirstIn, isChestFirst } from '../lib/police/chest-first.js'
 import { reopenPatch } from '../lib/police/reopen.js'
 import { effectiveRoutineIds } from '../lib/history.js'
 import { dayOverrideSheet, startFlow } from '../sheets.jsx'
@@ -28,6 +30,13 @@ import EditPics from './EditPics.jsx'
 export { TEST_WEEK } from '../lib/police/test-week.js'
 import { TEST_WEEK } from '../lib/police/test-week.js'
 
+/** Chest first on (a gym day today, the ten-minute run tomorrow) or off again. */
+export function chestSwap(on) {
+  const today = todayISO()
+  let did = false
+  useStore.getState().update(st => { did = on ? chestFirstIn(st, today) : undoChestFirstIn(st, today) })
+  if (did) useUI.getState().toast(on ? 'Chest today. The run moves to tomorrow' : 'Back to the ten-minute run')
+}
 /** Starts today's session (or its short version): the guided run, or the gym session counted in. */
 export function startToday({ half = false, first = null } = {}) {
   const st = useStore.getState().S
@@ -95,6 +104,7 @@ export default function DaySheet({ stop, close }) {
   const run = stop.kind === 'first' ? stop.run : d?.runs?.[0] || null
   const done = stop.state === 'done'
   const canStart = isToday && !done && stop.kind !== 'rest'
+  const chestFirst = isToday && isChestFirst(S, today)
   // Why this session: one line on what it does for the test, and where that comes from.
   const left = P.testDate && stop.iso ? daysUntil(P.testDate, stop.iso) : null
   const why = whyFor({ kind: stop.kind === 'first' ? 'first' : d?.gym?.length ? 'gym' : d?.kind || stop.kind, run, testWeek: left != null && left >= 0 && left <= 7 })
@@ -127,8 +137,9 @@ export default function DaySheet({ stop, close }) {
       {editing ? <button type="button" className="ds-done-edit" onClick={() => setEditing(false)}>Done</button>
         : canEdit && <p className="ds-hint"><Icon name="grid" /> Hold a picture to change it</p>}
       {canStart && !editing && <div className="ds-mini">
-        <button type="button" className="ds-r" onClick={() => { close(); startToday({ half: true, first: stop.kind === 'first' ? stop.run : null }) }} aria-label={`Short version: ${halfMinutes(stop.minutes || 10)} minutes`}>½</button>
-        {stop.kind !== 'first' && <button type="button" className="ds-r" onClick={shift} aria-label="On shift: move today and the rest of the week a day later"><Icon name="shift" /></button>}
+        {stop.kind === 'first' ? <button type="button" className="ds-r" onClick={() => { close(); chestSwap(true) }} aria-label="Chest workout today instead, the run moves to tomorrow"><Icon name="dumbbell" /></button>
+          : chestFirst ? <button type="button" className="ds-r" onClick={() => { close(); chestSwap(false) }} aria-label="Back to the ten-minute run today"><Icon name="figureRun" /></button> : null}
+        {stop.kind !== 'first' && !chestFirst && <button type="button" className="ds-r" onClick={shift} aria-label="On shift: move today and the rest of the week a day later"><Icon name="shift" /></button>}
       </div>}
       {done && <div className="ds-done"><span aria-hidden="true"><Icon name="check" /></span>{isToday && <button type="button" className="ds-r" onClick={again} aria-label="Train this again"><Icon name="repeat" /></button>}</div>}
     </div>

@@ -1,0 +1,55 @@
+// @vitest-environment happy-dom
+// PCT Lite runs the tests at your own pace: no rest clock between them, and any test not done
+// yet is one tap away. The full Test day keeps its 5-minute rest.
+import React, { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+const m = vi.hoisted(() => ({ S: { police: { voice: false } } }))
+vi.mock('../store/useStore.js', () => {
+  const useStore = sel => sel({ S: m.S })
+  useStore.getState = () => ({ S: m.S, update: fn => fn(m.S) })
+  return { useStore }
+})
+vi.mock('../lib/police/voice.js', () => ({ say: async () => true, primeSpeech: () => {}, preloadSpeech: () => {}, stopSpeaking: () => {} }))
+vi.mock('../lib/police/pocket.js', async orig => ({ ...(await orig()), pocketRemote: () => {} }))
+vi.mock('../lib/wakelock.js', () => ({ screenOn: () => {} }))
+
+import TestDay from './TestDay.jsx'
+
+let root, el
+const mount = async node => {
+  try { localStorage.clear() } catch { /* none */ }
+  el = document.createElement('div'); document.body.appendChild(el)
+  root = createRoot(el)
+  await act(async () => { root.render(node) })
+}
+afterEach(async () => { await act(async () => root.unmount()); el.remove() })
+const click = async sel => { await act(async () => { el.querySelector(sel).click() }) }
+
+describe('TestDay', () => {
+  it('PCT Lite: no rest clock, and the other tests are one tap away', async () => {
+    await mount(<TestDay lite onClose={() => {}} onSave={() => {}} />)
+    expect(el.textContent).toContain('at your own pace')
+    await click('[aria-label="Start"]')
+    expect(el.querySelector('h2').textContent).toBe('Prone bridge')
+    expect(el.querySelector('[aria-label="Try something else"]')).toBeTruthy()
+    await click('[aria-label="Skip this one"]')
+    expect(el.querySelector('.rp-kind')?.textContent).not.toBe('Rest')
+    expect(el.querySelector('h2').textContent).toBe('Vertical jump')
+    // Jump straight to the beep test from the chips.
+    const beep = [...el.querySelectorAll('.td-others button')].find(b => /Beep test/.test(b.textContent))
+    await act(async () => { beep.click() })
+    expect(el.querySelector('h2').textContent).toMatch(/Beep test/)
+  })
+
+  it('the full Test day keeps its rest between tests', async () => {
+    await mount(<TestDay onClose={() => {}} onSave={() => {}} />)
+    await click('[aria-label="Start"]')
+    expect(el.querySelector('[aria-label="Try something else"]')).toBeFalsy()
+    await click('[aria-label="Skip this one"]')
+    expect(el.querySelector('.rp-kind')?.textContent).toBe('Rest')
+  })
+})

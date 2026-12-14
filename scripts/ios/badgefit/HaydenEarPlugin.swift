@@ -99,8 +99,14 @@ public class HaydenEarPlugin: CAPPlugin, CAPBridgedPlugin {
         heard = ""
         let s = AVAudioSession.sharedInstance()
         do {
-            // Record and play together, beside the member's music (turned down while he listens).
-            try s.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .duckOthers, .defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP])
+            // Record and play together, beside the member's music, which keeps playing at its own
+            // volume while he listens (he turns it down only while he talks, RunCuesPlugin). With
+            // music already playing, headphones stay on their music link (A2DP) and he listens
+            // through the phone's microphone: asking AirPods for theirs switches them to call
+            // audio (HFP), which paused Spotify or turned it to mono for every turn he listened.
+            var options: AVAudioSession.CategoryOptions = [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP]
+            if !s.isOtherAudioPlaying { options.insert(.allowBluetooth) }
+            try s.setCategory(.playAndRecord, mode: .default, options: options)
             try s.setActive(true)
         } catch { fail("audio"); return }
         let req = SFSpeechAudioBufferRecognitionRequest()
