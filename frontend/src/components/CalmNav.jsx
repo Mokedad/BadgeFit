@@ -41,6 +41,7 @@ export function openHayden(nav) {
 export function navKey(pathname) {
   if (pathname === '/home' || pathname === '/plan') return 'road'
   if (pathname === '/community') return 'community'
+  if (pathname === '/lite-workout') return 'workout'
   return 'pct'
 }
 
@@ -56,13 +57,14 @@ export default function CalmNav() {
   const name = useStore(s => (s.S.police?.testName || '').trim() || 'PCT')
   const go = to => () => nav(to, { replace: true })
   const tab = (k, icon, label, to) => <button className={key === k ? 'on' : ''} aria-current={key === k ? 'page' : undefined} aria-label={label} onClick={go(to)}><Icon name={icon} /></button>
-  // PCT Lite: Beep test (left), PCT (middle), and the link to the full BadgeFit app (right).
+  // PCT Lite: PCT (the tests and the beep test), Workout (three days), and the way into the full
+  // BadgeFit app (right). Nothing else.
   const lite = useStore(s => s.S.police?.lite === true)
   if (lite) {
     const lab = (k, icon, text, to) => <button className={'lite-tab' + (key === k ? ' on' : '')} aria-current={key === k ? 'page' : undefined} onClick={go(to)}><Icon name={icon} /><span>{text}</span></button>
     return <nav className="calm-nav three lite" aria-label="PCT Lite">
-      {lab('road', 'timer', 'Beep test', '/home')}
       {lab('pct', 'target', 'PCT', '/police?tab=tests')}
+      {lab('workout', 'dumbbell', 'Workout', '/lite-workout')}
       <button className="lite-tab upgrade" onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: false } }); nav('/home', { replace: true }) }}><Icon name="star" /><span>BadgeFit</span></button>
     </nav>
   }
