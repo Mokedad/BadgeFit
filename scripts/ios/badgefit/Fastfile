@@ -6,7 +6,8 @@
 # build keeps a valid signature while Apple processes it.
 default_platform(:ios)
 
-BUNDLE_ID = 'au.com.badgefit.app'
+# PCT Lite, its own app built the same way, sets APP_BUNDLE_ID (.github/workflows/pctlite-testflight.yml).
+BUNDLE_ID = ENV['APP_BUNDLE_ID'] || 'au.com.badgefit.app'
 
 platform :ios do
   lane :testflight_build do
@@ -89,7 +90,7 @@ platform :ios do
       )
       # What to Test, in plain words for testers: scripts/ios/badgefit/WHATS_NEW, rewritten with
       # each build (the TestFlight app shows it under the build). A plain line without the file.
-      notes_file = File.join(ENV['GITHUB_WORKSPACE'] || Dir.pwd, 'scripts/ios/badgefit/WHATS_NEW')
+      notes_file = File.join(ENV['GITHUB_WORKSPACE'] || Dir.pwd, ENV['WHATS_NEW_FILE'] || 'scripts/ios/badgefit/WHATS_NEW')
       notes = File.exist?(notes_file) ? File.read(notes_file, encoding: 'UTF-8').strip : ''
       notes = 'New beta build. Train, then tell us what felt off.' if notes.empty?
       # Apple refuses some symbols in What to Test (✎ failed build 238): plain characters only.

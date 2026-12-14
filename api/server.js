@@ -2225,7 +2225,7 @@ const appleNativeRoutes = {
       const idToken = text(body.idToken).slice(0, 4096);
       const kid = JSON.parse(Buffer.from(idToken.split('.')[0] || '', 'base64url').toString('utf8') || '{}').kid;
       const keys = await social.appleJwks({ kid });
-      claims = social.verifyAppleIdentityToken(idToken, { keys, audience: social.appleBundleId(), nonce: raw });
+      claims = social.verifyAppleIdentityToken(idToken, { keys, audience: social.appleBundleIds(), nonce: raw });
     } catch (e) { console.error('apple native sign-in', e.message); return fail('failed', 401); }
     const given = text(body.name).slice(0, 40);
     const got = socialUser(req, 'apple', claims, given ? { name: { firstName: given } } : null);
