@@ -721,6 +721,11 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 /* PCT Lite Workout as BadgeFit's "This week" path */
 .lw-path{padding-top:calc(var(--sat) + 12px);color:var(--label)}
 .lw-path .lw-h{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px}
+.lw-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lw-where{display:inline-flex;padding:3px;border-radius:999px;background:var(--fill,rgba(120,120,128,.14));flex:none}
+.lw-where button{border:0;background:none;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--label-2,#6b6b70);min-height:32px}
+.lw-where button.on{background:var(--surface,#fff);color:var(--label,#000);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lw-best{font-size:13px;color:var(--label-2,#6b6b70)}
 .lw-trail{position:relative;margin-top:6px}
 .lw-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--label-3,rgba(60,60,67,.3))}
 .lw-node{position:absolute;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;border:0;display:grid;place-items:center;font-size:24px;background:var(--surface);color:var(--label);box-shadow:0 4px 0 rgba(0,0,0,.08),0 8px 18px -10px rgba(0,0,0,.35)}
