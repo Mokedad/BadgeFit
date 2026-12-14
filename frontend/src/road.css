@@ -684,6 +684,13 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
    the system font, BadgeFit's exercise drawings, no cartoon. Follows light and dark. */
 :root:has(.lp3),:root:has(.lw-path){--lite-ink:var(--label);--lite-sub:var(--label-2);--lite-navy:#0f2147;--lite-gold:#ffc629}
 :root:has(.lp3) .calm-head{display:none}
+/* The sky to sage background (Ronald, 14 Dec 2026: "add that background"): light sky blue at the
+   top, pale grey in the middle, soft sage at the bottom, behind the PCT tab, the week and a day's
+   sheet. White cards, navy and gold on top. In dark mode the same shades, deep. */
+:root:has(.lp3) body,:root:has(.lw-path) body{background:linear-gradient(180deg,#1b2c4a 0%,#162033 30%,#141a22 55%,#1a2218 80%,#1e2a1a 100%) fixed}
+:root[data-theme="light"]:has(.lp3) body,:root[data-theme="light"]:has(.lw-path) body{background:linear-gradient(180deg,#8fb3de 0%,#b9d0ec 26%,#e6edf3 52%,#c9d3b8 78%,#a9b896 100%) fixed}
+.sheet:has(.lw-ds){background:linear-gradient(180deg,#1b2c4a,#141a22 55%,#1e2a1a)}
+:root[data-theme="light"] .sheet:has(.lw-ds){background:linear-gradient(180deg,#b9d0ec 0%,#e6edf3 50%,#c9d3b8 100%)}
 .lp3{color:var(--label);padding:calc(var(--sat) + 12px) 16px 130px}
 .lp3-top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .bm{display:inline-block;flex:none}
