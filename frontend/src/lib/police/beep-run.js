@@ -5,7 +5,8 @@ import { BEEP_LEVELS, parseBeep, fmtBeep } from './standards.js'
 
 /**
  * Every beep from the start: [{ t (s), level, shuttle, newLevel }]. Shuttle `n` of a level is
- * done when its beep sounds; `newLevel` marks the beep that ends a level (the triple beep).
+ * done when its beep sounds; `newLevel` marks the beep that ends a level (the triple beep);
+ * `speed` is the level's running speed in km/h.
  */
 export function beepSchedule(levels = BEEP_LEVELS) {
   const out = []
@@ -13,7 +14,7 @@ export function beepSchedule(levels = BEEP_LEVELS) {
   for (const row of levels) {
     for (let s = 1; s <= row.shuttles; s++) {
       t = Math.round((t + row.secPerShuttle) * 1000) / 1000
-      out.push({ t, level: row.level, shuttle: s, newLevel: s === row.shuttles })
+      out.push({ t, level: row.level, shuttle: s, newLevel: s === row.shuttles, speed: row.speed })
     }
   }
   return out
@@ -43,4 +44,15 @@ export function timeTo(schedule, text) {
   const b = parseBeep(text)
   const hit = b && schedule.find(x => x.level === b.level && x.shuttle === b.shuttle)
   return hit ? hit.t : null
+}
+
+/**
+ * The live figures on the run screen, `elapsed` seconds in: shuttles done, metres run, and an
+ * estimated VO2 max in ml/kg/min from the speed of the last shuttle done (Leger's adult equation,
+ * 6.0 x km/h - 24.4). Before the first shuttle: 0, 0 and null. An estimate, never a lab figure.
+ */
+export function beepStats(schedule, elapsed) {
+  const done = positionAt(schedule, elapsed).done
+  const last = schedule[done - 1]
+  return { shuttles: done, metres: done * 20, vo2: last?.speed ? Math.round((6 * last.speed - 24.4) * 10) / 10 : null }
 }

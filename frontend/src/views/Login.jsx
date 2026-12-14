@@ -71,7 +71,7 @@ function RegisterSheet({ close }) {
   </>
 }
 
-// Why a Sign in with Apple / Google came back without a session (api/server.js socialFinish).
+// Why a Sign in with Apple / Google / Facebook came back without a session (api/server.js socialFinish).
 const SOCIAL_FAIL = {
   cancelled: 'Sign-in was cancelled.',
   expired: 'That sign-in took too long or came from somewhere else. Please try again.',
@@ -83,7 +83,7 @@ const SOCIAL_FAIL = {
 
 /**
  * BadgeFit's sign-in (PASSKEYS=0 on the server): no passkeys, just the big buttons a beginner
- * expects. Apple and Google appear once the server has their keys (api/social-login.js); the
+ * expects. Apple, Google and Facebook appear once the server has their keys (api/social-login.js); the
  * phone app sends people to the browser for those, so it shows them only on the web for now.
  */
 function SimpleLogin({ config }) {
@@ -103,7 +103,8 @@ function SimpleLogin({ config }) {
     <p className="ls-tag">{BRAND.tagline}</p>
     {social.includes('apple') && <button className="ls-btn ls-apple" onClick={() => go('apple')}><svg className="ls-apple-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C5.9 6.8 4.2 7.8 3.3 9.5c-1.9 3.3-.5 8.1 1.4 10.8.9 1.3 2 2.8 3.4 2.7 1.4-.1 1.9-.9 3.5-.9s2.1.9 3.5.9c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.5-3 1.5-3-.1 0-2.9-1.1-3-4.8ZM13.8 4.9c.7-.9 1.3-2.2 1.1-3.4-1.1 0-2.4.7-3.2 1.6-.7.8-1.3 2.1-1.1 3.3 1.2.1 2.5-.6 3.2-1.5Z"/></svg> Continue with Apple</button>}
     {social.includes('google') && <button className="ls-btn ls-google" onClick={() => go('google')}><span className="ls-g" aria-hidden="true">G</span> Continue with Google</button>}
-    {/* Members sign in with Google (or Apple), no BadgeFit password: Log in, Sign up and Forgot
+    {social.includes('facebook') && <button className="ls-btn ls-facebook" onClick={() => go('facebook')}><span className="ls-f" aria-hidden="true">f</span> Continue with Facebook</button>}
+    {/* Members sign in with Google, Apple or Facebook, no BadgeFit password: Log in, Sign up and Forgot
         password only when neither is offered, or after five taps on the shield. */}
     {(!social.length || taps >= 5) && <>
       {social.length > 0 && <div className="ls-or"><span>or</span></div>}

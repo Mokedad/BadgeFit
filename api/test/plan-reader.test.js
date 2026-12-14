@@ -38,3 +38,30 @@ test('a machine photo comes back as up to three exercise names, or a no', async 
   assert.equal((await no.read('u1', { image: img, mime: 'image/png' })).status, 422);
   assert.deepEqual(machineNames('Leg press\n\nNOT EQUIPMENT'), ['Leg press']);
 });
+
+test('with the Coach on Claude, a photo goes to the Messages API as an image block', async () => {
+  let url = null, sent = null, headers = null;
+  const r = makePlanReader({
+    keyFor: () => ({ provider: 'anthropic', key: 'sk-ant-k', base: 'https://a', model: 'claude-opus-5-5' }),
+    fetchImpl: async (u, o) => {
+      url = u; headers = o.headers; sent = JSON.parse(o.body);
+      return { ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Monday: Legs\nBack squat 4x8' }] }) };
+    }
+  });
+  assert.deepEqual(await r.read('u1', { image: img, mime: 'image/jpeg' }), { ok: true, text: 'Monday: Legs\nBack squat 4x8' });
+  assert.equal(url, 'https://a/v1/messages');
+  assert.equal(headers['x-api-key'], 'sk-ant-k');
+  assert.equal(sent.model, 'claude-opus-5-5');
+  assert.deepEqual(sent.messages[0].content[0], { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } });
+  assert.match(sent.messages[0].content[1].text, /training plan/);
+});
+
+test('with the Coach on Claude: no HEIC, a refusal or a NOT A PLAN is a no', async () => {
+  const key = () => ({ provider: 'anthropic', key: 'k', base: 'https://a', model: 'm' });
+  const reply = body => async () => ({ ok: true, status: 200, json: async () => body });
+  assert.equal((await makePlanReader({ keyFor: key, fetchImpl: reply({}) }).read('u1', { image: img, mime: 'image/heic' })).status, 400);
+  assert.equal((await makePlanReader({ keyFor: key, fetchImpl: reply({ stop_reason: 'refusal', content: [] }) }).read('u1', { image: img, mime: 'image/png' })).status, 502);
+  assert.equal((await makePlanReader({ keyFor: key, fetchImpl: reply({ content: [{ type: 'text', text: 'NOT A PLAN' }] }) }).read('u1', { image: img, mime: 'image/png' })).status, 422);
+  const bad = makePlanReader({ keyFor: key, fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'invalid x-api-key' } }) }) });
+  assert.equal((await bad.read('u1', { image: img, mime: 'image/png' })).status, 502);
+});

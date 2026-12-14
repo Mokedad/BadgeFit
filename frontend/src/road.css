@@ -178,6 +178,15 @@
 .wl-s{color:var(--label-2);font-size:17px;margin:0}
 .wl-q{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:32px;margin:0 0 8px}
 .wl-go{margin-top:22px;width:96px;height:96px;border-radius:50%;border:0;background:#ffc629;color:#3d2900;font-size:42px;display:grid;place-items:center;box-shadow:0 10px 28px rgba(255,198,41,.5);animation:rd-pulse 2.2s ease-in-out infinite}
+.wl-map{list-style:none;margin:14px 0 0;padding:0;width:100%;max-width:320px;display:flex;flex-direction:column;gap:0;text-align:left}
+.wl-map li{position:relative;display:flex;align-items:center;gap:12px;padding:7px 0;color:var(--label-2)}
+.wl-map li+li::before{content:"";position:absolute;left:19px;top:-8px;height:16px;border-left:3px dotted rgba(120,130,150,.45)}
+.wl-map li b{font-size:16px;font-weight:600}
+.wl-map li.on{color:var(--label)}
+.wl-map li.on b{font-weight:800}
+.wl-mi{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2,var(--surface));color:var(--label-2);font-weight:800;font-size:16px;box-shadow:0 2px 10px rgba(11,26,54,.07)}
+.wl-map li.on .wl-mi{background:#ffc629;color:#3d2900;font-size:20px}
+.wl-skip{margin-top:14px;border:0;background:none;color:var(--label-2);font-size:15px;text-decoration:underline;padding:10px}
 .wl-tiles{display:grid;grid-template-columns:1fr;gap:10px;width:100%;margin-top:6px}
 .wl-tiles.two{grid-template-columns:1fr 1fr}
 .wl-tile{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;border-radius:22px;padding:20px 12px;background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 2px 14px rgba(11,26,54,.07);text-align:center;min-width:0}
@@ -459,6 +468,47 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .lp-ring span{font-size:16px;font-weight:800;color:var(--label-2)}
 .lp-meta{display:flex;flex-direction:column;gap:8px}
 .lp-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:999px;border:0;background:var(--surface-2,var(--surface));color:var(--label);font-weight:800;font-size:15px}
+.lp-chip.lp-share{background:#ffc629;color:#0c1730}
+/* PCT Lite's game strip (LiteGameStrip): rank, level bar, streak, badges and the next mission. */
+.lg{margin:0 0 16px;padding:12px 14px;border-radius:20px;background:var(--surface-2,var(--surface));box-shadow:0 2px 12px rgba(11,26,54,.07)}
+.lg-top{display:flex;align-items:center;gap:8px}
+.lg-rank{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#0d1b33;color:#ffc629;font-weight:900;font-size:15px}
+.lg-rank.top{background:#ffc629;color:#0c1730}
+.lg-lvl{font-weight:800;font-size:15px}
+.lg-bar{height:8px;margin:10px 0 4px;border-radius:4px;background:rgba(120,130,150,.22);overflow:hidden}
+.lg-bar span{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ffc629,#ffdd73);transition:width .6s ease}
+.lg-xp{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--label-2)}
+.lg-mission{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border:0;border-radius:16px;background:rgba(255,198,41,.16);color:var(--label);text-align:left}
+.lg-mission-i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffc629;color:#0c1730;flex:none}
+.lg-head{display:flex;align-items:center;gap:12px}
+.lg-head .lp-ring{width:72px;height:72px;padding-top:20px}
+.lg-head .lp-ring b{font-size:26px}.lg-head .lp-ring span{font-size:13px}
+.lg-mid{flex:1;min-width:0}
+.lg-mid .lg-bar{margin:8px 0 3px}
+.lg-ibs{display:flex;flex-direction:column;gap:6px;flex:none}
+.lp-ib{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:40px;height:40px;padding:0 8px;border:0;border-radius:999px;background:rgba(120,130,150,.14);color:var(--label);font-weight:800;font-size:13px}
+.lp-ib.lp-share{background:#ffc629;color:#0c1730}
+.lg-mission b{flex:1;min-width:0;font-size:15px;line-height:1.25}
+.lg-line{display:flex;align-items:center;gap:8px;margin-top:8px}
+.lg-streak{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:14px;color:#c2410c}
+.lg-daily{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 10px;border:1.5px dashed rgba(255,198,41,.7);border-radius:999px;background:none;color:#8a5a00;font-weight:900;font-size:13px}
+.lg-daily em{font-style:normal}
+.lg-daily.done{border-style:solid;border-color:#1f9d55;background:rgba(31,157,85,.1);color:#1f9d55}
+.lg-daily:disabled{opacity:1}
+.lg-week{margin-left:auto;display:flex;gap:4px}.lg-week i{width:12px;height:12px;border-radius:50%;background:rgba(120,130,150,.3)}
+.lg-week i.on{background:#ffc629}.lg-week.met i{background:#1f9d55}
+.lg-mission em{margin-left:auto;font-style:normal;font-weight:900;color:#8a5a00;white-space:nowrap}
+/* Today's challenge and this week's three test days, one row under the mission */
+/* The one big moment after a save (components/LiteCelebrate.jsx) */
+.lc{position:fixed;left:50%;top:38%;z-index:90;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:200px;padding:22px 26px 18px;border:0;border-radius:24px;background:#0c1730;color:#fff;box-shadow:0 16px 48px rgba(0,0,0,.35);animation:lc-in .35s cubic-bezier(.2,1.4,.4,1)}
+.lc small{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffc629}
+.lc b{font-size:24px;font-weight:900}
+.lc-i{width:56px;height:56px;margin-bottom:6px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:#ffc629;color:#0c1730}
+.lc-burst{position:absolute;left:50%;top:50px;width:0;height:0}
+.lc-burst i{position:absolute;width:6px;height:14px;margin:-7px -3px;border-radius:3px;background:#ffc629;transform:rotate(var(--a)) translateY(-20px);opacity:0;animation:lc-ray .7s ease-out .1s}
+@keyframes lc-in{from{transform:translate(-50%,-50%) scale(.6);opacity:0}}
+@keyframes lc-ray{30%{opacity:1}to{transform:rotate(var(--a)) translateY(-58px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lg-bar span{transition:none}.lc,.lc-burst i{animation:none}}
 .lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .lp-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px 14px;border-radius:22px;border:2px solid transparent;
   background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 2px 12px rgba(11,26,54,.07);min-width:0}
@@ -506,6 +556,10 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .mb-tier li svg{flex:none;margin-top:3px;color:#23a35d}
 .mb-go{display:block;width:100%;min-height:52px;margin-top:16px;border:0;border-radius:16px;background:#ffc629;color:#111;font-size:17px;font-weight:900}
 .mb-later{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--label-2);font-weight:700}
+.mb-buy{display:block;width:100%;min-height:44px;margin-top:10px;border:0;border-radius:12px;background:#ffc629;color:#111;font-size:15px;font-weight:900}
+.mb-buy:disabled,.mb-later:disabled{opacity:.5}
+.mb-renew{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:15px;font-weight:700;color:inherit;border:1px solid #ffc629}
+.mb-renew svg{width:22px;height:22px;flex:none;fill:none;stroke:#ffc629;stroke-width:2}
 .pf-tiers-link{display:block;margin-top:10px}
 .pf-choice .locked small svg{vertical-align:-2px;width:14px;height:14px}
 /* PCT Lite's test run (components/TestDay.jsx, lite): jump to any test not done yet. */
@@ -551,3 +605,27 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .xs-dots i{width:7px;height:7px;border-radius:50%;background:rgba(120,130,150,.35)}
 .xs-dots i.on{width:18px;border-radius:4px;background:#ffc629}
 :root[data-theme="light"] .lr-gaps span,:root[data-theme="light"] .xs-for{color:#8a5a00}
+
+/* PCT Lite results as tabs (Ronald, 11 Dec): a badge per test that fills toward the mark and
+   turns gold on a pass; the tapped one opens its number, gap, kind of work and exercises. */
+.lr-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:4px 0 10px}
+.lr-tab{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--label-2);padding:4px 0;font-size:11px;font-weight:700;line-height:1.15;text-align:center}
+.lr-badge{position:relative;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffc629 var(--p),rgba(127,140,165,.25) 0);color:#9aa6bd}
+.lr-badge::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface-2,#16284c)}
+.lr-badge svg{position:relative;width:22px;height:22px}
+.lr-badge i{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#23a35d;color:#fff;display:grid;place-items:center}
+.lr-badge i svg{width:12px;height:12px}
+.lr-tab.try .lr-badge{color:#ffc629}
+.lr-tab.got .lr-badge{background:#ffc629;color:#0d1b33}.lr-tab.got .lr-badge::before{background:#ffc629}
+.lr-tab.on{color:var(--label)}.lr-tab.on .lr-badge{box-shadow:0 0 0 3px var(--label)}
+/* The same faded rings as the test row: green pass, yellow close, red further off. */
+.lr-tab.b-pass .lr-badge{outline:3px solid rgba(35,163,93,.5);outline-offset:3px}
+.lr-tab.b-near .lr-badge{outline:3px solid rgba(240,180,20,.5);outline-offset:3px}
+.lr-tab.b-fail .lr-badge{outline:3px solid rgba(220,60,60,.45);outline-offset:3px}
+.lr-pane{border-radius:20px;padding:14px;background:var(--surface-2,var(--surface))}
+.lr-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.lr-v{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}
+.lr-st{display:inline-flex;align-items:center;gap:4px;color:#ffc629;font-weight:800;font-size:14px;text-align:right}.lr-st.ok{color:#5fd08f}.lr-st svg{width:16px;height:16px}
+.lr-bar{display:block;height:6px;border-radius:3px;background:rgba(127,140,165,.25);margin:6px 0 10px;overflow:hidden}.lr-bar span{display:block;height:100%;background:#ffc629}
+.lr-work{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;background:rgba(255,198,41,.16);color:#ffc629;font-weight:800;font-size:13px}.lr-work svg{width:14px;height:14px}
+:root[data-theme="light"] .lr-st,:root[data-theme="light"] .lr-work{color:#8a5a00}

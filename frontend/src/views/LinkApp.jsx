@@ -1,5 +1,5 @@
 // "Link the BadgeFit app" (BadgeFit, the website): the phone app opens this page in the browser,
-// you sign in here the usual way (Google, Apple or a password), and one tap hands the app its
+// you sign in here the usual way (Google, Apple, Facebook or a password), and one tap hands the app its
 // pairing code through a badgefit:// link, so nothing is typed. The code is the same one
 // Settings → Account → "Pair the mobile app" makes (/api/pair/create).
 import { useEffect, useState } from 'react'
@@ -50,6 +50,7 @@ export default function LinkApp() {
       <p className="ls-tag">Confirm it is you to link the app.</p>
       {social.includes('google') && <button className="ls-btn ls-google" onClick={() => again('google')}><span className="ls-g" aria-hidden="true">G</span> Confirm with Google</button>}
       {social.includes('apple') && <button className="ls-btn ls-apple" onClick={() => again('apple')}>Confirm with Apple</button>}
+      {social.includes('facebook') && <button className="ls-btn ls-facebook" onClick={() => again('facebook')}><span className="ls-f" aria-hidden="true">f</span> Confirm with Facebook</button>}
     </> : need === 'password' ? <>
       <p className="ls-tag">Enter your password to link the app.</p>
       <input className="input" type="password" autoComplete="current-password" placeholder="Password" value={pw} onChange={e => setPw(e.target.value)} />

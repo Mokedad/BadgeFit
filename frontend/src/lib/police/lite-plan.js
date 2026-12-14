@@ -25,6 +25,25 @@ export const LITE_FIX = {
   beep: ['intervals', 'shuttle', 'base'],
 }
 
+// The kind of work each test needs, in two or three words, for the results tab.
+export const LITE_WORK = {
+  pushups: 'Push strength',
+  bridge: 'Core',
+  jump: 'Leg power',
+  illinois: 'Speed and turns',
+  beep: 'Running fitness',
+}
+
+/**
+ * Which test the results open on, from readiness() rows: the weakest one short of its mark,
+ * else the first not tried yet, else the first. Null when there are no rows.
+ */
+export function liteTab(rows) {
+  const list = rows || []
+  const short = list.filter(r => r.ev && !r.ev.pass).sort((a, b) => a.ev.pct - b.ev.pct)[0]
+  return (short || list.find(r => !r.ev) || list[0])?.std.id ?? null
+}
+
 // What keeps every mark once they are all reached.
 const KEEP = ['pushup', 'plank', 'intervals', 'base']
 

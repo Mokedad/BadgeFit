@@ -12,6 +12,9 @@
 //   - a first session so small it is hard to say no to, today, so the first win comes on day one;
 //   - then a pledge in your own terms, held to sign (a small, public yes: people keep to what they
 //     have said). Skippable, and it costs nothing to break.
+// Before the first tap, the way in is shown as a short road (START_STOPS): three stops, the first
+// one lit, and one Play button. A member who would rather train without a plan can skip it
+// (`onSkip`); a guest cannot, since the plan is what the guest version is for.
 // Every answer can be changed later in My PCT. Symbols first, few words.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -39,6 +42,13 @@ export const LEVELS_NOW = [
   { id: 'fit', icon: 'dumbbell', label: 'I train already', sub: '6 months or more', level: 'intermediate', runWalk: false, members: true },
 ]
 
+// The road shown on the first screen: what Play starts, and what comes after it.
+export const START_STOPS = [
+  { icon: 'clipboard', label: 'Four quick taps' },
+  { icon: 'flag', label: 'Your plan to test day' },
+  { icon: 'play', label: 'Your first 10 minutes' },
+]
+
 function Tile({ on, icon, label, sub, onClick, locked = false }) {
   return <button type="button" className={'wl-tile' + (on ? ' on' : '') + (locked ? ' locked' : '')} aria-pressed={on} onClick={onClick}>
     <span className="wl-ti" aria-hidden="true"><Icon name={locked ? 'lock' : icon} /></span>
@@ -48,9 +58,10 @@ function Tile({ on, icon, label, sub, onClick, locked = false }) {
 
 /**
  * `onBuild({ path, date, level, runWalk, time })` installs the plan; `guest` locks what needs an
- * account (the Academy path and the intermediate plan); `onLocked` explains it.
+ * account (the Academy path and the intermediate plan); `onLocked` explains it. `onSkip`, given for
+ * members only, leaves the plan for later and opens the rest of the app.
  */
-export default function Welcome({ onBuild, guest = false, onLocked }) {
+export default function Welcome({ onBuild, guest = false, onLocked, onSkip = null }) {
   const [step, setStep] = useState(0)
   const [a, setA] = useState({ path: 'pct', date: '', level: null, time: null })
   const today = todayISO()
@@ -74,10 +85,13 @@ export default function Welcome({ onBuild, guest = false, onLocked }) {
   return <div className="wl" data-step={step}>
     <div className="wl-top">{back || <span />}{dots}{skip || <span />}</div>
     {step === 0 && <div className="wl-body">
-      <div className="wl-hay"><HaydenMood mood="ready" size={170} /></div>
+      <div className="wl-hay"><HaydenMood mood="ready" size={120} /></div>
       <h1 className="wl-hi">G'day. I'm Hayden.</h1>
       <p className="wl-s">I'll get you through the PCT.</p>
+      <ol className="wl-map" aria-label="How you start">{START_STOPS.map((x, i) => <li key={x.label} className={i === 0 ? 'on' : ''}>
+        <span className="wl-mi" aria-hidden="true">{i === 0 ? <Icon name={x.icon} /> : i + 1}</span><b>{x.label}</b></li>)}</ol>
       <button type="button" className="wl-go" onClick={() => { chirp('happy'); setStep(1) }} aria-label="Start"><Icon name="play" /></button>
+      {onSkip && !guest && <button type="button" className="wl-skip" onClick={onSkip}>Skip the plan, I'll train my way</button>}
     </div>}
     {step === 1 && <div className="wl-body">
       <h2 className="wl-q">Training for</h2>

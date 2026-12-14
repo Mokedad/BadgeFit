@@ -137,6 +137,8 @@ export default function JarvisLive() {
       if (e?.data?.code === 'off') useUI.getState().toast(OFF_TEXT)
       // A guest out of questions for today still gets Hayden's answer from the plan, below.
       if (e?.data?.code === 'cap' && !useStore.getState().user) useUI.getState().toast('That is today\'s free questions with Hayden. Sign up to keep asking.')
+      // A member out of this week's free questions, or a pass's questions for today (api/passes.js).
+      if (e?.data?.code === 'allowance' && e?.data?.error) useUI.getState().toast(e.data.error)
     }
     if (closed.current) return
     // The AI could not answer (the day's allowance, the service down, no signal): Hayden answers

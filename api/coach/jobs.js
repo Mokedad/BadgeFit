@@ -230,7 +230,11 @@ export function enqueue(uid, opts) {
   // it and every other profile is refused outright — not warned. A warning would move the
   // decision onto whoever clicks past it, and the decision is about spending somebody else's
   // personal subscription.
-  const cred = cfgStore.credentialFor(uid);
+  // Hayden's chat may run on another provider than the selected one, by the asker's pass
+  // (config.askProviderFor). Everything else runs on the selected provider.
+  const tier = opts && opts.kind === 'ask' && (opts.tier === 'pass' || opts.tier === 'free') ? opts.tier : null;
+  const routed = tier ? cfgStore.askProviderFor(tier) : null;
+  const cred = cfgStore.credentialFor(uid, routed);
   if (!cred.ok) {
     if (cred.reason === 'shared-account') throw new CoachError('shared', cred.message);
     throw new CoachError('off', 'this profile has no provider account connected');
@@ -239,7 +243,7 @@ export function enqueue(uid, opts) {
   // performed, there is no job — see canDropPrivileges for why this is not a warning either.
   // A provider that spawns nothing has no process to drop, and is not refused for it.
   // Asked before the bind below: a job refused here spends nothing, so it must not bind.
-  const refusal = privilegeRefusal(adapterFor(cfgStore.load().provider));
+  const refusal = privilegeRefusal(adapterFor(routed || cfgStore.load().provider));
   if (refusal) throw new CoachError('unprivileged', refusal);
 
   // The caps, before the bind for the same reason: a job refused for the day spends nothing.
@@ -254,7 +258,8 @@ export function enqueue(uid, opts) {
 
   // Spending is what binds: a personal credential (setup token, OAuth) belongs to the first
   // profile that runs a job on it from here on; an API key binds to nobody and is shared.
-  cfgStore.bindInstanceCredential(uid);
+  // A routed question only ever spends an API key, so it binds nothing.
+  if (!routed || routed === cfgStore.load().provider) cfgStore.bindInstanceCredential(uid);
 
   // Counted at enqueue, not at completion: the cap exists to bound what one profile can spend
   // of the owner's provider account, and queueing twenty jobs spends it whether or not the
@@ -281,6 +286,7 @@ export function enqueue(uid, opts) {
     focus: opts.kind === 'adapt' && opts.focus && typeof opts.focus === 'object' ? { entry: opts.focus.entry, reason: opts.focus.reason } : null,
     activeId: opts.kind === 'adapt' && typeof opts.activeId === 'string' ? opts.activeId.slice(0, 64) : null,
     lang: payloadLib.langTag(opts.lang),              // the language the app was showing (#303)
+    tier,                                             // an ask's pass tier, set by the server (routes.js askGate)
     state: 'queued',
     startedAt: Date.now()
   };
@@ -357,7 +363,11 @@ async function execute(job) {
   if (!S.coach?.consent?.agreedAt) return finish(job, { outcome: 'failed', errorClass: 'consent' });
   if (!cfgStore.isEnabled()) return finish(job, { outcome: 'failed', errorClass: 'off' });
 
-  const cfg = cfgStore.load();
+  // A question runs on the provider its pass tier routes to, worked out again now, as a key
+  // may have been removed while it waited. The rest of the job sees that provider as selected.
+  const chosen = cfgStore.load();
+  const routed = job.tier ? cfgStore.askProviderFor(job.tier, chosen) : chosen.provider;
+  const cfg = routed === chosen.provider ? chosen : { ...chosen, provider: routed };
   const adapter = adapterFor(cfg.provider);
   if (!adapter) return finish(job, { outcome: 'failed', errorClass: 'off' });
   // The gate again, for the provider this job actually runs on: enqueue asked about the one
@@ -399,7 +409,7 @@ async function execute(job) {
 
   // An HTTPS provider has no child process, so no directory for one to live in either.
   const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
-  const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid));
+  const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid, cfg.provider), cfg.provider);
   const ctl = new AbortController();
   aborts.set(job.uid, ctl);
   try {
