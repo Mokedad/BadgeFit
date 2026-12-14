@@ -80,8 +80,11 @@ export function roadStops(S0, today) {
     if (iso === test) { stops.push(testStop(P, iso, today)); continue }
     const d = dayInfo(S, iso)
     // Joined late in the week: the plan starts on Monday, and the days till then are free.
-    if (P.start && iso < P.start && !d.trained) d.kind = 'rest'
-    if (fresh && iso === today) { const run = firstRun(P); if (run) { stops.push({ id: iso, iso, kind: 'first', name: run.name, minutes: runMinutes(run), state: 'today', run }); continue } }
+    // (A day chest first put a session on is a choice, not a free day: lib/police/chest-first.js.)
+    const chosen = P.chestFirst?.prev && iso in P.chestFirst.prev
+    if (P.start && iso < P.start && !d.trained && !chosen) d.kind = 'rest'
+    // Chest first moved the first session to tomorrow: today is the chest day as planned.
+    if (fresh && iso === today && P.chestFirst?.on !== today) { const run = firstRun(P); if (run) { stops.push({ id: iso, iso, kind: 'first', name: run.name, minutes: runMinutes(run), state: 'today', run }); continue } }
     stops.push({ id: iso, iso, kind: d.kind, name: d.kind === 'rest' ? 'Rest' : d.name, minutes: d.minutes || null, state: stateOf(d, iso, today) })
   }
   if (test && test > sun) stops.push(testStop(P, test, today))
@@ -244,7 +247,7 @@ export function musterLine(S, today, { crew = [] } = {}) {
   const d = dayInfo(S, today)
   if (left === 1) return d.trained ? `${name} tomorrow. Early night, big breakfast.` : `${name} tomorrow. Easy legs, early night.`
   // Brand new: the first session is ten minutes, and that is the whole ask.
-  if (!(S?.workouts || []).length) return "Ten minutes today. That's all it takes to start."
+  if (!(S?.workouts || []).length) return P.chestFirst?.on === today ? 'Chest today. The ten-minute run is tomorrow.' : "Ten minutes today. That's all it takes to start."
   if (d.trained) {
     const mate = crew.find(c => c.today)
     return mate ? `Done for today. ${mate.name} trained too.` : nextLine(S, today, 'Done for today.')
