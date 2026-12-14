@@ -58,6 +58,7 @@ import { CAT_ICON } from '../lib/police/start-picks.js'
 import { RUNS, CATEGORIES, runById, runForDay, runMinutes, runsThisWeek } from '../lib/police/runs.js'
 import PlanDays from '../components/PlanDays.jsx'
 import { isBadgeFit, toSignIn } from '../lib/police/guest.js'
+import { openPctLite, liteRows } from '../lib/police/pct-lite-link.js'
 import SwipeAway from '../components/SwipeAway.jsx'
 import { KitRail, Commendations } from '../components/KitRail.jsx'
 import { lastCheck } from '../lib/police/kit.js'
@@ -708,14 +709,13 @@ function DateSheet() {
 
 /** One standard, opened: where you are against the mark, every attempt (fix or take one out),
  *  log a new one, and how it is tested. The beep test has its trainer and its marks here. */
-function StdSheet({ id, openBeep, openTest, close }) {
+function StdSheet({ id, close }) {
   const S = useStore(s => s.S)
   const P = S.police || {}
   const setP = usePolice()
   const std = standardById(id)
   const latest = latestResult(P.results || [], id)
   const ev = latest ? evaluate(id, latest.v, P.beepTarget) : null
-  const [log, setLog] = useState(false)
   const t = trendLine(P.results, id, P.beepTarget)
   const mark = id === 'beep' ? `Level ${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? 'Under ' : ''}${std.min} ${std.unit === 'reps' ? 'reps' : std.unit}${std.perHand ? ' each hand' : ''}`
   return <div className="mp-ss">
@@ -727,11 +727,11 @@ function StdSheet({ id, openBeep, openTest, close }) {
       <path d={t.path} className="pf-trend-line" />
       {t.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r="4" className={d.pass ? 'pass' : ''} />)}
     </svg>}
-    <div className="mp-ss-acts">
-      <button type="button" className="ds-r" onClick={() => setLog(v => !v)} aria-label="Log a result" aria-pressed={log}><Icon name="plus" /></button>
-      <button type="button" className="ds-go" onClick={() => { close(); id === 'beep' ? openBeep() : openTest() }} aria-label={id === 'beep' ? 'Beep test trainer' : 'Weekly check'}><Icon name="play" /></button>
-    </div>
-    {log && <LogForm std={std} P={P} onDone={() => setLog(false)} />}
+    <button type="button" className="mp-lite" onClick={() => { close(); goPctLite() }} aria-label="Test in PCT Lite">
+      <span className="mp-lite-i" aria-hidden="true"><Icon name="play" /></span>
+      <span><b>Test in PCT Lite</b></span>
+      <Icon name="chevronRight" />
+    </button>
     <Attempts std={std} P={P} />
     <CourseDiagram id={id} />
     <p className="mp-src">{STANDARDS_SOURCE}</p>
@@ -781,17 +781,22 @@ function LitePct({ P, openBeep, openTest, openOne }) {
   </div>
 }
 
-function MyPct({ S, P, openBeep, openTest }) {
+// The full app's My PCT shows results only. Testing happens in PCT Lite: one button opens it
+// (the separate app once it is in the App Store, the in-app mode until then).
+function goPctLite() {
+  openPctLite({ switchMode: () => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: true } }); window.location.hash = '#/home' } })
+}
+function MyPct({ S, P }) {
   const today = todayISO()
-  const ready = readiness(P.results, P.beepTarget)
-  const due = retestDue(P.results, today)
+  const all = readiness(P.results, P.beepTarget)
+  const rows = liteRows(all.rows)
+  const passedN = rows.filter(r => r.ev?.pass).length
   const check = lastCheck(P.results)
   const stripes = stripesOf(S, today)
   const left = P.testDate ? daysUntil(P.testDate, today) : null
   const free = shiftPassFree(P, today)
   const day = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })
-  const dueText = !due.last ? 'Find your start' : due.due ? 'Due today' : `Next ${day(due.next)}`
-  const openStd = id => useUI.getState().openSheet(close => <StdSheet id={id} openBeep={openBeep} openTest={openTest} close={close} />)
+  const openStd = id => useUI.getState().openSheet(close => <StdSheet id={id} close={close} />)
   const moved = (check?.moves || []).filter(m => m.better).map(m => m.text).join(' · ')
   return <>
     <div className="mp-chips">
@@ -803,17 +808,18 @@ function MyPct({ S, P, openBeep, openTest }) {
       <button type="button" className={'mp-chip' + (hasPledged(P) ? ' pledged' : '')} onClick={openPledge} aria-label={hasPledged(P) ? 'Your pledge' : 'Make your pledge'}><Icon name="badge" />{hasPledged(P) ? 'Pledged' : 'Pledge'}</button>
     </div>
     <div className="card mp-six">
-      <div className="mp-h"><b>Your six</b><span>{ready.passed} of {ready.total} at the mark</span></div>
-      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'mp-std' + (ev?.pass ? ' at' : '')} onClick={() => openStd(std.id)}
+      <div className="mp-h"><b>Your results</b><span>{passedN} of {rows.length} at the mark</span></div>
+      {rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'mp-std' + (ev?.pass ? ' at' : '')} onClick={() => openStd(std.id)}
         aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}${ev ? (ev.pass ? ', at the pass mark' : `, ${ev.pct}% of the way`) : ''}`}>
         <b>{SHORT[std.id]}</b><span className="v">{latest ? shownValue(std.id, latest.v) : '–'}{ev?.pass && <Icon name="check" />}</span>
         <span className="bar"><span style={{ width: (ev?.pct || 0) + '%' }} /></span>
       </button>)}
       <div className="mp-f"><span>{check ? `Last check · ${day(check.at)}` : 'No check yet'}</span>{moved && <span className="mv">{moved}</span>}</div>
-      <div className="mp-tools">
-        <button type="button" className={'mp-tool' + (due.due || !due.last ? ' due' : '')} onClick={openTest}><span className="mp-ti" aria-hidden="true"><Icon name="target" /></span><b>Weekly check</b><small>{dueText}</small></button>
-        <button type="button" className="mp-tool" onClick={openBeep}><span className="mp-ti" aria-hidden="true"><Icon name="timer" /></span><b>Beep test</b><small>To the beeps</small></button>
-      </div>
+      <button type="button" className="mp-lite" onClick={goPctLite} aria-label="Test in PCT Lite">
+        <span className="mp-lite-i" aria-hidden="true"><Icon name="play" /></span>
+        <span><b>Test in PCT Lite</b><small>Beep test and your five</small></span>
+        <Icon name="chevronRight" />
+      </button>
     </div>
     {passedOf(P) && !P.tipLeft && <button type="button" className="card mp-pass" onClick={openTip}>
       <span className="mp-ti" aria-hidden="true"><Icon name="chat" /></span>
@@ -1339,7 +1345,7 @@ export default function PoliceFit() {
     </>}
     {tab === 'today' && <Today S={S} user={user} P={P} setTab={setTab} startRun={setRunning} openTest={() => setOverlay('test')} />}
     {tab === 'run' && <RunTab S={S} P={P} startRun={setRunning} />}
-    {tab === 'tests' && (calm ? (P.lite === true ? <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} openOne={id => setOverlay('test:' + id)} /> : <MyPct S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)
+    {tab === 'tests' && (calm ? (P.lite === true ? <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} openOne={id => setOverlay('test:' + id)} /> : <MyPct S={S} P={P} />)
       : <Tests S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)}
     {tab === 'plan' && <Plan S={S} P={P} />}
     {tab === 'strength' && <Strength S={S} P={P} />}

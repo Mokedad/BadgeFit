@@ -49,7 +49,8 @@ export const standardById = id => STANDARDS.find(s => s.id === id) || null
 let LITE = false
 export const setLiteMode = on => { LITE = !!on }
 export const isLiteMode = () => LITE
-export const activeStandards = () => (LITE ? STANDARDS.filter(s => s.id !== 'grip') : STANDARDS)
+// Grip is not part of the PCT any more in BadgeFit (PCT Lite tests the other five), so neither mode counts it.
+export const activeStandards = () => STANDARDS.filter(s => s.id !== 'grip')
 
 // --- beep test ---------------------------------------------------------------------------
 // The standard 20 m multistage shuttle run (Ramsbottom et al. 1988, the "beep test"): shuttles

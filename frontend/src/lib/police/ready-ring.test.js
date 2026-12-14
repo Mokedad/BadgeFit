@@ -14,33 +14,35 @@ const all = (over = {}) => [
 describe('ready ring', () => {
   it('asks for a first test when nothing is tested', () => {
     const v = readyView([])
-    expect(v).toMatchObject({ tested: false, pct: 0, passed: 0, total: 6, untested: 6, next: null })
-    expect(v.rows.map(r => r.id)).toEqual(['grip', 'bridge', 'jump', 'pushups', 'illinois', 'beep'])
+    expect(v).toMatchObject({ tested: false, pct: 0, passed: 0, total: 5, untested: 5, next: null })
+    // Grip is not counted: PCT Lite tests the other five.
+    expect(v.rows.map(r => r.id)).toEqual(['bridge', 'jump', 'pushups', 'illinois', 'beep'])
     expect(v.rows.every(r => !r.tested && !r.pass && r.pct === 0)).toBe(true)
   })
 
   it('points at what is still untested', () => {
     const v = readyView([{ id: 'pushups', v: 20, at: '2026-11-01' }])
     expect(v.tested).toBe(true)
-    expect(v.untested).toBe(5)
-    expect(v.next).toEqual({ kind: 'test', text: '5 not tested yet' })
+    expect(v.untested).toBe(4)
+    expect(v.next).toEqual({ kind: 'test', text: '4 not tested yet' })
     const one = readyView(all().filter(r => r.id !== 'illinois'))
     expect(one.next).toEqual({ kind: 'test', text: 'Test your agility' })
   })
 
   it('names the weakest standard, from where you are to the pass mark', () => {
     const v = readyView(all({ beep: '6.4', pushups: 22 }))
-    expect(v.passed).toBe(4)
+    expect(v.passed).toBe(3)
     expect(v.next).toEqual({ kind: 'work', text: 'Work on: Beep 6.4 → 7.1' })
     // One arc per standard: the passing ones full, the others part way to their pass mark.
-    expect(v.rows.find(r => r.id === 'grip')).toEqual({ id: 'grip', tested: true, pass: true, pct: 100 })
+    expect(v.rows.find(r => r.id === 'grip')).toBeUndefined()
+    expect(v.rows.find(r => r.id === 'jump')).toEqual({ id: 'jump', tested: true, pass: true, pct: 100 })
     expect(v.rows.find(r => r.id === 'pushups')).toEqual({ id: 'pushups', tested: true, pass: false, pct: 88 })
     expect(v.rows.find(r => r.id === 'beep').pct).toBeLessThan(100)
   })
 
   it('says keep it there once everything passes', () => {
     const v = readyView(all())
-    expect(v.passed).toBe(6)
+    expect(v.passed).toBe(5)
     expect(v.pct).toBe(100)
     expect(v.next.kind).toBe('keep')
   })

@@ -52,8 +52,11 @@ function Glance({ s }) {
   if (!s.iso || s.kind === 'rest' || s.kind === 'test' || s.kind === 'next') return null
   const d = dayInfo(S, s.iso)
   if (d.gym.length) {
-    const pics = d.gym.flatMap(r => r.ex).map(e => EXIDX[e.id]).filter(Boolean).slice(0, 3)
-    return pics.length ? <span className="rd-thumbs" aria-hidden="true">{pics.map((x, k) => <Thumb key={x.id + k} ex={x} />)}</span> : null
+    const all = d.gym.flatMap(r => r.ex).map(e => EXIDX[e.id]).filter(Boolean)
+    // Today: four in a square, like an iPhone folder (the fourth a +N when there are more).
+    const pics = all.slice(0, s.state === 'today' ? (all.length > 4 ? 3 : 4) : 3)
+    return pics.length ? <span className={'rd-thumbs' + (s.state === 'today' ? ' big' : '')} aria-hidden="true">{pics.map((x, k) => <Thumb key={x.id + k} ex={x} />)}
+      {s.state === 'today' && all.length > 4 && <span className="rd-more">+{all.length - 3}</span>}</span> : null
   }
   return d.runs[0] ? <RunShape run={d.runs[0]} h={14} className="rd-mini" /> : null
 }
