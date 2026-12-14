@@ -678,3 +678,44 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .lw-shape{display:block;max-width:180px;margin-top:8px}
 .lw-go{flex:none;width:58px;height:58px;border:0;border-radius:50%;background:#ffc629;color:#111;display:grid;place-items:center;font-size:24px;box-shadow:0 8px 18px -8px rgba(255,198,41,.9)}
 .lw-go:active,.lp-pc:active,.lp2 .lp-big:active{transform:scale(.96)}
+
+/* PCT Lite, 14 Dec 2026: the beep-test app's look (Ronald's screenshot): sky, big condensed numbers,
+   round outline buttons, a blue bar. Our own badge and Hayden pictures. */
+:root:has(.lp3){--lite-ink:#0d1b33;--lite-sub:#43506b}
+:root:has(.lp3) body{background:linear-gradient(180deg,#8fb3de 0%,#b9d0ec 26%,#e6edf3 52%,#c9d3b8 78%,#a9b896 100%) fixed}
+:root:has(.lp3) .calm-head{display:none}
+.lp3{color:var(--lite-ink);padding:calc(var(--sat) + 10px) 16px 130px;font-family:'Avenir Next',system-ui,-apple-system,sans-serif}
+.lp3-top{display:flex;align-items:flex-start;justify-content:space-between}
+.lp3-ctl{display:flex;gap:10px;padding-top:6px}
+.lp3-rb{width:54px;height:54px;border-radius:50%;border:2.5px solid #fff;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;font-size:24px;box-shadow:0 2px 10px rgba(13,27,51,.18)}
+.lp3-rb:active{transform:scale(.94)}
+.bm{display:inline-block;filter:drop-shadow(0 6px 12px rgba(13,27,51,.28))}
+.bm svg{width:100%;height:100%;display:block}
+.lp3-big{display:flex;align-items:flex-end;justify-content:space-between;margin:26px 2px 6px;padding:0 4px;border-left:3px solid var(--lite-ink);border-right:3px solid var(--lite-ink)}
+.lp3-big b,.lp3-stats b,.lp3-stats small,.lp3-n{font-family:'Avenir Next Condensed','Arial Narrow','Roboto Condensed',system-ui,sans-serif;text-transform:uppercase}
+.lp3-big b{font-size:68px;line-height:.9;font-weight:800;letter-spacing:.5px}
+.lp3-days{border:0;background:none;color:var(--lite-ink);font-size:46px;font-weight:300;line-height:1;padding:0;display:flex;align-items:baseline;gap:4px}
+.lp3-days small{font-size:15px;font-weight:600;color:var(--lite-sub)}
+.lp3-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:14px 0 20px}
+.lp3-stats small{display:block;font-size:15px;font-weight:800;letter-spacing:.4px}
+.lp3-stats b{display:block;font-size:22px;font-weight:500;text-transform:none;margin-top:2px}
+.lp3-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 10px;scrollbar-width:none}
+.lp3-rail::-webkit-scrollbar{display:none}
+.lp3-card{position:relative;flex:0 0 150px;scroll-snap-align:start;border:0;border-radius:24px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 24px -12px rgba(13,27,51,.35);padding:8px 12px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;color:var(--lite-ink);text-align:left}
+.lp3-card.at{background:rgba(232,250,238,.9)}
+.lp3-card .th{display:block;width:100%;height:112px}
+.lp3-card .th svg{width:100%;height:100%}
+.th-jump svg{transform:translateY(-8px)}
+.lp3-n{font-size:15px;font-weight:800;letter-spacing:.3px}
+.lp3-v{display:flex;align-items:baseline;gap:4px}
+.lp3-v b{font-size:24px;font-weight:800}
+.lp3-v small{font-size:12px;color:var(--lite-sub);font-weight:600}
+.lp3-card .lp-bar{width:100%}
+.lp3-card .lp-tick{position:absolute;top:10px;right:10px}
+/* The Lite bar: the beep-test app's blue, still a compact floating bar */
+.calm-nav.lite{background:#1e9bf0;box-shadow:0 8px 24px -8px rgba(10,80,150,.55)}
+.calm-nav.lite .lite-tab{color:rgba(255,255,255,.72)}
+.calm-nav.lite .lite-tab.on{color:#fff}
+.calm-nav.lite .lite-tab.upgrade{color:#fff}
+.calm-nav.lite .lite-tab.upgrade svg{color:#ffd54a}
+@media (prefers-reduced-motion:reduce){.lp3-rb:active{transform:none}}

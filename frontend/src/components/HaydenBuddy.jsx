@@ -14,6 +14,7 @@ import { idleAct, idleGap, welcomeAct, seasonOf, WELCOME_AFTER_MS } from '../lib
 import { EXIDX } from '../lib/exercises.js'
 import { useRun } from '../store/useRun.js'
 import HaydenBot, { HaydenMark } from './HaydenBot.jsx'
+import Say from './Say.jsx'
 
 export function HaydenToggle({ className = '' }) {
   const on = useStore(s => haydenOn(s.S))
@@ -240,7 +241,7 @@ export default function HaydenBuddy() {
     className={'hb-buddy' + (pos ? ' placed' + (pos.x < window.innerWidth / 2 ? ' say-right' : '') : ' spot-' + spot) + (peek && !pos && !holding && !dragging && !look.sym && !look.ask ? ' peek' : '') + (hop ? ' hop' : '') + (holding ? ' holding' : '') + (dragging ? ' dragging' : '') + (loc.pathname === '/workout' ? ' in-workout' : '') + (running ? ' on-run' : '')}
     onPointerDown={down} onPointerMove={moveTo} onPointerUp={up} onPointerCancel={up} onContextMenu={e => e.preventDefault()}
     aria-label="Hayden. Tap for a move, double tap to move him, hold to pick him up">
-    {look.ask ? <span className="hb-say hb-ask">{look.ask}</span> : look.sym && <span className="hb-say" aria-hidden="true">{look.sym}</span>}
+    {look.ask ? <span className="hb-say hb-ask">{look.ask}</span> : look.sym && <span className="hb-say" aria-hidden="true"><Say v={look.sym} /></span>}
     {holding && <span className="hb-ring" aria-hidden="true" />}
     <HaydenBot size={SIZE} eyes={look.eyes} pose={look.pose} act={look.act} extraGear={seasonOf().hat ? [seasonOf().hat] : []} />
   </button>

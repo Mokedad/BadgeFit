@@ -43,7 +43,8 @@ import MusicBar from '../components/MusicBar.jsx'
 import { useRun } from '../store/useRun.js'
 import { runForRoutine } from '../lib/police/run-routines.js'
 import BeepTrainer from '../components/BeepTrainer.jsx'
-import TestPhoto from '../components/TestPhoto.jsx'
+import BadgeMark from '../components/BadgeMark.jsx'
+import TestHayden from '../components/TestHayden.jsx'
 import { buildPushPlan, nudgeSettings } from '../lib/police/push-plan.js'
 import { voiceCheck } from '../lib/police/voice.js'
 import TestDay from '../components/TestDay.jsx'
@@ -60,9 +61,7 @@ import { RUNS, CATEGORIES, runById, runForDay, runMinutes, runsThisWeek } from '
 import PlanDays from '../components/PlanDays.jsx'
 import { needsPlanSetup, toSignIn } from '../lib/police/guest.js'
 import { tierOf, can } from '../lib/police/tiers.js'
-import { liteTab, LITE_EXERCISES, LITE_FIX, LITE_WORK } from '../lib/police/lite-plan.js'
 import { liteGame } from '../lib/police/lite-game.js'
-import { openExerciseSlides } from '../components/ExerciseSlides.jsx'
 import { openMembersSheet, RenewNudge } from '../components/MembersSheet.jsx'
 import { listenForLatePurchases } from '../lib/police/passes.js'
 import SwipeAway from '../components/SwipeAway.jsx'
@@ -77,7 +76,6 @@ import { openGuide } from '../components/PocketGuide.jsx'
 import { openTip } from '../components/PassItOn.jsx'
 import { stripesOf, shiftPassFree } from '../lib/police/road.js'
 import { SHORT, shownValue } from '../lib/police/ready-ring.js'
-import { shareLiteResults } from '../lib/police/share-card.js'
 import Welcome from '../components/Welcome.jsx'
 import CourseDiagram from '../components/CourseDiagram.jsx'
 import '../police.css'
@@ -764,63 +762,44 @@ function StdSheet({ id, openBeep, openTest, close }) {
 const LITE_UNIT = { kg: 'kg', s: 's', cm: 'cm', reps: '', level: '' }
 const liteShort = name => name.replace(/ \(.*\)$/, '').replace(' agility run', '')
 function LitePct({ P, openBeep, openTest, openOne }) {
+  // Cut to what matters (Ronald, 12 and 14 Dec 2026), in the style of the beep-test app he showed:
+  // a sky background, the badge, three numbers, two round buttons and a picture for each test.
+  // No XP, streaks, missions, sharing or "what to work on": the Workout tab has the plan.
   const ready = readiness(P.results, P.beepTarget)
   const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
   const mark = std => (std.id === 'beep' ? `${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? '<' : ''}${std.min}${LITE_UNIT[std.unit] ?? ''}`)
   const beep = ready.rows.find(r => r.std.id === 'beep')
   const days = left != null && left >= 0 ? left : null
-  return <div className="lp lp2">
-    <section className="lp-hero" aria-label="Your PCT">
-      <div className="lp-hero-top">
-        <button type="button" className="lp-ib" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? `Test date, ${days != null ? `${days} ${days === 1 ? 'day' : 'days'} to go` : 'passed'}. Change it` : 'Set your test date'}><Icon name="calendar" /></button>
-        {ready.rows.some(r => r.latest) && <button type="button" className="lp-ib" onClick={() => shareLiteResults(ready, m => useUI.getState().toast(m))} aria-label="Share your results"><Icon name="share" /></button>}
+  const setDate = () => useUI.getState().openSheet(() => <DateSheet />)
+  return <div className="lp lp3">
+    <div className="lp3-top">
+      <div className="lp3-ctl">
+        <button type="button" className="lp3-rb" onClick={openBeep} aria-label="Beep test"><Icon name="play" /></button>
+        <button type="button" className="lp3-rb" onClick={openTest} aria-label="All five tests"><Icon name="clipboard" /></button>
       </div>
-      <div className="lp-stats">
-        <div><small>At the mark</small><b>{ready.passed}<i>/{ready.total}</i></b></div>
-        <div><small>Beep</small><b>{beep?.latest ? shownValue('beep', beep.latest.v) : '–'}</b></div>
-        <div><small>Test in</small><b>{days != null ? days : '–'}{days != null && <i>d</i>}</b></div>
-      </div>
-      <div className="lp-go">
-        <button type="button" className="lp-big beep" onClick={openBeep} aria-label="Beep test"><Icon name="play" /><span>Beep test</span></button>
-        <button type="button" className="lp-big" onClick={openTest} aria-label="All tests"><Icon name="target" /><span>All tests</span></button>
-      </div>
-    </section>
-    <div className="lp-rail" aria-label="Your tests">
-      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-pc' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
+      <BadgeMark size={78} />
+    </div>
+    <div className="lp3-big">
+      <b>PCT</b>
+      <button type="button" className="lp3-days" onClick={setDate} aria-label={days != null ? `${days} ${days === 1 ? 'day' : 'days'} to your test. Change the date` : 'Set your test date'}>
+        {days != null ? <>{days}<small>{days === 1 ? 'day' : 'days'}</small></> : <small>Set date</small>}</button>
+    </div>
+    <div className="lp3-stats">
+      <div><small>At the mark</small><b>{ready.passed}/{ready.total}</b></div>
+      <div><small>Beep</small><b>{beep?.latest ? shownValue('beep', beep.latest.v) : '–'}</b></div>
+      <div><small>Pass</small><b>{P.beepTarget || DEFAULT_BEEP_TARGET}</b></div>
+    </div>
+    <div className="lp3-rail" aria-label="Your tests">
+      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp3-card' + (ev?.pass ? ' at' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
         aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}, pass mark ${mark(std)}${ev?.pass ? ', reached' : ''}`}>
-        <TestPhoto id={std.id} uid="rail" small />
+        <TestHayden id={std.id} />
         {ev?.pass && <i className="lp-tick" aria-hidden="true"><Icon name="check" /></i>}
-        <small className="lp-pc-n">{liteShort(std.name)}</small>
-        <b className="lp-v">{latest ? shownValue(std.id, latest.v) : '?'}</b>
-        <span className="lp-mark"><Icon name="flag" />{mark(std)}</span>
+        <span className="lp3-n">{liteShort(std.name)}</span>
+        <span className="lp3-v"><b>{latest ? shownValue(std.id, latest.v) : '–'}</b><small>/ {mark(std)}</small></span>
         <span className="lp-bar" aria-hidden="true"><span style={{ width: (ev?.pct || 0) + '%' }} /></span>
       </button>)}
     </div>
-    <LiteResults P={P} rows={ready.rows} />
   </div>
-}
-
-// Under PCT Lite's tests: the one to work on now (the furthest from its mark, else the first not
-// tried), its gap, the kind of work it needs and the exercises for it (slide cards). The test
-// cards above already show every number, so there is no second row of tests here.
-function LiteResults({ P, rows }) {
-  const tab = liteTab(rows)
-  const r = rows.find(x => x.std.id === tab)
-  if (!r) return null
-  const fix = r.ev?.pass ? (LITE_FIX[r.std.id] || []).slice(0, 1) : LITE_FIX[r.std.id] || []
-  return <section className="lr" aria-label="What to work on">
-    <h2 className="lr-h">{r.ev?.pass ? 'Keep it' : 'Work on'} · {liteShort(r.std.name)}</h2>
-    <div className="lr-pane">
-      <div className="lr-top">
-        <b className="lr-v">{r.latest ? shownValue(r.std.id, r.latest.v) : '?'}</b>
-        <span className={'lr-st' + (r.ev?.pass ? ' ok' : '')}>{r.ev ? (r.ev.pass ? <><Icon name="check" />Pass</> : gapText(r.std.id, r.latest.v, P.beepTarget)) : 'Not tried'}</span>
-      </div>
-      <span className="lr-bar" aria-hidden="true"><span style={{ width: (r.ev?.pct || 0) + '%' }} /></span>
-      <span className="lr-work"><Icon name="bolt" />{LITE_WORK[r.std.id]}</span>
-      {fix.map((id, i) => { const ex = LITE_EXERCISES[id]; return <button key={id} type="button" className="lr-ex" onClick={() => openExerciseSlides(fix, i)}>
-        <span className="lr-ex-i" aria-hidden="true"><Icon name={ex.icon} /></span><span><b>{ex.name}</b><small>{ex.dose}</small></span><Icon name="chevronRight" /></button> })}
-    </div>
-  </section>
 }
 
 function MyPct({ S, P, openBeep, openTest }) {

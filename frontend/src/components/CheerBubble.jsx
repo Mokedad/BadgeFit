@@ -11,6 +11,7 @@ import { cheerLine, cheerSummary, cheerSym } from '../lib/police/cheer-text.js'
 import { beep, beepVolume } from '../lib/police/bot-voice.js'
 import { haydenSays } from './NearbyBots.jsx'
 import { botSvg } from './HaydenBot.jsx'
+import Say from './Say.jsx'
 import { useRun } from '../store/useRun.js'
 import { ReactIcon, REACTIONS, useTapHold } from './Reactions.jsx'
 import { useFlick } from './SwipeAway.jsx'
@@ -129,7 +130,7 @@ export default function CheerBubble() {
     {rxOn ? <ReactPop c={shown} onDone={() => setShown(null)} />
       : <button type="button" className="cheer-pop-m" onClick={() => { setShown(null); window.location.hash = '#/community' }}>
         <span className="cheer-pop-bot" aria-hidden="true" dangerouslySetInnerHTML={{ __html: botSvg({ line: shown.colour, eyes: 'happy', head: true }) }} />
-        <span className="cheer-pop-t"><span className="cheer-pop-s" aria-hidden="true">{cheerSym(shown.kind)}</span>{shown.line || cheerLine(shown)}</span>
+        <span className="cheer-pop-t"><span className="cheer-pop-s" aria-hidden="true"><Say v={cheerSym(shown.kind)} /></span>{shown.line || cheerLine(shown)}</span>
       </button>}
     <Floats />
   </div>

@@ -1881,3 +1881,14 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .ag-tap.idle{box-shadow:0 0 0 0 rgba(255,198,41,.55);animation:td-press 2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.ag-tap.idle{animation:none}}
 .bt-stats span{color:#fff}
+/* Bubble symbols are our drawn icons, not emoji */
+.hb-say .icn{width:20px;height:20px;color:#14203a;stroke-width:2}
+.nb-bell .icn{width:13px;height:13px;color:#f2b81a}
+.cheer-pop-s .icn{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+/* Hayden the cartoon officer: his mouth moves when he talks, his legs bend in a squat */
+.hb-mouth{transform-box:fill-box;transform-origin:center}
+.hb-mouth.hb-talk{animation:hb-mouth .22s ease-in-out infinite alternate}
+@keyframes hb-mouth{to{transform:scaleY(.45)}}
+.hb-squat-legs{transform-origin:100px 240px;animation:hb-squatlegs 1.2s ease-in-out infinite alternate}
+@keyframes hb-squatlegs{from{transform:scaleY(1)}to{transform:scaleY(.62)}}
+@media (prefers-reduced-motion:reduce){.hb-mouth,.hb-squat-legs{animation:none}}
