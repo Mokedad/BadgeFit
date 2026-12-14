@@ -6,6 +6,7 @@
 import { screenOn } from '../lib/wakelock.js'
 import { useStore } from '../store/useStore.js'
 import Icon from './Icon.jsx'
+import BeepLane from './BeepLane.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { beepSchedule, beepStats, positionAt, scoreAt, timeTo } from '../lib/police/beep-run.js'
 import { evaluate, DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL } from '../lib/police/standards.js'
@@ -172,7 +173,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     {phase === 'count' && <div className="rp-body"><div className="rp-kind">Get ready</div><div className="rp-time">{Math.max(1, Math.ceil(-now))}</div></div>}
     {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
       <BeepBoard schedule={schedule} now={now} running />
-      <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
+      <BeepLane frac={1 - pos.shuttleLeft / pos.shuttleTotal} back={beepStats(schedule, now).shuttles % 2 === 1} />
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
     </div>}
     {phase === 'out' && <div className="rp-body"><h2>{score ? `Level ${score}` : 'No shuttles yet'}</h2></div>}
@@ -205,7 +206,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
 
     {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
       <BeepBoard schedule={schedule} now={now} running />
-      <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
+      <BeepLane frac={1 - pos.shuttleLeft / pos.shuttleTotal} back={beepStats(schedule, now).shuttles % 2 === 1} />
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
       <div className="bt-row">
         <button className="bt-pause" onClick={backLevel} aria-label="Back a level"><Icon name="chevronLeft" /></button>

@@ -8,7 +8,7 @@
 import { todayNow } from '../lib/police/today-now.js'
 import { CHIRP_LEVELS, beepVolume, beep } from '../lib/police/bot-voice.js'
 import { iconFor } from '../lib/police/emoji-icon.js'
-import { HaydenMark } from '../components/HaydenBot.jsx'
+import { HaydenMark, HaydenMood } from '../components/HaydenBot.jsx'
 import { exerciseNameFor } from '../lib/i18n-core.js'
 import { EXIDX } from '../lib/exercises.js'
 import { seenPatch, comfort } from '../lib/police/first-steps.js'
@@ -763,7 +763,8 @@ const LITE_UNIT = { kg: 'kg', s: 's', cm: 'cm', reps: '', level: '' }
 const liteShort = name => name.replace(/ \(.*\)$/, '').replace(' agility run', '')
 function LitePct({ P, openBeep, openTest, openOne }) {
   // Cut to what matters (Ronald, 12 and 14 Dec 2026), in the style of the beep-test app he showed:
-  // a sky background, the badge, three numbers, two round buttons and a picture for each test.
+  // a sky background, the badge and days to go, Hayden with the one number that matters, two small
+  // buttons and a picture for each test.
   // No XP, streaks, missions, sharing or "what to work on": the Workout tab has the plan.
   const ready = readiness(P.results, P.beepTarget)
   const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
@@ -773,21 +774,22 @@ function LitePct({ P, openBeep, openTest, openOne }) {
   const setDate = () => useUI.getState().openSheet(() => <DateSheet />)
   return <div className="lp lp3">
     <div className="lp3-top">
-      <div className="lp3-ctl">
-        <button type="button" className="lp3-rb" onClick={openBeep} aria-label="Beep test"><Icon name="play" /></button>
-        <button type="button" className="lp3-rb" onClick={openTest} aria-label="All five tests"><Icon name="clipboard" /></button>
-      </div>
-      <BadgeMark size={78} />
-    </div>
-    <div className="lp3-big">
-      <b>PCT</b>
+      <BadgeMark size={54} />
+      <b className="lp3-title">PCT</b>
       <button type="button" className="lp3-days" onClick={setDate} aria-label={days != null ? `${days} ${days === 1 ? 'day' : 'days'} to your test. Change the date` : 'Set your test date'}>
-        {days != null ? <>{days}<small>{days === 1 ? 'day' : 'days'}</small></> : <small>Set date</small>}</button>
+        <Icon name="calendar" />{days != null ? `${days} ${days === 1 ? 'day' : 'days'}` : 'Set date'}</button>
     </div>
-    <div className="lp3-stats">
-      <div><small>At the mark</small><b>{ready.passed}/{ready.total}</b></div>
-      <div><small>Beep</small><b>{beep?.latest ? shownValue('beep', beep.latest.v) : '–'}</b></div>
-      <div><small>Pass</small><b>{P.beepTarget || DEFAULT_BEEP_TARGET}</b></div>
+    <div className="lp3-hero">
+      <HaydenMood mood={ready.passed === ready.total ? 'proud' : 'ready'} size={150} />
+      <div className="lp3-say">
+        <b>{ready.passed} of {ready.total}</b>
+        <small>at the mark</small>
+        <span>Beep {beep?.latest ? shownValue('beep', beep.latest.v) : '–'} · pass {P.beepTarget || DEFAULT_BEEP_TARGET}</span>
+      </div>
+    </div>
+    <div className="lp3-go">
+      <button type="button" className="lp3-pill" onClick={openTest}><Icon name="play" />Test day</button>
+      <button type="button" className="lp3-pill w" onClick={openBeep}><Icon name="speaker" />Beep test</button>
     </div>
     <div className="lp3-rail" aria-label="Your tests">
       {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp3-card' + (ev?.pass ? ' at' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { LITE_DAYS, liteRoutine, liteDays, ensureLiteRoutine } from './lite-workout.js'
+import { LITE_DAYS, liteRoutine, liteDays, ensureLiteRoutine, weekOf, markLiteDone, litePath } from './lite-workout.js'
 import { EXIDX } from '../exercises.js'
 import { runById } from './runs.js'
 
@@ -33,5 +33,32 @@ describe('PCT Lite workout', () => {
     expect(b).not.toBe(a)
     expect(s.police.liteRoutines.d1).toBe(b)
     expect(ensureLiteRoutine(s, 'd3')).toBe(null)
+  })
+})
+
+describe('PCT Lite week path', () => {
+  it('starts each week on Monday', () => {
+    expect(weekOf('2026-12-14')).toBe('2026-12-14')
+    expect(weekOf('2026-12-20')).toBe('2026-12-14')
+    expect(weekOf('2026-12-21')).toBe('2026-12-21')
+  })
+
+  it('walks the three days, then the PCT retest, and starts again next week', () => {
+    let p = {}
+    const at = (police, iso) => litePath(police, [], iso).map(x => x.id + ':' + x.state).join(' ')
+    expect(at(p, '2026-12-15')).toBe('d1:next d2:later d3:later pct:later')
+    p = { ...p, ...markLiteDone(p, 'd1', '2026-12-15') }
+    p = { ...p, ...markLiteDone(p, 'd1', '2026-12-15') }
+    expect(p.liteWeek.done).toEqual(['d1'])
+    expect(at(p, '2026-12-16')).toBe('d1:done d2:next d3:later pct:later')
+    p = { ...p, ...markLiteDone(p, 'd2', '2026-12-16') }
+    p = { ...p, ...markLiteDone(p, 'd3', '2026-12-17') }
+    expect(at(p, '2026-12-18')).toBe('d1:done d2:done d3:done pct:next')
+    expect(at(p, '2026-12-21')).toBe('d1:next d2:later d3:later pct:later')
+  })
+
+  it('says how many tests were at the mark last time', () => {
+    const rows = [{ std: { id: 'pushups' }, ev: { pass: true, pct: 100 } }, { std: { id: 'beep' }, ev: { pass: false, pct: 40 } }]
+    expect(litePath({}, rows, '2026-12-15').at(-1)).toMatchObject({ id: 'pct', last: 1, tried: true })
   })
 })

@@ -52,3 +52,35 @@ export function ensureLiteRoutine(s, dayId) {
   s.police = { ...(s.police || {}), liteRoutines: { ...map, [dayId]: id } }
   return id
 }
+
+// The week's path (Ronald, 14 Dec 2026: like BadgeFit's "This week", three days only, then the PCT
+// again to see the improvement). A day counts as done once it is started this week; the week runs
+// Monday to Sunday. police.liteWeek = { week: 'YYYY-MM-DD' (that Monday), done: [dayId] }.
+export function weekOf(iso) {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** The day ids done this week ([] once a new week starts). */
+export const liteDone = (police, iso) => (police?.liteWeek?.week === weekOf(iso) ? police.liteWeek.done || [] : [])
+
+/** The patch for police after starting a day: marks it done for this week. */
+export function markLiteDone(police, dayId, iso) {
+  const done = liteDone(police, iso)
+  return { liteWeek: { week: weekOf(iso), done: done.includes(dayId) ? done : [...done, dayId] } }
+}
+
+/**
+ * The path: each day as done, next (the first not done) or later, then the PCT retest, which is
+ * "next" once all three days are done. `last` is how many tests were at the mark last time.
+ */
+export function litePath(police, rows, iso) {
+  const done = liteDone(police, iso)
+  const days = liteDays(rows)
+  const nextId = days.find(d => !done.includes(d.id))?.id || 'pct'
+  return [
+    ...days.map(d => ({ ...d, state: done.includes(d.id) ? 'done' : d.id === nextId ? 'next' : 'later' })),
+    { id: 'pct', state: nextId === 'pct' ? 'next' : 'later', last: (rows || []).filter(r => r.ev?.pass).length, tried: (rows || []).some(r => r.ev) },
+  ]
+}
