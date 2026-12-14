@@ -6,6 +6,19 @@
 // these timers are used by ear.
 import { speakNative } from '../rest-alert.js'
 
+// The clearest English voice the device has, for the browser's speech: a premium or enhanced
+// voice first, an Australian one before others of the same quality, never a novelty voice.
+const NOVELTY = /bells|bubbles|boing|cellos|organ|whisper|zarvox|trinoids|albert|bahh|jester|wobble|superstar|grandpa|grandma|rocko|shelley|sandy|flo|eddy|reed|junior|ralph|fred|kathy/i
+export function clearVoice(voices) {
+  const score = v => {
+    const lang = String(v?.lang || '').toLowerCase().replace('_', '-')
+    if (!lang.startsWith('en') || NOVELTY.test(v?.name || '')) return -1
+    const name = `${v?.name || ''} ${v?.voiceURI || ''}`.toLowerCase()
+    return (/premium|enhanced|natural|neural|siri/.test(name) ? 40 : 0) + (lang === 'en-au' ? 6 : lang === 'en-gb' || lang === 'en-us' ? 3 : 1) + (v.localService !== false ? 2 : 0)
+  }
+  return (voices || []).filter(v => score(v) >= 0).sort((a, b) => score(b) - score(a))[0] || null
+}
+
 /** Says `text` now, cutting off anything still being said. Resolves true when it was spoken. */
 export async function callOut(text) {
   if (!text) return false
@@ -15,7 +28,9 @@ export async function callOut(text) {
     if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false
     synth.cancel()
     const u = new SpeechSynthesisUtterance(String(text))
-    u.lang = 'en-US'; u.rate = 1.05; u.volume = 1
+    const v = clearVoice(synth.getVoices?.())
+    if (v) { u.voice = v; u.lang = v.lang } else u.lang = 'en-US'
+    u.rate = 1.05; u.volume = 1
     synth.speak(u)
     return true
   } catch { return false }
