@@ -1,5 +1,5 @@
 // PCT Lite's Workout tab, as BadgeFit's "This week" path (Ronald, 14 Dec 2026): three days joined
-// by a dotted trail, the next one a big gold Play with Hayden beside it, then the PCT again to see
+// by a dotted trail, the next one a big gold Play, then the PCT again to see
 // the improvement on last time. A gym day starts in BadgeFit's own workout screen, the run day as
 // the guided run with Hayden. Starting a day ticks it off this week (lib/police/lite-workout.js).
 import { useState } from 'react'
@@ -13,7 +13,6 @@ import { todayISO } from '../lib/format.js'
 import { beginWorkout } from '../sheets.jsx'
 import { countInRun } from './CountIn.jsx'
 import { Thumb } from './Media.jsx'
-import { HaydenMark } from './HaydenBot.jsx'
 import BadgeMark from './BadgeMark.jsx'
 import Icon from './Icon.jsx'
 import BeepTrainer from './BeepTrainer.jsx'
@@ -61,7 +60,6 @@ export default function LiteWorkout() {
             aria-label={`${pct ? 'Do the PCT again' : 'Start ' + d.name}${d.state === 'done' ? ', done this week' : ''}`}>
             {pct ? <BadgeMark size={d.state === 'next' ? 70 : 58} /> : d.state === 'next' ? <Icon name="play" /> : d.state === 'done' ? <Icon name="check" /> : <Icon name={run ? 'figureRun' : 'dumbbell'} />}
           </button>
-          {d.state === 'next' && !pct && <span className="lw-coach" style={{ left: `calc(${x}% ${right ? '-' : '+'} 64px)`, top: top + ROW / 2 - 24 }} aria-hidden="true"><HaydenMark size={44} eyes="happy" /></span>}
           <div className={'lw-lab' + (right ? ' r' : ' l')} style={{ top: top + 14 }}>
             {d.state === 'next' && <em className="lw-chip">{pct ? 'Now' : 'Next'}</em>}
             {d.state === 'done' && <em className="lw-chip done">Done</em>}

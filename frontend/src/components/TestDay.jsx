@@ -7,7 +7,7 @@
 import { screenOn } from '../lib/wakelock.js'
 import Icon from './Icon.jsx'
 import { useEffect, useRef, useState } from 'react'
-import { TEST_ORDER, REST_SEC, GRIP_SELF, restsBefore, scorable, testDaySummary, testDayLine } from '../lib/police/test-day.js'
+import { TEST_ORDER, REST_SEC, GRIP_SELF, restsBefore, scorable, testDaySummary, testDayLine, markOf, resultsText } from '../lib/police/test-day.js'
 import { standardById, evaluate, fmtResult, DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL } from '../lib/police/standards.js'
 import { say, primeSpeech, stopSpeaking } from '../lib/police/voice.js'
 import { tonePlayer } from '../lib/police/tones.js'
@@ -312,6 +312,9 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   const bandWord = { pass: 'passed', near: 'close', fail: 'not yet', skip: 'skipped' }
 
   const sum = step >= order.length ? testDaySummary(vals, target) : null
+  // For whoever ran the test for someone else: the results as plain text, one line a test.
+  const [copied, setCopied] = useState(false)
+  const copyResults = async s => { try { await navigator.clipboard.writeText(resultsText(s, new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), target)); setCopied(true) } catch { setCopied(false) } }
   // One test, or PCT Lite's five: the read-out lists only the ones in this run.
   if (sum && (only || lite)) { sum.rows = sum.rows.filter(r => order.includes(r.std.id)); sum.total = sum.rows.length }
 
@@ -373,11 +376,14 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
       <div className="rp-emoji"><Icon name={sum.passed === sum.total ? 'trophy' : 'clipboard'} /></div>
       <h2>{sum.passed} of {sum.tested} passed</h2>
       <div className="td-sum">{sum.rows.map(r => <div key={r.std.id} className="td-row">
-        <span>{shortName(r.std.name)}</span>
+        <span>{shortName(r.std.name)}{lite && r.ev && <small className="td-mark">mark {markOf(r.std, target)}</small>}</span>
         <b className={r.ev ? (r.ev.pass ? 'pass' : 'fail') : ''}>{r.ev ? <>{fmtResult(r.std.id, r.v)} <Icon name={r.ev.pass ? 'check' : 'xmark'} /></> : 'skipped'}</b>
       </div>)}</div>
-      {sum.weakest && <p className="rp-sub">Biggest gap: <b>{sum.weakest.std.name}</b>. Hayden will put the work there.</p>}
-      {sum.tested > 0 && <button className="pf-go bt-start" onClick={() => { writeDraft(null); onSave(vals) }} aria-label="Save all to PCT"><Icon name="check" /></button>}
+      {sum.weakest && <p className="rp-sub">Biggest gap: <b>{sum.weakest.std.name}</b>.{lite ? '' : ' Hayden will put the work there.'}</p>}
+      <div className="td-end">
+        {sum.tested > 0 && lite && <button className="td-copy" onClick={() => copyResults(sum)}><Icon name={copied ? 'check' : 'clipboard'} />{copied ? 'Copied' : 'Copy results'}</button>}
+        {sum.tested > 0 && <button className="pf-go bt-start" onClick={() => { writeDraft(null); onSave(vals) }} aria-label="Save all to PCT"><Icon name="check" /></button>}
+      </div>
       
     </div>}
   </div>
