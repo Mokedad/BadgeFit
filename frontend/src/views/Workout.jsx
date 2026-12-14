@@ -1169,7 +1169,8 @@ function JarvisMic({ coach }) {
 function ActiveWorkout() {
   const bfUser = useStore(s => s.user)
   const bfGuest = isBadgeFitGuest(useStore(s => s.S), null, bfUser)
-  const bfOn = useStore(s => !!s.S.police?.level)
+  // BadgeFit, and PCT Lite (its Workout tab runs in the same lean screen).
+  const bfOn = useStore(s => !!s.S.police?.level || s.S.police?.lite === true)
   const bfPlain = bfOn && !bfUser?.admin
   const nav = useNavigate()
   const S = useStore(s => s.S)

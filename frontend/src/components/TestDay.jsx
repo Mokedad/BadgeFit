@@ -284,16 +284,28 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   const lastOne = order.every((x, i) => i === step || vals[x] != null)
   const skip = () => { setSkipped(o => ({ ...o, [id]: true })); next() }
   // No buttons under the card: a swipe to the left moves on, to the next test once this one has a
-  // score, else it skips it (a grey ring). By finger or mouse. The tap that ends a swipe starts nothing.
+  // score, else it skips it (a grey ring); a swipe to the right goes back to the test before. By
+  // finger or mouse, anywhere on the card. iOS hands a sideways drag to the page's own scrolling
+  // (pointercancel, and no pointerup) unless the card says it only scrolls up and down
+  // (touch-action: pan-y, police.css), so the last point seen while moving counts too, and touch
+  // events stand in where pointer events never arrive. The tap that ends a swipe starts nothing.
   const swipe = useRef(null), swiped = useRef(0)
   const scored = v != null && scorable(id, v, target)
-  const onPointerDown = e => { swipe.current = { x: e.clientX, y: e.clientY } }
-  const onPointerUp = e => {
-    const a = swipe.current; swipe.current = null
-    if (!a) return
-    const dx = e.clientX - a.x, dy = e.clientY - a.y
-    if (dx < -70 && Math.abs(dy) < 60) { swiped.current = performance.now(); if (scored) next(); else if (order.length > 1) skip() }
+  const back = () => { if (step > 0) { swiped.current = performance.now(); goTo(step - 1) } }
+  const swipeFrom = (a, x, y) => {
+    if (!a || performance.now() - swiped.current < 350) return
+    const dx = x - a.x, dy = y - a.y
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return
+    swiped.current = performance.now()
+    if (dx < 0) { if (scored) next(); else if (order.length > 1) skip() } else back()
   }
+  const onPointerDown = e => { swipe.current = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY } }
+  const onPointerMove = e => { if (swipe.current) { swipe.current.lx = e.clientX; swipe.current.ly = e.clientY } }
+  const onPointerUp = e => { const a = swipe.current; swipe.current = null; swipeFrom(a, e.clientX, e.clientY) }
+  const onPointerCancel = () => { const a = swipe.current; swipe.current = null; if (a) swipeFrom(a, a.lx, a.ly) }
+  const touch = useRef(null)
+  const onTouchStart = e => { const t = e.touches?.[0]; touch.current = t ? { x: t.clientX, y: t.clientY } : null }
+  const onTouchEnd = e => { const t = e.changedTouches?.[0]; const a = touch.current; touch.current = null; if (t) swipeFrom(a, t.clientX, t.clientY) }
   const onClickCapture = e => { if (performance.now() - swiped.current < 400) { e.preventDefault(); e.stopPropagation() } }
   // Each finished test's ring: green pass, yellow close, red further off, grey skipped.
   const ring = x => { const b = vals[x] != null ? testBand(x, vals[x], target) : null; return b || (skipped[x] ? 'skip' : '') }
@@ -347,13 +359,13 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
           onClick={() => i !== step && goTo(i)} aria-label={`${shortName(standardById(x).name)}${b ? ', ' + bandWord[b] : ''}`} aria-current={i === step ? 'step' : undefined}>
           <span className="tw-pic"><TestPhoto id={x} uid="th" small /></span><small>{thumbName(x)}</small></button> })}</div>
       </>}
-      <div className="rp-body td-step tf tw-card" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null }} onClickCapture={onClickCapture}>
+      <div className="rp-body td-step tf tw-card" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClickCapture={onClickCapture}>
         <TestPhoto id={id} />
         <h2 className="tf-name">{shortName(std.name)}</h2>
         <p className="tf-line">{testLine(id)}</p>
         <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => { markStart(); setBeep(true) }} onBegin={markStart} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} /></div>
         {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
-        {scored && <p className="tw-swipe" aria-hidden="true"><Icon name="chevronLeft" />{lastOne ? 'Swipe to finish' : 'Swipe for the next test'}</p>}
+        {(scored || step > 0) && <p className="tw-swipe" aria-hidden="true">{scored ? <><Icon name="chevronLeft" />{lastOne ? 'Swipe left to finish' : 'Swipe left for the next test'}</> : 'Swipe right to go back'}</p>}
       </div>
     </>}
 

@@ -36,7 +36,8 @@ export default function TabBar({ onStart }) {
   const trouble = useConnectionTrouble()
   if (!user && !isGuest) return null
   // BadgeFit with a plan: its own bar, the same on every screen (components/CalmNav.jsx).
-  if (S.police?.start) return <CalmNav />
+  // PCT Lite gets its three tabs from there too, with or without a plan.
+  if (S.police?.start || S.police?.lite === true) return <CalmNav />
   // BadgeFit before a plan is set up: the setup page has no bar of its own to move from. A member
   // who skipped the plan gets the full bar.
   if (isBadgeFit(S, config) && !DEMO && !S.police?.noPlan) return null

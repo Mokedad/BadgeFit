@@ -43,7 +43,7 @@ import MusicBar from '../components/MusicBar.jsx'
 import { useRun } from '../store/useRun.js'
 import { runForRoutine } from '../lib/police/run-routines.js'
 import BeepTrainer from '../components/BeepTrainer.jsx'
-import LiteCelebrate, { celebrateLite } from '../components/LiteCelebrate.jsx'
+import TestPhoto from '../components/TestPhoto.jsx'
 import { buildPushPlan, nudgeSettings } from '../lib/police/push-plan.js'
 import { voiceCheck } from '../lib/police/voice.js'
 import TestDay from '../components/TestDay.jsx'
@@ -60,9 +60,8 @@ import { RUNS, CATEGORIES, runById, runForDay, runMinutes, runsThisWeek } from '
 import PlanDays from '../components/PlanDays.jsx'
 import { needsPlanSetup, toSignIn } from '../lib/police/guest.js'
 import { tierOf, can } from '../lib/police/tiers.js'
-import { testBand } from '../lib/police/test-band.js'
-import { litePlan, liteTab, LITE_EXERCISES, LITE_FIX, LITE_WORK } from '../lib/police/lite-plan.js'
-import { liteGame, gains } from '../lib/police/lite-game.js'
+import { liteTab, LITE_EXERCISES, LITE_FIX, LITE_WORK } from '../lib/police/lite-plan.js'
+import { liteGame } from '../lib/police/lite-game.js'
 import { openExerciseSlides } from '../components/ExerciseSlides.jsx'
 import { openMembersSheet, RenewNudge } from '../components/MembersSheet.jsx'
 import { listenForLatePurchases } from '../lib/police/passes.js'
@@ -758,103 +757,60 @@ function StdSheet({ id, openBeep, openTest, close }) {
   </div>
 }
 
-// PCT Lite's PCT tab: a game board, not a page. A score at the top, one card per standard
-// (symbol, your number, the mark, a tick once you reach it), and two big buttons. Few words.
-const LITE_ICON = { grip: 'grip', bridge: 'stopwatch', jump: 'arrowUp', pushups: 'arm', illinois: 'shuffle', beep: 'speaker' }
+// PCT Lite's PCT tab, light and visual like a beep test app: three big numbers (tests at the
+// mark, your beep level, days to the test) with the date and share as small icons, two round-cornered
+// buttons (the beep test, all tests), then each test as a picture card in a row you swipe through.
+// No XP, ranks, streaks or missions: only what gets you through the test.
 const LITE_UNIT = { kg: 'kg', s: 's', cm: 'cm', reps: '', level: '' }
+const liteShort = name => name.replace(/ \(.*\)$/, '').replace(' agility run', '')
 function LitePct({ P, openBeep, openTest, openOne }) {
   const ready = readiness(P.results, P.beepTarget)
   const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
   const mark = std => (std.id === 'beep' ? `${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? '<' : ''}${std.min}${LITE_UNIT[std.unit] ?? ''}`)
-  const game = liteGame(P.results, todayISO(), P.beepTarget)
-  return <div className="lp">
-    <LiteGameStrip game={game} ready={ready} openOne={id => (id === 'beep' ? openBeep() : openOne(id))}
-      date={<button type="button" className="lp-ib" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? `Test date, ${left != null && left >= 0 ? `${left} ${left === 1 ? 'day' : 'days'} to go` : 'passed'}. Change it` : 'Set your test date'}>
-        <Icon name="calendar" />{left != null && left >= 0 && <b>{left}d</b>}</button>}
-      share={ready.rows.some(r => r.latest) && <button type="button" className="lp-ib lp-share" onClick={() => shareLiteResults(ready, m => useUI.getState().toast(m), game.rank)} aria-label="Share your results"><Icon name="share" /></button>} />
-    <LiteCelebrate />
-    <div className="lp-grid">
-      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-card' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
+  const beep = ready.rows.find(r => r.std.id === 'beep')
+  const days = left != null && left >= 0 ? left : null
+  return <div className="lp lp2">
+    <section className="lp-hero" aria-label="Your PCT">
+      <div className="lp-hero-top">
+        <button type="button" className="lp-ib" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? `Test date, ${days != null ? `${days} ${days === 1 ? 'day' : 'days'} to go` : 'passed'}. Change it` : 'Set your test date'}><Icon name="calendar" /></button>
+        {ready.rows.some(r => r.latest) && <button type="button" className="lp-ib" onClick={() => shareLiteResults(ready, m => useUI.getState().toast(m))} aria-label="Share your results"><Icon name="share" /></button>}
+      </div>
+      <div className="lp-stats">
+        <div><small>At the mark</small><b>{ready.passed}<i>/{ready.total}</i></b></div>
+        <div><small>Beep</small><b>{beep?.latest ? shownValue('beep', beep.latest.v) : '–'}</b></div>
+        <div><small>Test in</small><b>{days != null ? days : '–'}{days != null && <i>d</i>}</b></div>
+      </div>
+      <div className="lp-go">
+        <button type="button" className="lp-big beep" onClick={openBeep} aria-label="Beep test"><Icon name="play" /><span>Beep test</span></button>
+        <button type="button" className="lp-big" onClick={openTest} aria-label="All tests"><Icon name="target" /><span>All tests</span></button>
+      </div>
+    </section>
+    <div className="lp-rail" aria-label="Your tests">
+      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp-pc' + (ev?.pass ? ' at' : latest ? ' on' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
         aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}, pass mark ${mark(std)}${ev?.pass ? ', reached' : ''}`}>
+        <TestPhoto id={std.id} uid="rail" small />
         {ev?.pass && <i className="lp-tick" aria-hidden="true"><Icon name="check" /></i>}
-        <span className="lp-ico" aria-hidden="true"><Icon name={LITE_ICON[std.id] || 'target'} /></span>
+        <small className="lp-pc-n">{liteShort(std.name)}</small>
         <b className="lp-v">{latest ? shownValue(std.id, latest.v) : '?'}</b>
         <span className="lp-mark"><Icon name="flag" />{mark(std)}</span>
         <span className="lp-bar" aria-hidden="true"><span style={{ width: (ev?.pct || 0) + '%' }} /></span>
       </button>)}
     </div>
-    <div className="lp-go">
-      <button type="button" className="lp-big beep" onClick={openBeep} aria-label="Beep test"><Icon name="play" /><span>Beep</span></button>
-      <button type="button" className="lp-big" onClick={openTest} aria-label="Test yourself"><Icon name="target" /><span>Test</span></button>
-    </div>
     <LiteResults P={P} rows={ready.rows} />
   </div>
 }
 
-// PCT Lite's top card (lib/police/lite-game.js), lean: the ring of tests at the mark beside the
-// rank, level and XP bar, the date and share as icons, one mission to tap, then one line for the
-// weekly streak, today's small challenge and this week's test days. No badge shelf.
-function LiteGameStrip({ game, ready, date, share, openOne }) {
-  const { mission, daily, week } = game
-  return <section className="lg" aria-label="Your rank">
-    <div className="lg-head">
-      <div className="lp-ring" style={{ '--p': ready.pct }} aria-label={`${ready.passed} of ${ready.total} at the pass mark`}><b>{ready.passed}</b><span>/{ready.total}</span></div>
-      <div className="lg-mid">
-        <div className="lg-top">
-          <span className={'lg-rank' + (game.allPass ? ' top' : '')}><Icon name="shield" />{game.rank}</span>
-          <span className="lg-lvl">L{game.level}</span>
-        </div>
-        <div className="lg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={game.levelPct} aria-label={`Level ${game.level}, ${game.xp} XP, ${game.toNext} XP to level ${game.level + 1}`}>
-          <span style={{ width: game.levelPct + '%' }} /></div>
-        <div className="lg-xp"><span>{game.xp} XP</span><span>+{game.toNext}</span></div>
-      </div>
-      <div className="lg-ibs">{date}{share}</div>
-    </div>
-    {mission && <button type="button" className="lg-mission" onClick={() => openOne(mission.id)} aria-label={`Next mission: ${mission.text}, ${mission.xp} XP`}>
-      <span className="lg-mission-i" aria-hidden="true"><Icon name="target" /></span>
-      <b>{mission.text}</b><em>+{mission.xp}</em></button>}
-    <div className="lg-line">
-      <span className="lg-streak" aria-label={`${game.streak} ${game.streak === 1 ? 'week' : 'weeks'} in a row`}><Icon name="flame" />{game.streak}</span>
-      <button type="button" className={'lg-daily' + (daily.done ? ' done' : '')} onClick={() => daily.id && !daily.done && openOne(daily.id)} disabled={daily.done || !daily.id}
-        aria-label={daily.done ? 'Daily challenge done' : `Daily challenge: ${daily.text}, ${daily.xp} XP`}>
-        <Icon name={daily.done ? 'check' : 'bolt'} />{!daily.done && <em>+{daily.xp}</em>}</button>
-      <span className={'lg-week' + (week.met ? ' met' : '')} aria-label={`This week: ${week.days} of ${week.goal} test days${week.met ? ', goal met' : `, ${week.xp} XP at ${week.goal}`}`}>
-        {Array.from({ length: week.goal }, (_, i) => <i key={i} className={i < week.days ? 'on' : ''} />)}</span>
-    </div>
-  </section>
-}
-
-// One short cheer after a PCT Lite save: what was saved, then XP, bests, badges, rank or level,
-// and the biggest of those shown big for a moment (components/LiteCelebrate.jsx).
-const liteCheer = (said, before, after, P) => {
-  const g = gains(before, after, todayISO(), P.beepTarget)
-  if (g.celebrate) celebrateLite(g.celebrate)
-  return g.line ? `${said}  ·  ${g.line}` : said
-}
-
-// Under PCT Lite's board: one tab per test (a badge that fills as you get closer, gold once you
-// reach the mark). A tap shows that test's number, the gap, the kind of work it needs and the
-// exercises for it (slide cards). Few words: the tabs carry the overview. Then the way into the
-// full BadgeFit plan, where the results come along.
+// Under PCT Lite's tests: the one to work on now (the furthest from its mark, else the first not
+// tried), its gap, the kind of work it needs and the exercises for it (slide cards). The test
+// cards above already show every number, so there is no second row of tests here.
 function LiteResults({ P, rows }) {
-  const plan = litePlan(rows)
-  const [pick, setPick] = useState(null)
-  const tab = pick || liteTab(rows)
-  const toBadgeFit = () => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: false } }); window.location.hash = '#/home' }
+  const tab = liteTab(rows)
   const r = rows.find(x => x.std.id === tab)
-  const fix = r ? (r.ev?.pass ? (LITE_FIX[r.std.id] || []).slice(0, 1) : LITE_FIX[r.std.id] || []) : []
-  const short = name => name.replace(/ \(.*\)$/, '').replace(' agility run', '')
-  return <section className="lr" aria-label="Your results">
-    <h2 className="lr-h">Your results</h2>
-    {plan.kind === 'empty' && <p className="lr-sub">Do any test and your plan builds here.</p>}
-    <div className="lr-tabs" role="tablist" aria-label="Tests">
-      {rows.map(({ std, latest, ev }) => <button key={std.id} type="button" role="tab" aria-selected={std.id === tab}
-        className={'lr-tab' + (std.id === tab ? ' on' : '') + (ev?.pass ? ' got' : latest ? ' try' : '') + (latest ? ' b-' + testBand(std.id, latest.v, P.beepTarget) : '')} style={{ '--p': (ev?.pct || 0) + '%' }}
-        onClick={() => setPick(std.id)} aria-label={`${short(std.name)}: ${ev ? (ev.pass ? 'pass mark reached' : `${ev.pct}% of the mark`) : 'not tried'}`}>
-        <span className="lr-badge" aria-hidden="true"><Icon name={LITE_ICON[std.id] || 'target'} />{ev?.pass && <i><Icon name="check" /></i>}</span>
-        <small>{short(std.name)}</small></button>)}
-    </div>
-    {r && <div className="lr-pane" role="tabpanel" aria-label={short(r.std.name)}>
+  if (!r) return null
+  const fix = r.ev?.pass ? (LITE_FIX[r.std.id] || []).slice(0, 1) : LITE_FIX[r.std.id] || []
+  return <section className="lr" aria-label="What to work on">
+    <h2 className="lr-h">{r.ev?.pass ? 'Keep it' : 'Work on'} · {liteShort(r.std.name)}</h2>
+    <div className="lr-pane">
       <div className="lr-top">
         <b className="lr-v">{r.latest ? shownValue(r.std.id, r.latest.v) : '?'}</b>
         <span className={'lr-st' + (r.ev?.pass ? ' ok' : '')}>{r.ev ? (r.ev.pass ? <><Icon name="check" />Pass</> : gapText(r.std.id, r.latest.v, P.beepTarget)) : 'Not tried'}</span>
@@ -863,12 +819,7 @@ function LiteResults({ P, rows }) {
       <span className="lr-work"><Icon name="bolt" />{LITE_WORK[r.std.id]}</span>
       {fix.map((id, i) => { const ex = LITE_EXERCISES[id]; return <button key={id} type="button" className="lr-ex" onClick={() => openExerciseSlides(fix, i)}>
         <span className="lr-ex-i" aria-hidden="true"><Icon name={ex.icon} /></span><span><b>{ex.name}</b><small>{ex.dose}</small></span><Icon name="chevronRight" /></button> })}
-    </div>}
-    <button type="button" className="lr-cta" onClick={toBadgeFit}>
-      <span className="lr-cta-i" aria-hidden="true"><Icon name="star" /></span>
-      <span><b>Train it in BadgeFit</b><small>Your full plan to test day.</small></span>
-      <Icon name="chevronRight" />
-    </button>
+    </div>
   </section>
 }
 
@@ -1358,7 +1309,7 @@ export default function PoliceFit() {
   const setTab = v => setParams(v === 'today' ? {} : { tab: v }, { replace: true })
   const setP = usePolice()
   // With a plan set up the hub wears the calm look: one title, the one bar, no tabs of its own.
-  const calm = !!P.start
+  const calm = !!P.start || P.lite === true
   // A guest (no account) answers the same four questions (components/Welcome.jsx); the Academy
   // path and the intermediate plan wait for an account.
   const isGuest = !user && !DEMO
@@ -1413,7 +1364,7 @@ export default function PoliceFit() {
       const ev = evaluate('beep', v, P.beepTarget || DEFAULT_BEEP_TARGET)
       const best = (P.results || []).some(r => r.id === 'beep') && bestResult([...(P.results || []), entry], 'beep') === entry
       setP(p => ({ results: [...(p.results || []), entry] }))
-      setOverlay(null); useUI.getState().toast(P.lite === true ? liteCheer(`Beep test ${v} saved`, P.results || [], [...(P.results || []), entry], P) : `Beep test ${v} saved`)
+      setOverlay(null); useUI.getState().toast(`Beep test ${v} saved`)
       if (best) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       if (ev?.pass || best) shareWin(winText({ kind: 'result', name: 'Beep test', value: fmtResult('beep', v), pass: ev?.pass, best }))
     }} />}
@@ -1421,7 +1372,7 @@ export default function PoliceFit() {
       const add = testDayResults(vals, todayISO(), P.beepTarget || DEFAULT_BEEP_TARGET)
       setP(p => ({ results: [...(p.results || []), ...add] }))
       const said = `${add.length} ${add.length === 1 ? "result" : "results"} saved`
-      setOverlay(null); setTab('tests'); useUI.getState().toast(P.lite === true ? liteCheer(said, P.results || [], [...(P.results || []), ...add], P) : said)
+      setOverlay(null); setTab('tests'); useUI.getState().toast(said)
       if (bestsOn([...(P.results || []), ...add], todayISO()).length) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       const { passed: passing, total } = readiness([...(P.results || []), ...add], P.beepTarget)
       if (add.length) shareWin(`Test day done: ${passing} of ${total} standards passing. ${passing === total ? 'Ready for the real thing!' : 'Back to work on the rest.'}`, 'win', `test:${todayISO()}`)
