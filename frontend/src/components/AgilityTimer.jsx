@@ -127,7 +127,7 @@ export default function AgilityTimer({ mark = 20, ghost = null, onStart, onStop 
     <button type="button" className={'td-press ag-tap' + (running ? ' run' : ' idle')} onClick={running ? tapStop : start}
       aria-label={running ? (phase === 'run' ? 'Stop' : 'Cancel') : phase === 'done' ? 'Run again' : 'Start the timer'}>
       <span className={'rp-time td-time' + (shown.over ? ' over' : '')} aria-live="polite">
-        {phase === 'getset' ? <small className="ag-set">Get set</small> : phase === 'count' ? shown.n : <>{(phase === 'done' && shown.over ? mark : shown.el).toFixed(1)}<small>{!running && <Icon name={phase === 'done' ? 'reset' : 'play'} />}{phase === 'run' && <Icon name="stop" />}s</small></>}
+        {phase === 'getset' ? <small className="ag-set">Get set</small> : phase === 'count' ? shown.n : <>{(phase === 'done' && shown.over ? mark : shown.el).toFixed(1)}<small>{!running && <Icon name={phase === 'done' ? 'reset' : 'play'} />}{phase === 'run' && <Icon name="check" />}s</small></>}
       </span></button>
     {phase === 'done' && shown.over && <p className="rp-sub">Time is up at {mark} s.</p>}
     {phase === 'done' && shown.by != null && <p className="ag-beat">You beat your best by {shown.by.toFixed(1)} s</p>}

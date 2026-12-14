@@ -24,7 +24,6 @@ const wantsStop = c => c === 'pause' || c === 'toggle'
 import BeepTrainer from './BeepTrainer.jsx'
 import TestPhoto from './TestPhoto.jsx'
 import { testLine, stepLabel, shortName } from '../lib/police/test-screen.js'
-import { testBand } from '../lib/police/test-band.js'
 import AgilityTimer from './AgilityTimer.jsx'
 import '../police.css'
 
@@ -75,10 +74,10 @@ function HoldTimer({ goal = 90, onStop, onBegin }) {
   const idle = t0 == null && cd == null
   return <div className="td-sw">
     <button type="button" className={'td-ring td-press' + (cd != null ? ' cd' : idle ? ' idle' : ' run')} style={{ '--p': `${(el / goal) * 100}%` }}
-      onClick={cd != null ? cancel : idle ? begin : drop} aria-label={cd != null ? 'Cancel' : idle ? `Start ${goal} seconds` : 'Dropped'}>
+      onClick={cd != null ? cancel : idle ? begin : drop} aria-label={cd != null ? 'Cancel' : idle ? `Start ${goal} seconds` : 'Done'}>
       {cd != null
         ? <span className="rp-time td-time" aria-live="assertive">{cd}<small>Get ready</small></span>
-        : <span className="rp-time td-time">{Math.floor(el)}<small>{idle ? <Icon name="play" /> : <Icon name="stop" />}{goal} s</small></span>}</button>
+        : <span className="rp-time td-time">{Math.floor(el)}<small>{idle ? <Icon name="play" /> : <Icon name="check" />}{goal} s</small></span>}</button>
   </div>
 }
 
@@ -124,7 +123,7 @@ function PushupRing({ goal = 25, value, onChange, onBegin }) {
       aria-label={phase === 'cd' ? 'Cancel' : phase === 'idle' ? `Start ${goal} push-ups` : taps ? `Rep. ${reps} so far` : `Done, ${reps} push-ups`}>
       {phase === 'cd'
         ? <span className="rp-time td-time" aria-live="assertive">{cd ?? COUNTDOWN[0]}<small>Get ready</small></span>
-        : <span className="rp-time td-time">{n}<small>{phase === 'idle' ? <Icon name="play" /> : !taps && <Icon name="stop" />}/ {goal}</small></span>}</button>
+        : <span className="rp-time td-time">{n}<small>{phase === 'idle' ? <Icon name="play" /> : !taps && <Icon name="check" />}/ {goal}</small></span>}</button>
     {phase === 'go' && taps && <p className="rp-hint">Tap the circle for each rep</p>}
   </div>
 }
@@ -174,7 +173,7 @@ function JumpMeter({ value, onResult, onBegin }) {
       {phase === 'ready'
         ? <span className="rp-time td-time" aria-live="assertive">{cd}<small>Get ready</small></span>
         : phase === 'jump'
-          ? <span className="rp-time td-time td-word" aria-live="assertive">Jump!</span>
+          ? <span className="rp-time td-time td-word" aria-live="assertive">Jump!<small><Icon name="check" />Tap when done</small></span>
           : <span className="rp-time td-time">{cm ? `≈${cm}` : 0}<small><Icon name={cm ? 'reset' : 'play'} />cm</small></span>}</button>
     {phase === 'none' && <p className="rp-hint">This phone cannot feel the jump. Swipe left to skip it.</p>}
   </div>
@@ -307,9 +306,10 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   const onTouchStart = e => { const t = e.touches?.[0]; touch.current = t ? { x: t.clientX, y: t.clientY } : null }
   const onTouchEnd = e => { const t = e.changedTouches?.[0]; const a = touch.current; touch.current = null; if (t) swipeFrom(a, t.clientX, t.clientY) }
   const onClickCapture = e => { if (performance.now() - swiped.current < 400) { e.preventDefault(); e.stopPropagation() } }
-  // Each finished test's ring: green pass, yellow close, red further off, grey skipped.
-  const ring = x => { const b = vals[x] != null ? testBand(x, vals[x], target) : null; return b || (skipped[x] ? 'skip' : '') }
-  const bandWord = { pass: 'passed', near: 'close', fail: 'not yet', skip: 'skipped' }
+  // Each test in the row: ticked once it has a score, grey if skipped. No red, yellow or green
+  // scoring on the rings (Ronald, 14 Dec 2026): the result reads against its mark at the end.
+  const ring = x => (vals[x] != null ? 'done' : skipped[x] ? 'skip' : '')
+  const bandWord = { done: 'done', skip: 'skipped' }
 
   const sum = step >= order.length ? testDaySummary(vals, target) : null
   // For whoever ran the test for someone else: the results as plain text, one line a test.

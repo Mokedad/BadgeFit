@@ -1807,9 +1807,8 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .tw-pic{display:block;width:60px;height:60px;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 1px 6px rgba(13,27,51,.12)}
 .tw-th small{font-size:inherit;white-space:nowrap}
 /* Finished tests: a faded ring. Green pass, yellow close, red further off, grey skipped. */
-.tw-th.b-pass .tw-pic{box-shadow:0 0 0 3px rgba(35,163,93,.45)}
-.tw-th.b-near .tw-pic{box-shadow:0 0 0 3px rgba(240,180,20,.5)}
-.tw-th.b-fail .tw-pic{box-shadow:0 0 0 3px rgba(220,60,60,.42)}
+.tw-th.b-done .tw-pic{box-shadow:0 0 0 3px #ffc629}
+.tw-th.b-done small::after{content:' \2713'}
 .tw-th.b-skip .tw-pic{box-shadow:0 0 0 3px rgba(130,140,160,.4)}
 .tw-th.b-skip .tw-pic{filter:grayscale(1);opacity:.75}
 .tw-th.on{color:#0d1b33}.tw-th.on .tw-pic{box-shadow:0 0 0 3px #ffc629,0 1px 6px rgba(13,27,51,.12)}
@@ -1832,8 +1831,7 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .tw-card .td-alt{border-color:#ffc629;color:#0d1b33}
 .tw-card .td-qb{border-color:rgba(13,27,51,.18);background:#f5f6f8;color:#0d1b33}
 .tw-card .td-qb.on{border-color:#ffc629;background:#fff6d6}
-.tw-card .td-ev.pass{color:#15803d}
-.tw-card .td-ev.fail{color:#b91c1c}
+.tw-card .td-ev.pass,.tw-card .td-ev.fail{color:#0d1b33}
 .tw-card .pf-go,.tw-card .bt-out{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:min(320px,100%);height:56px;margin:4px auto 0;padding:0 24px;border:0;border-radius:999px;font-size:18px;font-weight:800;box-shadow:none}
 .tw-card .pf-go{background:#ffc629;color:#2b1d00}
 .tw-card .bt-out{background:#0d1b33;color:#fff}
@@ -1906,3 +1904,25 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .td-mark{display:block;font-size:12px;opacity:.7;font-weight:600}
 .td-end{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
 .td-copy{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:10px 16px;background:rgba(255,255,255,.14);color:inherit;font-weight:700;font-size:15px}
+
+/* The camera rep check (components/RepCam.jsx): navy, a big count, the picture small in a corner. */
+.rc .rp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.rc .rp-top>span:not(.rc-gap){flex:1;text-align:center;font-weight:700}
+.rc-gap{width:44px}
+.rc-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex:1;text-align:center;position:relative}
+.rc-video{position:absolute;top:0;right:0;width:96px;height:128px;border-radius:14px;object-fit:cover;opacity:0;transform:scaleX(-1);border:2px solid rgba(255,255,255,.4)}
+.rc-video.on{opacity:1}
+.rc-how{max-width:300px;margin:0;font-size:17px;line-height:1.4}
+.rc-ring{width:150px;height:150px;border-radius:50%;border:0;background:#ffc629;color:#111;display:grid;place-items:center;padding:0}
+.rc-ring svg{width:56px;height:56px}
+.rc-ring.big{width:200px;height:200px;background:rgba(255,255,255,.1);color:#fff;border:4px solid #ffc629;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rc-ring.big b{font-size:84px;line-height:1;font-variant-numeric:tabular-nums}
+.rc-ring.big small{font-size:16px;font-weight:700;opacity:.8}
+.rc-ring:disabled{opacity:1}
+.rc-note{min-height:24px;margin:0;font-weight:800;color:#ffc629;font-size:18px}
+.rc-small{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;opacity:.75}
+.rc-small svg{width:14px;height:14px}
+.rc-pill{border:0;border-radius:22px;background:#ffc629;color:#111;font-weight:700;padding:11px 20px;display:inline-flex;align-items:center;gap:8px;font-size:16px}
+.rc-pill svg{width:18px;height:18px}
+.rc-pill.w{background:rgba(255,255,255,.14);color:#fff}
+.rc-acts{display:flex;gap:10px}

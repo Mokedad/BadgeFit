@@ -27,6 +27,8 @@ import './FocusView.css'
 import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
 import { isOn } from '../lib/modules.js'
+import RepCam from '../components/RepCam.jsx'
+import { repCamKind } from '../lib/police/rep-cam.js'
 
 const firstIncomplete = entry => {
   const index = entry.sets.findIndex(set => !set.done)
@@ -128,6 +130,9 @@ export default function FocusView({
   const last = lastEntryFor(S, entry.id)
   const pinnedNote = pinnedNoteFor(S, entry.id)
   const guidance = progressionGuidance(entry.plan)
+  // BadgeFit: push-ups and squats can be counted by the camera (components/RepCam.jsx).
+  const camKind = live.police ? repCamKind(ex) : null
+  const [repCam, setRepCam] = useState(false)
   // Exercise operations use indexes, so their local-only epoch discards stale pointers instead
   // of letting a moved, removed, or newly inserted entry inherit one.
   const [pointerState, setPointerState] = useState(() => ({ epoch: pointerEpoch, pointers: new Map() }))
@@ -296,6 +301,8 @@ export default function FocusView({
   })
 
   return <div className="focus-view" data-testid="focus-view">
+    {repCam && <RepCam name={exerciseNameFor(ex)} kind={camKind} onClose={() => setRepCam(false)}
+      onDone={n => { setRepCam(false); if (n > 0 && mode === 'reps') onField(setIdx, 'r', n) }} />}
     <div className="focus-card">
       {unit.length > 1 && <div className="focus-superset-inline">
         <Icon name="reset" />
@@ -312,6 +319,7 @@ export default function FocusView({
         <button className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
         {isWarmupRow(set) && <span className="focus-warmup" aria-label={t('Warm-up')}><Icon name="flame" /></span>}
         {isFailureSet(set) && <span className="focus-failure" role="img" aria-label={t('Taken to failure')}>{t('F')}</span>}
+        {camKind && <button className="iconbtn" aria-label="Count reps with the camera" onClick={() => setRepCam(true)}><Icon name="camera" /></button>}
         <button className="iconbtn" aria-label={t('More')} onClick={openExerciseMenu}><Icon name="more" /></button>
       </header>
 
