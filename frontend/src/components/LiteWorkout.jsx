@@ -4,7 +4,7 @@
 // drawings, a round Play); every day, the run too, then plays through in BadgeFit's own workout
 // screen on its own, with no Set done to tap (Ronald, 14 Dec 2026). Starting a day ticks it off
 // this week (lib/police/lite-workout.js).
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -56,6 +56,18 @@ export default function LiteWorkout() {
   const P = useStore(s => s.S.police) || {}
   // The treadmill beep run (lib/police/lite-workout.js notes): practice, kept apart from PCT results.
   const [tread, setTread] = useState(false)
+  // A swipe across the week flips between the home and gym plans (Ronald, 14 Dec 2026): left for
+  // the gym, right for home. The Home or Gym switch moves with it; a hint shows until the first flip.
+  const sw = useRef(null)
+  const setGym = gym => useStore.getState().update(s => { s.police = { ...(s.police || {}), liteGym: gym || undefined, liteSwiped: true } })
+  const swipeDown = e => { sw.current = { x: e.clientX, y: e.clientY } }
+  const swipeUp = e => {
+    const d = sw.current; sw.current = null
+    if (!d) return
+    const dx = e.clientX - d.x, dy = e.clientY - d.y
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    if ((dx < 0) !== !!P.liteGym) setGym(dx < 0)
+  }
   if (tread) return <BeepTrainer treadmill remote={false} onClose={() => setTread(false)} onSave={v => {
     useStore.getState().update(s => { const prev = s.police?.treadBeep?.best; s.police = { ...(s.police || {}), treadBeep: { best: prev && Number(prev) >= Number(v) ? prev : v, at: todayISO() } } })
     setTread(false)
@@ -72,10 +84,11 @@ export default function LiteWorkout() {
       {/* At home or at the gym (Ronald, 14 Dec 2026: a basic gym weights plan too). Same three days. */}
       <div className="lw-where" role="group" aria-label="Where you train">
         {[['Home', false], ['Gym', true]].map(([t, gym]) => <button key={t} type="button" className={!!P.liteGym === gym ? 'on' : ''} aria-pressed={!!P.liteGym === gym}
-          onClick={() => useStore.getState().update(s => { s.police = { ...(s.police || {}), liteGym: gym || undefined } })}>{t}</button>)}
+          onClick={() => setGym(gym)}>{t}</button>)}
       </div>
     </div>
-    <div className="lw-trail" style={{ height: path.length * ROW }}>
+    {!P.liteSwiped && <p className="lw-hint"><Icon name="swap" />Swipe to see the {P.liteGym ? 'home' : 'gym'} plan</p>}
+    <div className="lw-trail" style={{ height: path.length * ROW, touchAction: 'pan-y' }} onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { sw.current = null }}>
       {dots}
       {path.map((d, i) => {
         const x = XS[i], right = x < 50, top = i * ROW
