@@ -49,7 +49,9 @@ function LiteDaySheet({ d, close, onTread }) {
   </div>
 }
 
-const ROW = 138, XS = [62, 36, 62, 38]
+// An even zig-zag. Each step's circle size, to keep the dotted path out from under it.
+const ROW = 138, XS = [64, 36, 64, 36]
+const radius = d => (d.id === 'pct' ? (d.state === 'next' ? 48 : 42) : d.state === 'next' ? 46 : 33)
 
 export default function LiteWorkout() {
   const nav = useNavigate()
@@ -74,8 +76,11 @@ export default function LiteWorkout() {
   }} />
   const path = litePath(P, readiness(P.results, P.beepTarget).rows, todayISO())
   const dots = []
-  for (let i = 0; i < path.length - 1; i++) for (let k = 1; k < 7; k++) {
-    const t = k / 7
+  for (let i = 0; i < path.length - 1; i++) for (let k = 1; k < 10; k++) {
+    const t = k / 10
+    // No dot under or touching a circle: only the stretch between them (on a phone about 360 px wide).
+    const len = Math.hypot((XS[i + 1] - XS[i]) * 3.6, ROW)
+    if (len * t < radius(path[i]) + 12 || len * (1 - t) < radius(path[i + 1]) + 12) continue
     dots.push(<i key={i + '-' + k} className="lw-dot" style={{ left: XS[i] + (XS[i + 1] - XS[i]) * t + '%', top: (i + 0.5) * ROW + ROW * t }} />)
   }
   return <div className="narrow lw lw-path">
@@ -105,8 +110,8 @@ export default function LiteWorkout() {
             {d.state === 'next' && <em className="lw-chip">{pct ? 'Now' : 'Next'}</em>}
             {d.state === 'done' && <em className="lw-chip done">Done</em>}
             <b>{label}</b>
-            <small>{pct ? (d.tried ? `Last time ${d.last} of 5 at the mark` : 'Your first test day') : `${d.ex.length} exercises · ${liteMinutes(d)} min`}</small>
-            {!pct && <span className="lw-pics" aria-hidden="true">{d.ex.slice(0, 3).map(([id]) => EXIDX[id] ? <Thumb key={id} ex={EXIDX[id]} /> : null)}</span>}
+            <small>{pct ? (d.tried ? `Last time ${d.last} of 5 at the mark` : 'Your first test day') : d.running ? `Warm-up, ${d.ex[1]?.[1] || 10} fast runs, walk · ${liteMinutes(d)} min` : `${d.ex.length} exercises · ${liteMinutes(d)} min`}</small>
+            {!pct && <span className="lw-pics" aria-hidden="true">{[...new Set(d.ex.map(([id]) => id))].slice(0, 3).map(id => EXIDX[id] ? <Thumb key={id} ex={EXIDX[id]} /> : null)}</span>}
             {run && P.treadBeep?.best && <small className="lw-best">Treadmill best {P.treadBeep.best}</small>}
             {d.gap && d.state !== 'done' && <span className="lw-gap"><Icon name="target" />Your gap</span>}
           </div>
