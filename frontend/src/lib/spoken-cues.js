@@ -19,6 +19,7 @@ import { t, tn, tnf, exerciseNameFor } from './i18n-core.js'
 import { EXIDX } from './exercises.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 import { speak, SPEECH_RATES, speechRateOf } from './speech.js'
+import { playLine } from './police/voice-pack.js'
 
 /** Whether cues are on for this profile, and a workout is running. */
 export const cuesOn = S => S?.spokenCues === true && !!S?.active
@@ -110,9 +111,12 @@ const live = () => {
   const S = readStore?.()
   return cuesOn(S) && !(typeof document !== 'undefined' && document.hidden) ? S : null
 }
+// A natural recorded voice for the lines that have a clip (police/voice-pack.js), the phone's own
+// voice for the rest and if a clip cannot play.
 const say = (S, text, opts = {}) => {
   if (!text) return
-  speak(text, { rate: SPEECH_RATES[speechRateOf(S)], onSilent: S.soundOnSilent === true, ...opts }).catch?.(() => {})
+  const phone = () => speak(text, { rate: SPEECH_RATES[speechRateOf(S)], onSilent: S.soundOnSilent === true, ...opts }).catch?.(() => {})
+  if (!playLine(text, phone)) phone()
 }
 
 export const cues = {

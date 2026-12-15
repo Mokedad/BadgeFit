@@ -1,10 +1,12 @@
-// Spoken calls for the timers you do away from the phone (the agility run, the push-up counter):
-// the countdown, the reps and the time. Always the phone's own voice, so nothing waits on the
-// network and a number lands on its beat. In the phone app it is the native voice
-// (AVSpeechSynthesizer, through RestAlert), which plays with the silent switch on; on the web,
-// the browser's own speech. It speaks whether or not Hayden's chat voice is switched on, because
-// these timers are used by ear.
+// Spoken calls for the timers you do away from the phone (the agility run, the push-up counter,
+// the beep test, the form coach): the countdown, the reps, the levels and the tips. First a natural
+// recorded voice (voice-pack.js: clips that ship with the app, so nothing waits on the network and
+// a number lands on its beat); for a line with no clip, the phone's own voice. In the phone app
+// that is the native voice (AVSpeechSynthesizer, through RestAlert), which plays with the silent
+// switch on; on the web, the browser's own speech. It speaks whether or not Hayden's chat voice is
+// switched on, because these timers are used by ear.
 import { speakNative } from '../rest-alert.js'
+import { playLine } from './voice-pack.js'
 
 // The clearest English voice the device has, for the browser's speech: a premium or enhanced
 // voice first, an Australian one before others of the same quality, never a novelty voice.
@@ -22,6 +24,11 @@ export function clearVoice(voices) {
 /** Says `text` now, cutting off anything still being said. Resolves true when it was spoken. */
 export async function callOut(text) {
   if (!text) return false
+  if (playLine(String(text), () => phoneSays(text))) return true
+  return phoneSays(text)
+}
+
+async function phoneSays(text) {
   if (await speakNative(String(text), { lang: 'en-US', rate: 1.05, onSilent: true, flush: true })) return true
   try {
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : null
