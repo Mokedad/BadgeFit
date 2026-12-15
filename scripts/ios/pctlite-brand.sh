@@ -30,7 +30,7 @@ ENT="$APP/App/App.entitlements"
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string pctlite" "$PLIST"
 # What the camera and microphone are for, in PCT Lite's words.
-/usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription Used to watch the finish line when you time your agility run, and to count your push-ups and squats. Pictures stay on the phone and are not kept." "$PLIST"
+/usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription Used to watch the finish line when you time your agility run, and to check your form and count your reps. Pictures stay on the phone and are not kept." "$PLIST"
 /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription Used if you speak to the app. Nothing is recorded or kept." "$PLIST"
 # The BadgeFit website's app links stay BadgeFit's.
 /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.associated-domains" "$ENT" 2>/dev/null || true

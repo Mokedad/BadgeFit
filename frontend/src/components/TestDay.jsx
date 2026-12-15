@@ -22,6 +22,7 @@ import { useRemote } from './useRemote.js'
 const wantsStart = c => c === 'play' || c === 'toggle'
 const wantsStop = c => c === 'pause' || c === 'toggle'
 import BeepTrainer from './BeepTrainer.jsx'
+import FormCoach from './FormCoach.jsx'
 import TestPhoto from './TestPhoto.jsx'
 import { testLine, stepLabel, shortName } from '../lib/police/test-screen.js'
 import AgilityTimer from './AgilityTimer.jsx'
@@ -89,7 +90,7 @@ function HoldTimer({ goal = 90, onStop, onBegin }) {
  * itself 8 s after the last tap. 25 is a pass. */
 function PushupRing({ goal = 25, value, onChange, onBegin }) {
   const [phase, setPhase] = useState('idle') // idle | cd | go
-  const [cd, setCd] = useState(null), [reps, setReps] = useState(0), [taps, setTaps] = useState(false)
+  const [cd, setCd] = useState(null), [reps, setReps] = useState(0), [taps, setTaps] = useState(false), [cam, setCam] = useState(false)
   const counter = useRef(repCounter()), watch = useRef(null), timers = useRef([]), idleT = useRef(null), tones = useRef(null)
   const repsRef = useRef(0), live = useRef(false), phaseRef = useRef('idle'), end = useRef(null)
   const set = useRef(onChange); set.current = onChange
@@ -125,6 +126,8 @@ function PushupRing({ goal = 25, value, onChange, onBegin }) {
         ? <span className="rp-time td-time" aria-live="assertive">{cd ?? COUNTDOWN[0]}<small>Get ready</small></span>
         : <span className="rp-time td-time">{n}<small>{phase === 'idle' ? <Icon name="play" /> : !taps && <Icon name="check" />}/ {goal}</small></span>}</button>
     {phase === 'go' && taps && <p className="rp-hint">Tap the circle for each rep</p>}
+    {phase === 'idle' && <button type="button" className="td-cam" onClick={() => setCam(true)}><Icon name="camera" />Check my form</button>}
+    {cam && <FormCoach kind="pushup" name="Push-ups" onClose={() => setCam(false)} onDone={r => { setCam(false); if (r > 0) set.current(r) }} />}
   </div>
 }
 
