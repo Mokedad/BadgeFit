@@ -175,7 +175,7 @@ test('server: config, the redirect out, and a forged return refused', async t =>
 
 // Sign in with Apple inside the iPhone app: the identity token comes through the phone, so its
 // signature is checked against Apple's keys.
-import { verifyAppleIdentityToken, nonceHash, appleJwks, _resetAppleKeys, appleBundleId } from '../social-login.js';
+import { verifyAppleIdentityToken, nonceHash, appleJwks, _resetAppleKeys, appleBundleId, appleBundleIds } from '../social-login.js';
 {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'K1', alg: 'RS256', use: 'sig' };
@@ -192,6 +192,13 @@ import { verifyAppleIdentityToken, nonceHash, appleJwks, _resetAppleKeys, appleB
   test('native Apple: a token signed by Apple\'s key, for this app and nonce, signs in', () => {
     assert.deepEqual(verifyAppleIdentityToken(make(good), opts), { sub: '001.abc', email: 'a@privaterelay.appleid.com', name: null });
     assert.equal(appleBundleId({}), 'au.com.badgefit.app');
+  });
+  test('native Apple: PCT Lite, its own app on the same accounts, signs in too', () => {
+    assert.deepEqual(appleBundleIds({}), ['au.com.badgefit.app', 'au.com.badgefit.pct']);
+    assert.deepEqual(appleBundleIds({ APPLE_BUNDLE_IDS: 'x.y, au.com.badgefit.pct' }), ['au.com.badgefit.app', 'au.com.badgefit.pct', 'x.y']);
+    const lite = { ...good, aud: 'au.com.badgefit.pct' }
+    assert.equal(verifyAppleIdentityToken(make(lite), { ...opts, audience: appleBundleIds({}) }).sub, '001.abc');
+    assert.throws(() => verifyAppleIdentityToken(make({ ...good, aud: 'other.app' }), { ...opts, audience: appleBundleIds({}) }), /wrong audience/);
   });
   test('native Apple: anything else is refused', () => {
     const other = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;

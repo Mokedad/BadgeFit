@@ -9,6 +9,8 @@ import { seenPatch } from '../lib/police/first-steps.js'
 import { effectiveRoutineIds } from '../lib/history.js'
 import { startFlow } from '../sheets.jsx'
 import Icon from './Icon.jsx'
+import { PCT_APP, BADGEFIT_URL } from '../lib/app-flavour.js'
+import { openExternal } from './CustomMedia.jsx'
 import HaydenQuick from './HaydenQuick.jsx'
 import ProgramUpload from './ProgramUpload.jsx'
 import { DEMO } from '../lib/demo.js'
@@ -65,7 +67,11 @@ export default function CalmNav() {
     return <nav className="calm-nav three lite" aria-label="PCT Lite">
       {lab('pct', 'target', 'PCT', '/police?tab=tests')}
       {lab('workout', 'dumbbell', 'Workout', '/lite-workout')}
-      <button className="lite-tab upgrade" onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: false } }); nav('/home', { replace: true }) }}><Icon name="star" /><span>BadgeFit</span></button>
+      <button className="lite-tab upgrade" onClick={() => {
+        // In the PCT Lite app the BadgeFit tab opens the BadgeFit app; inside BadgeFit it leaves PCT Lite.
+        if (PCT_APP) { openExternal(BADGEFIT_URL); return }
+        useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: false } }); nav('/home', { replace: true })
+      }}><Icon name="star" /><span>BadgeFit</span></button>
     </nav>
   }
   return <nav className="calm-nav three" aria-label="BadgeFit">

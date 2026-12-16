@@ -1,16 +1,18 @@
 // The beep test, on the phone (BadgeFit): set two lines 20 m apart, tap Start, and run to the
-// beeps. One beep ends a shuttle, three end a level, and Hayden calls each new level. Tap
+// beeps. One beep ends a shuttle, three end a level, and each new level is called out. Tap
 // "I'm out" when you miss the line: the score is the last shuttle completed, and it goes into
 // the PCT tab by itself a few seconds later (Run it again stops that), nothing to type. Timing: lib/police/beep-run.js, from the same level table the
 // standard is scored with. The screen stays awake while it runs. English only.
 import { screenOn } from '../lib/wakelock.js'
 import { useStore } from '../store/useStore.js'
 import Icon from './Icon.jsx'
+import BeepLane from './BeepLane.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { beepSchedule, beepStats, positionAt, scoreAt, timeTo } from '../lib/police/beep-run.js'
-import { evaluate, DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL } from '../lib/police/standards.js'
+import { evaluate, DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL, BEEP_LEVELS } from '../lib/police/standards.js'
 import { tonePlayer } from '../lib/police/tones.js'
 import { say, primeSpeech, preloadSpeech, stopSpeaking } from '../lib/police/voice.js'
+import { callOut } from '../lib/police/call-out.js'
 import { pocketRemote } from '../lib/police/pocket.js'
 import { useRemote } from './useRemote.js'
 import TestPhoto from './TestPhoto.jsx'
@@ -37,8 +39,14 @@ function BeepBoard({ schedule, now, running }) {
   </div>
 }
 
-export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, remote = true, onClose, onSave, home = false, label = 'Beep test' }) {
-  // PCT Lite's start screen (home): four round buttons, play/stop, pause, Hayden's voice, vibration.
+// `treadmill`: the beep test on a treadmill (Ronald, 14 Dec 2026), a straight line with no turns. The
+// same levels and beeps: a beep each time you would reach a 20 m line (9 s at level 1's 8 km/h, 8 s
+// at level 2's 9 km/h), and at each new level Hayden says the speed to set. Practice only: the
+// real test has turns, so its level is kept apart from your beep test results.
+const kmh = level => BEEP_LEVELS[level - 1]?.speed
+export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, remote = true, onClose, onSave, home = false, label, treadmill = false }) {
+  label = label || (treadmill ? 'Treadmill beep run' : 'Beep test')
+  // PCT Lite's start screen (home): four round buttons, play/stop, pause, call outs, vibration.
   // The beep itself always sounds.
   const police = useStore(s => s.S.police) || {}
   const setPolice = patch => useStore.getState().update(s => { s.police = { ...(s.police || {}), ...patch } })
@@ -55,11 +63,16 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
   const tones = useRef(null), autoT = useRef(null)
   const [saved, setSaved] = useState(false)
   const goalLevel = Number(String(goal).split('.')[0]) || 7
+  // Call outs (Ronald, 14 Dec 2026): the 5-4-3-2-1, each new level ("Level 3", with the treadmill
+  // speed on the treadmill run), the pass mark, pause and back, spoken in the phone's own voice so
+  // they land on the beat. On unless switched off with the speaker button; the beeps always sound.
+  const callsOn = useRef(true)
+  callsOn.current = police.beepCalls !== false
+  const call = text => { if (callsOn.current) callOut(text) }
 
   useEffect(() => {
-    // Hayden's level calls, fetched while you set up so they play on the beep.
-    for (let l = 2; l <= Math.min(21, goalLevel + 4); l++) preloadSpeech(`Level ${l}`)
-    preloadSpeech('That is the pass mark. Keep going.'); preloadSpeech('Goal reached. Everything now is a bonus.')
+    // Hayden's end-of-run lines, fetched while you set up.
+    preloadSpeech(`Level ${goal}. Goal smashed. That is a comfortable pass.`)
     return () => { clearTimeout(autoT.current); clearInterval(timer.current); clearInterval(countdown.current); try { wake.current?.release() } catch { /* gone */ } screenOn('beep', false); stopSpeaking() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -72,10 +85,10 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     const el = elapsed()
     while (next.current < schedule.length && schedule[next.current].t <= el) {
       const b = schedule[next.current++]
-      if (b.newLevel) { tones.current.level.play(); buzz([150, 80, 150, 80, 150]); if (b.level < 21) say(`Level ${b.level + 1}`) }
+      if (b.newLevel) { tones.current.level.play(); buzz([150, 80, 150, 80, 150]); if (b.level < 21) call(treadmill ? `Level ${b.level + 1}. Treadmill to ${kmh(b.level + 1)}.` : `Level ${b.level + 1}`) }
       else { tones.current.shuttle.play(); buzz(120) }
-      if (passT && Math.abs(b.t - passT) < 0.01 && !said.current.has('pass')) { said.current.add('pass'); setTimeout(() => say('That is the pass mark. Keep going.'), 900) }
-      if (goalT && Math.abs(b.t - goalT) < 0.01 && !said.current.has('goal')) { said.current.add('goal'); setTimeout(() => say('Goal reached. Everything now is a bonus.'), 900) }
+      if (passT && Math.abs(b.t - passT) < 0.01 && !said.current.has('pass')) { said.current.add('pass'); setTimeout(() => call('That is the pass mark. Keep going.'), 900) }
+      if (goalT && Math.abs(b.t - goalT) < 0.01 && !said.current.has('goal')) { said.current.add('goal'); setTimeout(() => call('Goal reached. Everything now is a bonus.'), 900) }
     }
     setNow(el)
     if (next.current >= schedule.length) stop()
@@ -90,12 +103,12 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     pausedAt.current = null; pausedMs.current = 0; setPaused(false)
     next.current = 0
     setPhase('count')
-    say('Get ready. Level 1.')
     let n = COUNT
+    tones.current.count.play(); call(String(n))
     countdown.current = setInterval(() => {
       n--
-      if (n > 0) tones.current.count.play()
-      if (n <= 0) { clearInterval(countdown.current); tones.current.shuttle.play(); setPhase('run') }
+      if (n > 0) { tones.current.count.play(); call(String(n)) }
+      if (n <= 0) { clearInterval(countdown.current); tones.current.shuttle.play(); call(treadmill ? `Go. Treadmill at ${kmh(1)}.` : 'Go. Level 1.'); setPhase('run') }
     }, 1000)
     timer.current = setInterval(() => setNow(elapsed()), 100)
   }
@@ -119,7 +132,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     pausedMs.current = at - t0.current - target * 1000
     next.current = schedule.findIndex(b => b.t >= target - 0.01)
     if (next.current < 0) next.current = schedule.length
-    say('Back to level ' + (starts.indexOf(target) + 1) + '.')
+    call('Back to level ' + (starts.indexOf(target) + 1) + '.')
     setNow(target)
   }
 
@@ -136,8 +149,8 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
 
   function togglePause() {
     if (phase !== 'run') return
-    if (pausedAt.current == null) { pausedAt.current = performance.now(); setPaused(true); clearInterval(timer.current); say('Paused.') }
-    else { pausedMs.current += performance.now() - pausedAt.current; pausedAt.current = null; setPaused(false); say('Carry on.'); clearInterval(timer.current); timer.current = setInterval(tick, 50) }
+    if (pausedAt.current == null) { pausedAt.current = performance.now(); setPaused(true); clearInterval(timer.current); call('Paused.') }
+    else { pausedMs.current += performance.now() - pausedAt.current; pausedAt.current = null; setPaused(false); call('Carry on.'); clearInterval(timer.current); timer.current = setInterval(tick, 50) }
   }
 
   function stop() {
@@ -150,6 +163,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     if (s && onSave) autoT.current = setTimeout(() => { setSaved(true); onSave(s) }, 3000)
     try { wake.current?.release() } catch { /* gone */ } screenOn('beep', false);
     const p = s && evaluate('beep', s, target), g = s && evaluate('beep', s, goal)
+    if (treadmill) { say(!s ? 'No shuttles done. Have a breather and go again.' : `Level ${s} on the treadmill. Good practice.`); return }
     say(!s ? 'No shuttles done. Have a breather and go again.' : g?.pass ? `Level ${s}. Goal smashed. That is a comfortable pass.` : p?.pass ? `Level ${s}. That is a pass. Now we build the margin.` : `Level ${s}. Not there yet, but now we know the gap. We close it.`)
   }
 
@@ -161,7 +175,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     <div className="bt-circles" role="toolbar" aria-label="Beep test controls">
       <button className="bt-circle" onClick={playStop} aria-label={phase === 'run' ? 'Stop' : 'Play'}><Icon name={phase === 'run' ? 'stop' : 'play'} /></button>
       <button className="bt-circle" onClick={togglePause} disabled={phase !== 'run'} aria-label={paused ? 'Carry on' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} /></button>
-      <button className={'bt-circle' + (police.voice === true ? ' on' : '')} onClick={() => setPolice({ voice: police.voice !== true })} aria-pressed={police.voice === true} aria-label="Hayden's voice"><Icon name="chat" /></button>
+      <button className={'bt-circle' + (police.beepCalls !== false ? ' on' : '')} onClick={() => setPolice({ beepCalls: police.beepCalls === false ? undefined : false })} aria-pressed={police.beepCalls !== false} aria-label="Call outs"><Icon name="speaker" /></button>
       <button className={'bt-circle' + (police.vibrate !== false ? ' on' : '')} onClick={() => setPolice({ vibrate: police.vibrate === false ? undefined : false })} aria-pressed={police.vibrate !== false} aria-label="Vibration"><Icon name="vibrate" /></button>
     </div>
     {phase === 'setup' && <div className="rp-body">
@@ -172,14 +186,15 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     {phase === 'count' && <div className="rp-body"><div className="rp-kind">Get ready</div><div className="rp-time">{Math.max(1, Math.ceil(-now))}</div></div>}
     {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
       <BeepBoard schedule={schedule} now={now} running />
-      <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
+      <BeepLane frac={1 - pos.shuttleLeft / pos.shuttleTotal} back={beepStats(schedule, now).shuttles % 2 === 1} />
+      {treadmill && <p className="bt-speed">Treadmill <b>{kmh(pos.level)}</b> km/h</p>}
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
     </div>}
     {phase === 'out' && <div className="rp-body"><h2>{score ? `Level ${score}` : 'No shuttles yet'}</h2></div>}
   </div>
-  // Hayden's voice and vibration, as on PCT Lite's home, on every screen but the result.
-  const toggles = <div className="bt-togs" role="toolbar" aria-label="Sound and vibration">
-    <button className={'bt-tog' + (police.voice === true ? ' on' : '')} onClick={() => setPolice({ voice: police.voice !== true })} aria-pressed={police.voice === true} aria-label="Hayden's voice"><Icon name="chat" /></button>
+  // Call outs and vibration, on every screen but the result.
+  const toggles = <div className="bt-togs" role="toolbar" aria-label="Call outs and vibration">
+    <button className={'bt-tog' + (police.beepCalls !== false ? ' on' : '')} onClick={() => setPolice({ beepCalls: police.beepCalls === false ? undefined : false })} aria-pressed={police.beepCalls !== false} aria-label="Call outs"><Icon name="speaker" /></button>
     <button className={'bt-tog' + (police.vibrate !== false ? ' on' : '')} onClick={() => setPolice({ vibrate: police.vibrate === false ? undefined : false })} aria-pressed={police.vibrate !== false} aria-label="Vibration"><Icon name="vibrate" /></button>
   </div>
   return <div className={'rp bt bt-field ' + (phase === 'run' ? 'rp-work' : 'rp-warm')} role="dialog" aria-label="Beep test">
@@ -193,7 +208,8 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       <h2 className="tf-name">Beep test</h2>
       <TestPhoto id="beep" />
       <BeepBoard schedule={schedule} now={0} running={false} />
-      <p className="tf-line">Two lines 20 m apart. Reach the far line before each beep. Pass mark {target}.</p>
+      <p className="tf-line">{treadmill ? `Set the treadmill to ${kmh(1)} km/h. Each beep is a 20 m line, about every ${Math.round(BEEP_LEVELS[0].secPerShuttle)} s. Raise the speed when each new level is called.` : `Two lines 20 m apart. Reach the far line before each beep. Pass mark ${target}.`}</p>
+      {treadmill && <p className="rp-hint">Practice only: the real test has turns.</p>}
       <button className="pf-go bt-start" onClick={start} aria-label="Start"><Icon name="play" /></button>
     </div>}
 
@@ -205,7 +221,8 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
 
     {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
       <BeepBoard schedule={schedule} now={now} running />
-      <div className="bt-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (1 - pos.shuttleLeft / pos.shuttleTotal) * 100))}%` }} /></div>
+      <BeepLane frac={1 - pos.shuttleLeft / pos.shuttleTotal} back={beepStats(schedule, now).shuttles % 2 === 1} />
+      {treadmill && <p className="bt-speed">Treadmill <b>{kmh(pos.level)}</b> km/h</p>}
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
       <div className="bt-row">
         <button className="bt-pause" onClick={backLevel} aria-label="Back a level"><Icon name="chevronLeft" /></button>

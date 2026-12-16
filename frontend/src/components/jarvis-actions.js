@@ -20,7 +20,7 @@ export async function runCommand(text) {
   if (cmd.type === 'set' || cmd.type === 'same') {
     const n = cmd.type === 'same' ? w.sameAgain() : w.logSet(cmd)
     if (!n) return 'Nothing to log right now.'
-    ui.toast(`✅ Set ${n.setNo} logged${cmd.reps ? `: ${cmd.reps} reps` : ''}${cmd.weight ? ` at ${cmd.weight} ${unit}` : ''}`)
+    ui.toast(`Set ${n.setNo} logged${cmd.reps ? `: ${cmd.reps} reps` : ''}${cmd.weight ? ` at ${cmd.weight} ${unit}` : ''}`)
     return '' // the rep-range call follows from the workout itself (JarvisWorkout)
   }
   if (cmd.type === 'swap') {

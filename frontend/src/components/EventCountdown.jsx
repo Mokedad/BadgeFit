@@ -21,7 +21,7 @@ export default function EventCountdown({ P, children }) {
       <span>{days === 1 ? 'day' : 'days'} to your {name}</span>
     </span>
     <span className="ev-m">
-      <b className="ev-week">{f.final ? `🏁 Final week · ${name} week` : `📅 Week ${f.week} of ${f.last}`}</b>
+      <b className="ev-week">{f.final ? `Final week · ${name} week` : `Week ${f.week} of ${f.last}`}</b>
       {!f.final && <span className="ev-phase">Phase {f.phase}: {PHASE_WORDS[f.phase].split(':')[0]}</span>}
       <span className="ev-head">{f.headline}</span>
       {f.items.slice(0, children ? 1 : undefined).map((it, i) => <span key={i} className="ev-item"><span aria-hidden="true"><Icon name={iconFor(it.icon)} /></span><span><b>{it.title}</b>{it.detail && <small>{it.detail}</small>}</span></span>)}

@@ -7,7 +7,7 @@
 import { screenOn } from '../lib/wakelock.js'
 import Icon from './Icon.jsx'
 import { useEffect, useRef, useState } from 'react'
-import { TEST_ORDER, REST_SEC, GRIP_SELF, restsBefore, scorable, testDaySummary, testDayLine } from '../lib/police/test-day.js'
+import { TEST_ORDER, REST_SEC, GRIP_SELF, restsBefore, scorable, testDaySummary, testDayLine, markOf, resultsText } from '../lib/police/test-day.js'
 import { standardById, evaluate, fmtResult, DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL } from '../lib/police/standards.js'
 import { say, primeSpeech, stopSpeaking } from '../lib/police/voice.js'
 import { tonePlayer } from '../lib/police/tones.js'
@@ -22,9 +22,9 @@ import { useRemote } from './useRemote.js'
 const wantsStart = c => c === 'play' || c === 'toggle'
 const wantsStop = c => c === 'pause' || c === 'toggle'
 import BeepTrainer from './BeepTrainer.jsx'
+import FormCoach from './FormCoach.jsx'
 import TestPhoto from './TestPhoto.jsx'
 import { testLine, stepLabel, shortName } from '../lib/police/test-screen.js'
-import { testBand } from '../lib/police/test-band.js'
 import AgilityTimer from './AgilityTimer.jsx'
 import '../police.css'
 
@@ -75,10 +75,10 @@ function HoldTimer({ goal = 90, onStop, onBegin }) {
   const idle = t0 == null && cd == null
   return <div className="td-sw">
     <button type="button" className={'td-ring td-press' + (cd != null ? ' cd' : idle ? ' idle' : ' run')} style={{ '--p': `${(el / goal) * 100}%` }}
-      onClick={cd != null ? cancel : idle ? begin : drop} aria-label={cd != null ? 'Cancel' : idle ? `Start ${goal} seconds` : 'Dropped'}>
+      onClick={cd != null ? cancel : idle ? begin : drop} aria-label={cd != null ? 'Cancel' : idle ? `Start ${goal} seconds` : 'Done'}>
       {cd != null
         ? <span className="rp-time td-time" aria-live="assertive">{cd}<small>Get ready</small></span>
-        : <span className="rp-time td-time">{Math.floor(el)}<small>{idle ? <Icon name="play" /> : <Icon name="stop" />}{goal} s</small></span>}</button>
+        : <span className="rp-time td-time">{Math.floor(el)}<small>{idle ? <Icon name="play" /> : <Icon name="check" />}{goal} s</small></span>}</button>
   </div>
 }
 
@@ -90,7 +90,7 @@ function HoldTimer({ goal = 90, onStop, onBegin }) {
  * itself 8 s after the last tap. 25 is a pass. */
 function PushupRing({ goal = 25, value, onChange, onBegin }) {
   const [phase, setPhase] = useState('idle') // idle | cd | go
-  const [cd, setCd] = useState(null), [reps, setReps] = useState(0), [taps, setTaps] = useState(false)
+  const [cd, setCd] = useState(null), [reps, setReps] = useState(0), [taps, setTaps] = useState(false), [cam, setCam] = useState(false)
   const counter = useRef(repCounter()), watch = useRef(null), timers = useRef([]), idleT = useRef(null), tones = useRef(null)
   const repsRef = useRef(0), live = useRef(false), phaseRef = useRef('idle'), end = useRef(null)
   const set = useRef(onChange); set.current = onChange
@@ -124,8 +124,10 @@ function PushupRing({ goal = 25, value, onChange, onBegin }) {
       aria-label={phase === 'cd' ? 'Cancel' : phase === 'idle' ? `Start ${goal} push-ups` : taps ? `Rep. ${reps} so far` : `Done, ${reps} push-ups`}>
       {phase === 'cd'
         ? <span className="rp-time td-time" aria-live="assertive">{cd ?? COUNTDOWN[0]}<small>Get ready</small></span>
-        : <span className="rp-time td-time">{n}<small>{phase === 'idle' ? <Icon name="play" /> : !taps && <Icon name="stop" />}/ {goal}</small></span>}</button>
+        : <span className="rp-time td-time">{n}<small>{phase === 'idle' ? <Icon name="play" /> : !taps && <Icon name="check" />}/ {goal}</small></span>}</button>
     {phase === 'go' && taps && <p className="rp-hint">Tap the circle for each rep</p>}
+    {phase === 'idle' && <button type="button" className="td-cam" onClick={() => setCam(true)}><Icon name="camera" />Check my form</button>}
+    {cam && <FormCoach kind="pushup" name="Push-ups" onClose={() => setCam(false)} onDone={r => { setCam(false); if (r > 0) set.current(r) }} />}
   </div>
 }
 
@@ -174,7 +176,7 @@ function JumpMeter({ value, onResult, onBegin }) {
       {phase === 'ready'
         ? <span className="rp-time td-time" aria-live="assertive">{cd}<small>Get ready</small></span>
         : phase === 'jump'
-          ? <span className="rp-time td-time td-word" aria-live="assertive">Jump!</span>
+          ? <span className="rp-time td-time td-word" aria-live="assertive">Jump!<small><Icon name="check" />Tap when done</small></span>
           : <span className="rp-time td-time">{cm ? `≈${cm}` : 0}<small><Icon name={cm ? 'reset' : 'play'} />cm</small></span>}</button>
     {phase === 'none' && <p className="rp-hint">This phone cannot feel the jump. Swipe left to skip it.</p>}
   </div>
@@ -307,11 +309,15 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
   const onTouchStart = e => { const t = e.touches?.[0]; touch.current = t ? { x: t.clientX, y: t.clientY } : null }
   const onTouchEnd = e => { const t = e.changedTouches?.[0]; const a = touch.current; touch.current = null; if (t) swipeFrom(a, t.clientX, t.clientY) }
   const onClickCapture = e => { if (performance.now() - swiped.current < 400) { e.preventDefault(); e.stopPropagation() } }
-  // Each finished test's ring: green pass, yellow close, red further off, grey skipped.
-  const ring = x => { const b = vals[x] != null ? testBand(x, vals[x], target) : null; return b || (skipped[x] ? 'skip' : '') }
-  const bandWord = { pass: 'passed', near: 'close', fail: 'not yet', skip: 'skipped' }
+  // Each test in the row: ticked once it has a score, grey if skipped. No red, yellow or green
+  // scoring on the rings (Ronald, 14 Dec 2026): the result reads against its mark at the end.
+  const ring = x => (vals[x] != null ? 'done' : skipped[x] ? 'skip' : '')
+  const bandWord = { done: 'done', skip: 'skipped' }
 
   const sum = step >= order.length ? testDaySummary(vals, target) : null
+  // For whoever ran the test for someone else: the results as plain text, one line a test.
+  const [copied, setCopied] = useState(false)
+  const copyResults = async s => { try { await navigator.clipboard.writeText(resultsText(s, new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), target)); setCopied(true) } catch { setCopied(false) } }
   // One test, or PCT Lite's five: the read-out lists only the ones in this run.
   if (sum && (only || lite)) { sum.rows = sum.rows.filter(r => order.includes(r.std.id)); sum.total = sum.rows.length }
 
@@ -373,11 +379,14 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
       <div className="rp-emoji"><Icon name={sum.passed === sum.total ? 'trophy' : 'clipboard'} /></div>
       <h2>{sum.passed} of {sum.tested} passed</h2>
       <div className="td-sum">{sum.rows.map(r => <div key={r.std.id} className="td-row">
-        <span>{shortName(r.std.name)}</span>
+        <span>{shortName(r.std.name)}{lite && r.ev && <small className="td-mark">mark {markOf(r.std, target)}</small>}</span>
         <b className={r.ev ? (r.ev.pass ? 'pass' : 'fail') : ''}>{r.ev ? <>{fmtResult(r.std.id, r.v)} <Icon name={r.ev.pass ? 'check' : 'xmark'} /></> : 'skipped'}</b>
       </div>)}</div>
-      {sum.weakest && <p className="rp-sub">Biggest gap: <b>{sum.weakest.std.name}</b>. Hayden will put the work there.</p>}
-      {sum.tested > 0 && <button className="pf-go bt-start" onClick={() => { writeDraft(null); onSave(vals) }} aria-label="Save all to PCT"><Icon name="check" /></button>}
+      {sum.weakest && <p className="rp-sub">Biggest gap: <b>{sum.weakest.std.name}</b>.{lite ? '' : ' Hayden will put the work there.'}</p>}
+      <div className="td-end">
+        {sum.tested > 0 && lite && <button className="td-copy" onClick={() => copyResults(sum)}><Icon name={copied ? 'check' : 'clipboard'} />{copied ? 'Copied' : 'Copy results'}</button>}
+        {sum.tested > 0 && <button className="pf-go bt-start" onClick={() => { writeDraft(null); onSave(vals) }} aria-label="Save all to PCT"><Icon name="check" /></button>}
+      </div>
       
     </div>}
   </div>

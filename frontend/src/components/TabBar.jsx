@@ -65,7 +65,7 @@ export default function TabBar({ onStart }) {
   const trainedToday = S.workouts.some(w => w.d === todayISO())
   const dayDone = !S.active && !!S.police?.level && trainedToday && ids.every(id => doneIds.has(id))
   const startWorkout = () => {
-    if (dayDone) { useUI.getState().toast('✅ Today is done. Want more? Add an extra workout on Home.'); return }
+    if (dayDone) { useUI.getState().toast('Today is done. Want more? Add an extra workout on Home.'); return }
     if (!S.active) {
       // A weekday can hold several routines; start the combined session if any of them has
       // exercises, otherwise fall through to the picker.

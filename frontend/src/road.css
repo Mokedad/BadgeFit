@@ -678,3 +678,81 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .lw-shape{display:block;max-width:180px;margin-top:8px}
 .lw-go{flex:none;width:58px;height:58px;border:0;border-radius:50%;background:#ffc629;color:#111;display:grid;place-items:center;font-size:24px;box-shadow:0 8px 18px -8px rgba(255,198,41,.9)}
 .lw-go:active,.lp-pc:active,.lp2 .lp-big:active{transform:scale(.96)}
+
+/* PCT Lite, 14 Dec 2026 design pass: BadgeFit's own look (Ronald: "BadgeFit style ... not silly,
+   ideal for applicants or even the PCT team"). The app's grey ground and white cards, navy and gold,
+   the system font, BadgeFit's exercise drawings, no cartoon. Follows light and dark. */
+:root:has(.lp3),:root:has(.lw-path){--lite-ink:var(--label);--lite-sub:var(--label-2);--lite-navy:#0f2147;--lite-gold:#ffc629}
+:root:has(.lp3) .calm-head{display:none}
+/* The sky to sage background (Ronald, 14 Dec 2026: "add that background", and "the sky background
+   as before throughout"): light sky blue at the top, pale grey in the middle, soft sage at the
+   bottom, behind the PCT tab, the week and a day's sheet, in dark mode too. So these pages take
+   the light theme's colours whatever the phone's mode: navy and black text on the light ground.
+   The test screens and the workout stay navy (Ronald chose that), with their own colours. */
+:root:has(.lp3),:root:has(.lw-path){color-scheme:light;--bg:#f2f2f7;--surface:#ffffff;--surface-2:#ececef;--label:#000000;--label-2:rgba(60,60,67,.75);--label-3:rgba(60,60,67,.30);--sep:rgba(60,60,67,.29);--fill:rgba(120,120,128,.14)}
+:root:has(.lp3) body,:root:has(.lw-path) body{background:linear-gradient(180deg,#8fb3de 0%,#b9d0ec 26%,#e6edf3 52%,#c9d3b8 78%,#a9b896 100%) fixed}
+.sheet:has(.lw-ds){background:linear-gradient(180deg,#b9d0ec 0%,#e6edf3 50%,#c9d3b8 100%)}
+.lp3{color:var(--label);padding:calc(var(--sat) + 12px) 16px 130px}
+.lp3-top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.bm{display:inline-block;flex:none}
+.bm svg{width:100%;height:100%;display:block}
+.lp3-title{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.lp3-sub{display:block;margin-top:3px;font-size:15px;font-weight:600;color:var(--label-2)}
+.lp3-days{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:16px;background:var(--surface);color:var(--label);font-size:15px;font-weight:700;padding:8px 12px}
+.lp3-h{margin:0 4px 8px;font-size:13px;font-weight:700;color:var(--label-2)}
+.lp3-list{display:flex;flex-direction:column;border-radius:20px;background:var(--surface);overflow:hidden}
+.lp3-row{display:flex;align-items:center;gap:12px;border:0;background:none;padding:8px 14px 8px 8px;color:var(--label);text-align:left;min-height:72px}
+.lp3-row+.lp3-row{border-top:.5px solid var(--sep,rgba(60,60,67,.18))}
+.lp3-row:active{background:var(--fill,rgba(120,120,128,.12))}
+.lp3-row .th{flex:none;width:58px;height:58px;border-radius:12px;overflow:hidden;background:#fff}
+.lp3-row .th img,.lp3-row .th .thumb{width:100%;height:100%;object-fit:contain;display:block}
+.lp3-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.lp3-n{font-size:17px;font-weight:700}
+.lp3-row .lp-bar{width:56px;height:4px;background:var(--fill,rgba(120,120,128,.2))}
+.lp3-row .lp-bar span{background:var(--lite-gold)}
+.lp3-row.at .lp-bar span{background:#23a35d}
+.lp3-v{flex:none;display:flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums}
+.lp3-v b{font-size:20px;font-weight:800}
+.lp3-v small{font-size:13px;color:var(--label-2);font-weight:600}
+.lp3-row>svg{flex:none;color:var(--label-2);font-size:16px}
+.lp3-ok{flex:none;width:24px;height:24px;border-radius:50%;background:#23a35d;color:#fff;display:grid;place-items:center;font-size:13px;font-style:normal}
+.lp3-go{display:flex;justify-content:center;gap:10px;margin:18px 0 0}
+.lp3-pill{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:22px;padding:11px 20px;font-weight:700;font-size:16px;background:var(--lite-gold);color:#111}
+.lp3-pill.w{background:var(--lite-navy);color:#fff}
+.lp3-pill:active{transform:scale(.96)}
+/* The Lite bar: the app's own calm bar, three labelled tabs */
+.calm-nav.lite .lite-tab{color:var(--label-2)}
+.calm-nav.lite .lite-tab.on{color:var(--label)}
+.calm-nav.lite .lite-tab.upgrade{color:var(--label-2)}
+.calm-nav.lite .lite-tab.upgrade svg{color:#d9a400}
+
+/* PCT Lite Workout as BadgeFit's "This week" path */
+.lw-path{padding-top:calc(var(--sat) + 12px);color:var(--label)}
+.lw-path .lw-h{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px}
+.lw-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lw-where{display:inline-flex;padding:3px;border-radius:999px;background:var(--fill,rgba(120,120,128,.14));flex:none}
+.lw-where button{border:0;background:none;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--label-2,#6b6b70);min-height:32px}
+.lw-where button.on{background:var(--surface,#fff);color:var(--label,#000);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lw-best{font-size:13px;color:var(--label-2,#6b6b70)}
+.lw-hint{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:13px;font-weight:600;color:var(--label-2,#6b6b70)}
+.lw-hint svg{width:16px;height:16px}
+.lw-trail{position:relative;margin-top:6px}
+.lw-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--label-3,rgba(60,60,67,.3))}
+.lw-node{position:absolute;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;border:0;display:grid;place-items:center;font-size:24px;background:var(--surface);color:var(--label);box-shadow:0 4px 0 rgba(0,0,0,.08),0 8px 18px -10px rgba(0,0,0,.35)}
+.lw-step.next .lw-node{width:92px;height:92px;font-size:34px;background:var(--lite-gold);color:#111;box-shadow:0 5px 0 #d99a00,0 12px 24px -10px rgba(200,140,0,.6)}
+.lw-step.done .lw-node{background:#dff3e6;color:#1d7a46}
+.lw-step.pct .lw-node{width:84px;height:84px;background:var(--lite-navy);box-shadow:0 5px 0 #06122b,0 12px 24px -10px rgba(0,0,0,.5)}
+.lw-step.pct.next .lw-node{width:96px;height:96px}
+.lw-node:active{transform:translate(-50%,-50%) scale(.95)}
+.lw-lab{position:absolute;width:44%;display:flex;flex-direction:column;gap:2px;color:var(--label)}
+.lw-lab.l{left:0;align-items:flex-end;text-align:right}
+.lw-lab.r{right:0;align-items:flex-start;text-align:left}
+.lw-lab b{font-size:18px;font-weight:700;line-height:1.2}
+.lw-lab small{font-size:14px;color:var(--label-2);font-weight:500}
+.lw-chip{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:rgba(255,198,41,.25);color:#7a5200;border-radius:8px;padding:2px 8px}
+.lw-chip.done{background:rgba(35,163,93,.18);color:#1d7a46}
+.lw-path .lw-pics{display:flex;gap:4px;margin-top:4px}
+.lw-path .lw-pics>*{width:40px;height:40px;border-radius:10px;background:#fff}
+.lw-gap{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#9a6c06}
+.lw-tread{display:inline-flex;align-items:center;gap:5px;margin-top:6px;border:0;border-radius:14px;padding:6px 11px;background:var(--surface);color:var(--label);font-size:13px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.lp3-pill:active{transform:none}.lw-node:active{transform:translate(-50%,-50%)}}

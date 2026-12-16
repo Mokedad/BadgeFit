@@ -19,6 +19,8 @@ import { showCheers } from './CheerBubble.jsx'
 import { useRun } from '../store/useRun.js'
 import { useLocation } from 'react-router-dom'
 import { nextScene, wander } from '../lib/police/bot-play.js'
+import Icon from './Icon.jsx'
+import Say from './Say.jsx'
 
 const EVERY_MS = 30000
 export const useNearby = create(() => ({ near: [], said: {}, live: [], tucked: [] }))
@@ -65,8 +67,8 @@ export function BotCardSheet({ b, close, onChange }) {
     {b.active === false && <p className="muted small">Not training nearby right now</p>}
     {b.stats && <div className="nb-tiles">{tile(b.stats.week, 'this week')}{tile(b.stats.ready + '%', 'PCT ready')}{tile(b.stats.streak, b.stats.streak === 1 ? 'week in a row' : 'weeks in a row')}</div>}
     <div className="nb-acts">
-      <button className="pf-go" onClick={() => { sendCheer(b, 'love'); close() }}>❤️ Love</button>
-      <button className="btn" onClick={() => { sendCheer(b, 'like'); close() }}>👍 Like</button>
+      <button className="pf-go" onClick={() => { sendCheer(b, 'love'); close() }}><Icon name="heart" /> Love</button>
+      <button className="btn" onClick={() => { sendCheer(b, 'like'); close() }}><Icon name="check" /> Like</button>
       <button className="btn" onClick={async () => { const on = await toggleFollow({ ...b, followed: f }); setF(on); onChange?.({ ...b, followed: on }) }}>{f ? 'Following' : 'Follow'}</button>
       <button className="btn ghost nb-hide" onClick={() => { close(); hideBot(b) }}>Block</button>
     </div>
@@ -108,8 +110,8 @@ function OtherBot({ b, said, act, at }) {
   return <button type="button" className={'nb-bot nb-free' + (look.cls ? ' ' + look.cls : '') + (b.training ? ' nb-training' : '')} style={{ left: (at?.x ?? 6) + '%', top: (at?.y ?? 60) + '%', transform: dx ? `translateX(${dx}px)` : undefined, opacity: dx ? Math.max(0.2, 1 - Math.abs(dx) / 160) : undefined }}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { press.current = null; setDx(0) }} onContextMenu={e => e.preventDefault()}
     aria-label={`${b.name}${b.training ? ', training now' : ''}. Tap for their card, double tap to send love, hold to follow, flick to move aside`}>
-    {(said || look.say) && <span className="hb-say nb-say" aria-hidden="true">{said || look.say}</span>}
-    {b.followed && <span className="nb-bell" aria-hidden="true">🔔</span>}
+    {(said || look.say) && <span className="hb-say nb-say" aria-hidden="true"><Say v={said || look.say} /></span>}
+    {b.followed && <span className="nb-bell" aria-hidden="true"><Icon name="bell" /></span>}
     <span className="nb-svg" dangerouslySetInnerHTML={{ __html: botSvg({ line: b.colour, gear: b.gear || [], eyes: look.eyes, pose: look.pose, act: b.training ? 'run' : null }) }} />
     <small>{b.training ? 'Training' : b.name}</small>
   </button>

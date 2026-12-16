@@ -13,6 +13,12 @@ const MAP = {
   '🧱': 'abs', '⬆': 'arrowUp', '🔀': 'shuffle', '🧘': 'stretch', '⚡': 'bolt', '🍳': 'sunrise',
   '🥗': 'sun', '🟢': 'figureRun', '🔴': 'flame', '🟠': 'bolt', '🟡': 'gauge', '🔵': 'heart',
   '🏠': 'house', '📈': 'chartLine', '💬': 'chat', '👥': 'person', '🎤': 'speaker', '🎧': 'speaker',
+  // Hayden's and the crew's bubbles
+  '👋': 'sparkles', '❤': 'heart', '👍': 'check', '🎉': 'sparkles', '🥳': 'sparkles', '🤔': 'lightbulb',
+  '👂': 'mic', '😮': 'bolt', '🙌': 'trophy', '🥱': 'moon', '❄': 'snowflake', '🧣': 'snowflake',
+  '🎃': 'pumpkin', '👻': 'pumpkin', '🎄': 'gift', '🎅': 'gift', '🎁': 'gift', '🐣': 'gift', '🥚': 'gift',
+  '🌼': 'sun', '🌸': 'sun', '🌞': 'sun', '🍂': 'sun', '☕': 'flame', '💌': 'envelope', '🏉': 'trophy',
+  '✋': 'stop', '✌': 'shuffle', '🤝': 'check', '😅': 'repeat', '📋': 'clipboard', '🏁': 'flag', '😄': 'sparkles',
 }
 
 export function iconFor(v) {

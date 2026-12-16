@@ -14,6 +14,7 @@ import { hasConsent, emptyCoach, CONSENT_VERSION } from '../lib/coach.js'
 import { useStore } from '../store/useStore.js'
 import { say, stopSpeaking } from '../lib/police/voice.js'
 import { useJarvis } from '../store/useJarvis.js'
+import Icon from './Icon.jsx'
 import { useUI } from '../store/useUI.js'
 import { listenOnce } from '../lib/police/listen.js'
 import { runCommand } from './jarvis-actions.js'
@@ -149,7 +150,7 @@ export default function JarvisLive() {
     stopRef.current = () => { stopped = true }
     const spoke = await say(answer)
     if (closed.current) return
-    if (!spoke && !stopped) useUI.getState().toast('🔇 Hayden answered but this phone did not play it. Turn the volume up (and the silent switch off), then tap him again.')
+    if (!spoke && !stopped) useUI.getState().toast('Hayden answered but this phone did not play it. Turn the volume up (and the silent switch off), then tap him again.')
     // A question heard hands-free is one question: the call ends and hands-free listens again.
     if (oneShot.current) { useJarvis.getState().end(); return }
     if (Recognition && !useJarvis.getState().panel) listen(); else setPhase('idle')
@@ -171,7 +172,7 @@ export default function JarvisLive() {
   return <div className="jl jl-v jl-t" role="dialog" aria-label="Type to Hayden">
     <div className="jl-top">
       <b>Hayden</b>
-      {Recognition && <button className="jl-ic" onClick={() => useJarvis.setState({ panel: false })} aria-label="Back to voice" title="Back to voice">🎤</button>}
+      {Recognition && <button className="jl-ic" onClick={() => useJarvis.setState({ panel: false })} aria-label="Back to voice" title="Back to voice"><Icon name="mic" /></button>}
       <button className="jl-ic" onClick={() => useJarvis.setState({ panel: false })} aria-label="Hide" title="Hide">–</button>
     </div>
     <div className="jl-state" aria-live="polite">{note || label}</div>

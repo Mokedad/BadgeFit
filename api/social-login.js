@@ -159,6 +159,11 @@ export function nameFor(claims, appleUser, p) {
  */
 export const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys';
 export const appleBundleId = (env = process.env) => env.APPLE_BUNDLE_ID || 'au.com.badgefit.app';
+// PCT Lite is its own iPhone app on the same server and accounts as BadgeFit (Ronald, 14 Dec 2026),
+// so a token made for either app's bundle id signs in. APPLE_BUNDLE_IDS (comma separated) adds more.
+export const PCT_LITE_BUNDLE_ID = 'au.com.badgefit.pct';
+export const appleBundleIds = (env = process.env) => [...new Set([appleBundleId(env), PCT_LITE_BUNDLE_ID,
+  ...String(env.APPLE_BUNDLE_IDS || '').split(',').map(s => s.trim()).filter(Boolean)])];
 let appleKeys = { at: 0, keys: [] };
 
 /** Apple's signing keys (JWKS), kept for an hour; fetched again when a token names a new key. */
@@ -196,7 +201,8 @@ export function verifyAppleIdentityToken(idToken, { keys, audience, nonce, now =
   if (!ok) throw new Error('bad signature');
   if (!PROVIDERS.apple.issuers.includes(c.iss)) throw new Error('wrong issuer');
   const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
-  if (!aud.includes(audience)) throw new Error('wrong audience');
+  const want = [].concat(audience);
+  if (!aud.some(a => want.includes(a))) throw new Error('wrong audience');
   if (!(c.exp * 1000 > now)) throw new Error('expired');
   if (!nonce || c.nonce !== nonceHash(nonce)) throw new Error('wrong nonce');
   if (typeof c.sub !== 'string' || !c.sub) throw new Error('no subject');

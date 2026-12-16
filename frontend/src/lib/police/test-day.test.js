@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { TEST_ORDER, testDaySummary, testDayLine, testDayResults, retestDue, GRIP_SELF, restsBefore } from './test-day.js'
-import { evaluate, fmtResult } from './standards.js'
+import { TEST_ORDER, testDaySummary, testDayLine, testDayResults, retestDue, GRIP_SELF, restsBefore, markOf, resultsText } from './test-day.js'
+import { evaluate, fmtResult, standardById } from './standards.js'
 
 describe('test day', () => {
   it('runs bridge, jump, push-ups, agility, beep, then asks about grip', () => {
@@ -31,5 +31,25 @@ describe('test day', () => {
   it('saves only what was scored', () => {
     const r = testDayResults({ pushups: 30, beep: 'nope', jump: null }, '2026-11-09')
     expect(r).toEqual([{ id: 'pushups', v: 30, at: '2026-11-09' }])
+  })
+})
+
+describe('test day results to pass on', () => {
+  it('writes each mark the way a person would say it', () => {
+    expect(markOf(standardById('bridge'))).toBe('90 s')
+    expect(markOf(standardById('pushups'))).toBe('25 reps')
+    expect(markOf(standardById('illinois'))).toBe('under 20 s')
+    expect(markOf(standardById('beep'), '7.1')).toBe('level 7.1')
+  })
+
+  it('lists the tests done, each against its mark, with the count at the top', () => {
+    const sum = testDaySummary({ bridge: 95, pushups: 20 })
+    const text = resultsText(sum, '14 Dec 2026')
+    expect(text.split('\n')).toEqual([
+      'Fitness test practice, 14 Dec 2026',
+      '1 of 2 at the mark',
+      'Prone bridge: 95 s (mark 90 s) at the mark',
+      'Push-ups: 20 reps (mark 25 reps) not yet',
+    ])
   })
 })
