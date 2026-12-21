@@ -79,6 +79,7 @@ import { SHORT, shownValue } from '../lib/police/ready-ring.js'
 import Welcome from '../components/Welcome.jsx'
 import CourseDiagram from '../components/CourseDiagram.jsx'
 import '../police.css'
+import { pctNoSave } from '../lib/app-flavour.js'
 
 // The lean hub: the workout of the day, the plan to the test, the test itself. The rest is kept
 // under More, one tap away, so a new recruit sees three things.
@@ -778,20 +779,22 @@ function LitePct({ P, openBeep, openTest, openOne }) {
         <Icon name="calendar" />{days != null ? `${days} ${days === 1 ? 'day' : 'days'}` : 'Set date'}</button>
     </div>
     <h2 className="lp3-h">Tap a test to do it</h2>
-    <div className="lp3-list" aria-label="Your tests">
-      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp3-row' + (ev?.pass ? ' at' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
+    {/* Tiles, not a list (Ronald, 22 Dec 2026: "I don't like lists ... so it's easy just to touch"):
+        the five tests with their drawings, and Test day as the sixth tile. */}
+    <div className="lp3-grid" aria-label="Your tests">
+      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp3-tile' + (ev?.pass ? ' at' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
         aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}, pass mark ${mark(std)}${ev?.pass ? ', reached' : ''}`}>
         <TestPic id={std.id} />
-        <span className="lp3-rt"><span className="lp3-n">{liteShort(std.name)}</span>
-          <span className="lp-bar" aria-hidden="true"><span style={{ width: (ev?.pct || 0) + '%' }} /></span></span>
+        <span className="lp3-n">{liteShort(std.name)}</span>
         <span className="lp3-v"><b>{latest ? shownValue(std.id, latest.v) : '–'}</b><small>/ {mark(std)}</small></span>
-        {ev?.pass ? <i className="lp3-ok" aria-hidden="true"><Icon name="check" /></i> : <Icon name="chevronRight" />}
+        <span className="lp-bar" aria-hidden="true"><span style={{ width: (ev?.pct || 0) + '%' }} /></span>
+        {ev?.pass && <i className="lp3-ok" aria-hidden="true"><Icon name="check" /></i>}
       </button>)}
+      <button type="button" className="lp3-tile lp3-all" onClick={openTest} aria-label="Test day, all five in a row">
+        <span className="lp3-gi"><Icon name="play" /></span><span className="lp3-n">Test day</span><small>All 5 in a row</small>
+      </button>
     </div>
-    <div className="lp3-go">
-      <button type="button" className="lp3-pill" onClick={openTest}><Icon name="play" />Test day</button>
-      <button type="button" className="lp3-pill w" onClick={openBeep}><Icon name="speaker" />Beep test</button>
-    </div>
+    {pctNoSave() && <p className="lp3-fresh">Not signed in: nothing is saved. PCT Lite starts fresh each time it opens.</p>}
   </div>
 }
 

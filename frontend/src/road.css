@@ -756,3 +756,23 @@ body.bf-session .lean-hint{margin:0 0 10px;text-align:center;font-size:13px;colo
 .lw-gap{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#9a6c06}
 .lw-tread{display:inline-flex;align-items:center;gap:5px;margin-top:6px;border:0;border-radius:14px;padding:6px 11px;background:var(--surface);color:var(--label);font-size:13px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.lp3-pill:active{transform:none}.lw-node:active{transform:translate(-50%,-50%)}}
+
+/* PCT Lite home: tiles, not a list (Ronald, 22 Dec 2026: "I don't like lists ... so it's easy just
+   to touch"). Two across on a phone, three on a wide screen; Test day is the gold sixth tile. */
+.lp3-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (orientation:landscape) and (min-width:640px){.lp3-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lp3-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:0;border-radius:20px;background:var(--surface);color:var(--label);text-align:left;padding:10px 10px 12px;min-height:150px}
+.lp3-tile:active{transform:scale(.97)}
+.lp3-tile .th{width:100%;height:auto;aspect-ratio:1.55;border-radius:12px;overflow:hidden;background:#fff}
+.lp3-tile .th img,.lp3-tile .th .thumb{width:100%;height:100%;object-fit:contain;display:block}
+.lp3-tile .lp3-n{font-size:16px}
+.lp3-tile .lp3-v b{font-size:19px}
+.lp3-tile .lp-bar{width:100%;height:4px;background:var(--fill,rgba(120,120,128,.2))}
+.lp3-tile .lp-bar span{background:var(--lite-gold)}
+.lp3-tile.at .lp-bar span{background:#23a35d}
+.lp3-tile .lp3-ok{position:absolute;top:14px;right:14px}
+.lp3-all{background:var(--lite-gold);color:#111;align-items:center;justify-content:center;text-align:center}
+.lp3-gi{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.55);display:grid;place-items:center;font-size:28px}
+.lp3-all small{font-size:13px;font-weight:600;opacity:.75}
+.lp3-fresh{margin:12px 4px 0;font-size:13px;color:var(--label-2);text-align:center}
+@media (prefers-reduced-motion:reduce){.lp3-tile:active{transform:none}}

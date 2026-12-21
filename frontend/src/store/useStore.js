@@ -27,6 +27,7 @@ import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/co
 import { initCoachSchedule } from '../lib/coach-schedule.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
+import { pctNoSave } from '../lib/app-flavour.js'
 
 import { WC_DEFAULT } from '../lib/workout-controls.js'
 import { sanitizeAccent } from '../lib/accent.js'
@@ -349,6 +350,8 @@ export function restartedState(cur) {
 }
 
 function loadState() {
+  // PCT Lite with nobody signed in opens fresh every time (lib/app-flavour.js pctNoSave).
+  if (pctNoSave()) { try { localStorage.removeItem(KEY) } catch { /* nothing kept anyway */ } return freshState() }
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
@@ -562,6 +565,7 @@ export const useStore = create((set, get) => {
   // taken. One write at a time, each of the copy in the store when its turn comes: a slow write
   // can never land after a later one.
   const saveMirror = () => (mirrorQ = mirrorQ.then(async () => {
+    if (pctNoSave()) return   // PCT Lite, nobody signed in: nothing kept on the phone
     const S = live()
     let owner = null
     try { owner = localStorage.getItem('gym_owner') } catch { /* unknown — the file is then nobody's */ }
@@ -646,6 +650,8 @@ export const useStore = create((set, get) => {
   const persist = (S, push = true, stamp = true) => {
     setLiteMode(S?.police?.lite === true)
     if (sandbox) { set({ S }); return }
+    // PCT Lite with nobody signed in: changes stay in memory and go when the app closes.
+    if (pctNoSave()) { set({ S }); return }
     if (refuseStale(S)) return
     const { base, owed } = metaOf()   // the copy being replaced; the new one stands where it stood
     const joined = joinSaved(S, get()?.S)
@@ -2075,7 +2081,7 @@ export const useStore = create((set, get) => {
           finishBoot()
           return
         }
-        const saved = await nativeLoad()
+        const saved = pctNoSave() ? null : await nativeLoad()
         const S = get().S
         if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
           persist(sanitizeAccent(Object.assign(clone(DEF), saved)), false, false)

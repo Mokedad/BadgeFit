@@ -16,7 +16,28 @@ import { callOut } from '../lib/police/call-out.js'
 import { pocketRemote } from '../lib/police/pocket.js'
 import { useRemote } from './useRemote.js'
 import TestPhoto from './TestPhoto.jsx'
+import { tipsFor, tipAt } from '../lib/police/beep-tips.js'
 import '../police.css'
+
+// Ronald's beep test tips (lib/police/beep-tips.js): advice to read, not a voice. Tiles on the
+// start screens (tap one to read it underneath); one tip at the bottom edge while you run, a new
+// one each level, tap for the next.
+function BeepTips({ treadmill }) {
+  const list = tipsFor(treadmill)
+  const [pick, setPick] = useState(0)
+  const t = list[Math.min(pick, list.length - 1)]
+  return <div className={'bt-tips' + (treadmill ? ' two' : '')} aria-label="Beep test tips">
+    {list.map((x, i) => <button key={x.id} type="button" className={x === t ? 'on' : ''} aria-pressed={x === t} onClick={() => setPick(i)}><Icon name={x.icon} /><b>{x.title}</b></button>)}
+    <p className="bt-tiptext">{t.text}</p>
+  </div>
+}
+function BeepTip({ level, treadmill }) {
+  const [skip, setSkip] = useState(0)
+  const t = tipAt(level, treadmill, skip)
+  return <button type="button" className="bt-tip" onClick={() => setSkip(n => n + 1)} aria-label={`Tip: ${t.title}. ${t.text} Tap for the next tip.`}>
+    <Icon name={t.icon} /><span><b>{t.title}</b>{t.text}</span>
+  </button>
+}
 
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 const COUNT = 5
@@ -182,6 +203,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       <BeepBoard schedule={schedule} now={0} running={false} />
       <p className="rp-sub">Lines 20 m apart. Pass mark {target}.</p>
       <p className="rp-hint">Volume up. The beep always sounds.</p>
+      <BeepTips treadmill={treadmill} />
     </div>}
     {phase === 'count' && <div className="rp-body"><div className="rp-kind">Get ready</div><div className="rp-time">{Math.max(1, Math.ceil(-now))}</div></div>}
     {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
@@ -189,6 +211,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       <BeepLane frac={1 - pos.shuttleLeft / pos.shuttleTotal} back={beepStats(schedule, now).shuttles % 2 === 1} />
       {treadmill && <p className="bt-speed">Treadmill <b>{kmh(pos.level)}</b> km/h</p>}
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
+      <BeepTip level={pos.level} treadmill={treadmill} />
     </div>}
     {phase === 'out' && <div className="rp-body"><h2>{score ? `Level ${score}` : 'No shuttles yet'}</h2></div>}
   </div>
@@ -211,12 +234,14 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       <p className="tf-line">{treadmill ? `Set the treadmill to ${kmh(1)} km/h. Each beep is a 20 m line, about every ${Math.round(BEEP_LEVELS[0].secPerShuttle)} s. Raise the speed when each new level is called.` : `Two lines 20 m apart. Reach the far line before each beep. Pass mark ${target}.`}</p>
       {treadmill && <p className="rp-hint">Practice only: the real test has turns.</p>}
       <button className="pf-go bt-start" onClick={start} aria-label="Start"><Icon name="play" /></button>
+      <BeepTips treadmill={treadmill} />
     </div>}
 
     {phase === 'count' && <div className="rp-body">
       <div className="rp-kind">Get ready</div>
       <div className="rp-time">{Math.max(1, Math.ceil(-now))}</div>
       <p className="rp-sub">Stand behind the line.</p>
+      <BeepTip level={1} treadmill={treadmill} />
     </div>}
 
     {phase === 'run' && pos && !pos.finished && <div className="rp-body bt-swipe" onPointerDown={swipeDown} onPointerUp={swipeUp} onPointerCancel={() => { swipe.current = null }}>
@@ -224,6 +249,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
       <BeepLane frac={1 - pos.shuttleLeft / pos.shuttleTotal} back={beepStats(schedule, now).shuttles % 2 === 1} />
       {treadmill && <p className="bt-speed">Treadmill <b>{kmh(pos.level)}</b> km/h</p>}
       <p className="rp-sub">{passT && now < passT ? `Pass ${target} in ${fmt(passT - now)}` : goalT && now < goalT ? `Goal ${goal} in ${fmt(goalT - now)}` : 'Keep going'}</p>
+      <BeepTip level={pos.level} treadmill={treadmill} />
       <div className="bt-row">
         <button className="bt-pause" onClick={backLevel} aria-label="Back a level"><Icon name="chevronLeft" /></button>
         <button className="bt-pause" onClick={togglePause} aria-label={paused ? 'Carry on' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} /></button>

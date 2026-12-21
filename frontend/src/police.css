@@ -1968,3 +1968,17 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 /* PCT Lite push-ups: the camera form coach, a small button under the circle. */
 .td-cam{display:inline-flex;align-items:center;gap:6px;margin:4px auto 0;border:1.5px solid #ffc629;background:none;border-radius:18px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;color:inherit}.td-cam svg{width:16px;height:16px}
 .tw-card .td-cam{color:#0d1b33}
+
+/* Beep test tips (Ronald, 22 Dec 2026): read, not spoken. A compact list under the start screen and
+   one tip pinned to the bottom edge of the run screen, clear of the level and the runner. */
+.bt-tips{margin:6px auto 0;width:min(360px,92vw);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left}
+.bt-tips.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bt-tips:not(.two) button:nth-child(5){grid-column:span 2}
+.bt-tips button{min-height:64px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:9px 10px;border-radius:16px;background:rgba(13,27,51,.45);border:1px solid rgba(255,255,255,.12);color:#fff;font:inherit;text-align:left}
+.bt-tips button.on{border-color:#ffc629;background:rgba(255,198,41,.14)}
+.bt-tips button>svg,.bt-tip>svg{flex:none;width:22px;height:22px;color:#ffc629}
+.bt-tips b{font-size:14px;line-height:1.25;font-weight:800}
+.bt-tip b{display:block;font-size:14px;font-weight:800;color:#fff;margin-bottom:2px}
+.bt-tiptext{grid-column:1/-1;margin:2px 2px 0;font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.88)}
+.bt-tip{margin-top:auto;display:flex;gap:10px;align-items:flex-start;text-align:left;max-width:min(360px,92vw);padding:10px 14px;border-radius:16px;border:1px solid rgba(255,198,41,.45);background:rgba(13,27,51,.55);color:rgba(255,255,255,.85);font:inherit;font-size:13px;line-height:1.4;cursor:pointer}
+.bt-tip span{display:block}

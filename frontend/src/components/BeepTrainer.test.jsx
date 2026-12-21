@@ -34,6 +34,15 @@ describe('BeepTrainer', () => {
     expect(el.querySelector('[aria-label="Start"]')).toBeTruthy()
   })
 
+  it("shows Ronald's beep test tips as tiles; tapping one shows its advice", async () => {
+    await mount(<BeepTrainer onClose={() => {}} remote={false} />)
+    const tiles = [...el.querySelectorAll('.bt-tips button')].map(b => b.textContent)
+    expect(tiles).toEqual(['Pace it', 'On the beat', 'Use your legs', 'Breathing', 'Switch legs'])
+    expect(el.querySelector('.bt-tiptext').textContent).toContain('8 seconds')
+    await act(async () => { el.querySelectorAll('.bt-tips button')[3].click() })
+    expect(el.querySelector('.bt-tiptext').textContent).toContain('through your nose')
+  })
+
   it('opens PCT Lite home with four round controls; call outs start on and the button turns them off', async () => {
     await mount(<BeepTrainer home remote={false} />)
     const labels = [...el.querySelectorAll('.bt-circle')].map(b => b.getAttribute('aria-label'))
