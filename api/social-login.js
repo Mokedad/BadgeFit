@@ -45,9 +45,10 @@ export const redirectUri = (p, origin) => `${origin.replace(/\/$/, '')}/api/auth
 
 const b64u = buf => Buffer.from(buf).toString('base64url');
 
-/** The state cookie: provider, state, nonce and expiry, signed with the server secret. */
-export function makeState(p, secret, now = Date.now()) {
-  const st = { p, s: crypto.randomBytes(16).toString('base64url'), n: crypto.randomBytes(16).toString('base64url'), e: now + 10 * 60000 };
+/** The state cookie: provider, state, nonce and expiry, signed with the server secret. `extra`
+ *  rides along signed too: `a: 1` marks a sign-in the phone app started (server.js socialFinish). */
+export function makeState(p, secret, now = Date.now(), extra = {}) {
+  const st = { ...extra, p, s: crypto.randomBytes(16).toString('base64url'), n: crypto.randomBytes(16).toString('base64url'), e: now + 10 * 60000 };
   const body = b64u(JSON.stringify(st));
   return { st, cookie: body + '.' + crypto.createHmac('sha256', secret).update(body).digest('base64url') };
 }

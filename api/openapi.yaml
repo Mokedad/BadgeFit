@@ -3358,7 +3358,12 @@ paths:
       tags: [auth]
       operationId: getAuthGoogle
       summary: Start Sign in with Google
-      description: Redirects to Google with a signed state cookie. 404 unless GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set.
+      description: |
+        Redirects to Google with a signed state cookie. 404 unless GOOGLE_CLIENT_ID and
+        GOOGLE_CLIENT_SECRET are set. With `app=1` (the BadgeFit phone app's sign-in sheet) the
+        return goes to `badgefit://pair?code=<pairing code>`, or `?error=<reason>`, not the website.
+      parameters:
+        - { name: app, in: query, required: false, schema: { type: string, enum: ['1'] }, description: Started by the phone app }
       responses:
         '302': { description: To Google's sign-in }
         '404': { description: Not set up on this server }
@@ -3370,15 +3375,19 @@ paths:
       description: |
         Trades the code for an ID token at Google, checks it (issuer, audience, expiry, nonce)
         and signs in the profile linked to that Google account, or creates one (not on an
-        invite-only server). Redirects to the app; on failure to `/?login=<reason>`.
+        invite-only server). Redirects to the app; on failure to `/?login=<reason>`. A sign-in
+        started with `app=1` goes to `badgefit://pair?code=<pairing code>` (redeemed with
+        POST /api/pair/redeem), or `badgefit://pair?error=<reason>`.
       responses:
-        '302': { description: Back to the app, signed in, or with ?login=<reason> }
+        '302': { description: Back to the app, signed in, or with ?login=<reason>; or to badgefit://pair }
   /api/auth/apple:
     get:
       tags: [auth]
       operationId: getAuthApple
       summary: Start Sign in with Apple
-      description: Redirects to Apple with a signed state cookie. 404 unless the APPLE_* settings are complete.
+      description: Redirects to Apple with a signed state cookie. 404 unless the APPLE_* settings are complete. `app=1` as for Google.
+      parameters:
+        - { name: app, in: query, required: false, schema: { type: string, enum: ['1'] }, description: Started by the phone app }
       responses:
         '302': { description: To Apple's sign-in }
         '404': { description: Not set up on this server }
