@@ -3379,7 +3379,7 @@ paths:
         started with `app=1` goes to `badgefit://pair?code=<pairing code>` (redeemed with
         POST /api/pair/redeem), or `badgefit://pair?error=<reason>`.
       responses:
-        '302': { description: Back to the app, signed in, or with ?login=<reason>; or to badgefit://pair }
+        '302': { description: 'Back to the app, signed in, or with ?login=<reason>; or to badgefit://pair (app=1)' }
   /api/auth/apple:
     get:
       tags: [auth]
