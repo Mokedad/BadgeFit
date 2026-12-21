@@ -1982,3 +1982,7 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .bt-tiptext{grid-column:1/-1;margin:2px 2px 0;font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.88)}
 .bt-tip{margin-top:auto;display:flex;gap:10px;align-items:flex-start;text-align:left;max-width:min(360px,92vw);padding:10px 14px;border-radius:16px;border:1px solid rgba(255,198,41,.45);background:rgba(13,27,51,.55);color:rgba(255,255,255,.85);font:inherit;font-size:13px;line-height:1.4;cursor:pointer}
 .bt-tip span{display:block}
+/* PCT Lite's Test day results: tiles, not a list (Ronald, 22 Dec 2026) */
+.td-sum.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.td-sum.grid .td-row{flex-direction:column;justify-content:flex-start;gap:4px;padding:10px 12px;border-radius:14px}
+.td-sum.grid .td-row b{font-size:18px}

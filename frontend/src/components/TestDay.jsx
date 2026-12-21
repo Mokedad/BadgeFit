@@ -378,7 +378,7 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
     {sum && <div className="rp-body">
       <div className="rp-emoji"><Icon name={sum.passed === sum.total ? 'trophy' : 'clipboard'} /></div>
       <h2>{sum.passed} of {sum.tested} passed</h2>
-      <div className="td-sum">{sum.rows.map(r => <div key={r.std.id} className="td-row">
+      <div className={"td-sum" + (lite ? " grid" : "")}>{sum.rows.map(r => <div key={r.std.id} className="td-row">
         <span>{shortName(r.std.name)}{lite && r.ev && <small className="td-mark">mark {markOf(r.std, target)}</small>}</span>
         <b className={r.ev ? (r.ev.pass ? 'pass' : 'fail') : ''}>{r.ev ? <>{fmtResult(r.std.id, r.v)} <Icon name={r.ev.pass ? 'check' : 'xmark'} /></> : 'skipped'}</b>
       </div>)}</div>
