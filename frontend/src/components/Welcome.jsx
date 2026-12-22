@@ -45,6 +45,8 @@ export const LEVELS_NOW = [
   { id: 'fit', icon: 'dumbbell', label: 'I train already', sub: '6 months or more', level: 'intermediate', runWalk: false, members: true },
 ]
 
+const LEVEL_HAY = { new: { pose: 'wave', eyes: 'happy' }, jog: { act: 'run' }, fit: { act: 'squat' } }
+
 // The road shown on the first screen: what Play starts, and what comes after it.
 export const START_STOPS = [
   { icon: 'clipboard', label: 'Four quick taps' },
@@ -52,7 +54,12 @@ export const START_STOPS = [
   { icon: 'play', label: 'Your first 10 minutes' },
 ]
 
-function Tile({ on, icon, label, sub, onClick, locked = false }) {
+// `hay`: what Hayden is doing on it (BadgeFit's bigger tiles), in place of a symbol.
+function Tile({ on, icon, label, sub, onClick, locked = false, hay = null }) {
+  if (hay && !isLite()) return <button type="button" className={'wl-tile hay' + (on ? ' on' : '') + (locked ? ' locked' : '')} aria-pressed={on} onClick={onClick}>
+    <span className="wl-th" aria-hidden="true"><HaydenBot size={170} {...hay} />{locked && <i><Icon name="lock" /></i>}</span>
+    <span className="wl-tw"><b>{label}</b>{sub && <small>{sub}</small>}</span>
+  </button>
   return <button type="button" className={'wl-tile' + (on ? ' on' : '') + (locked ? ' locked' : '')} aria-pressed={on} onClick={onClick}>
     <span className="wl-ti" aria-hidden="true"><Icon name={locked ? 'lock' : icon} /></span>
     <b>{label}</b>{sub && <small>{sub}</small>}
@@ -68,6 +75,9 @@ export default function Welcome({ onBuild, guest = false, onLocked, onSkip = nul
   const [step, setStep] = useState(0)
   const [a, setA] = useState({ path: 'pct', date: '', level: null, time: null })
   const today = todayISO()
+  // BadgeFit's welcome is the whole screen: nothing of the page around it (me.css body.bfw-on).
+  useEffect(() => { if (isLite()) return; document.body.classList.add('bfw-on'); return () => document.body.classList.remove('bfw-on') }, [])
+  useEffect(() => { window.scrollTo(0, 0) }, [step])
   const vol = beepVolume(useStore(s => s.S.police))
   const chirp = mood => { try { beep(mood, vol) } catch { /* no sound */ } }
   const next = patch => { setA(x => ({ ...x, ...patch })); setStep(n => n + 1) }
@@ -104,8 +114,8 @@ export default function Welcome({ onBuild, guest = false, onLocked, onSkip = nul
     {step === 1 && <div className="wl-body">
       {Ask(bf ? 'What are you training for?' : 'Training for')}
       <div className="wl-tiles two">
-        <Tile on={a.path === 'pct'} icon="target" label="PCT" sub="The fitness test" onClick={() => next({ path: 'pct' })} />
-        <Tile on={a.path === 'academy'} icon="shield" label="Academy" sub="Passed, going in" locked={guest} onClick={() => (guest ? onLocked?.() : next({ path: 'academy' }))} />
+        <Tile on={a.path === 'pct'} icon="target" hay={{ act: 'run' }} label="PCT" sub="The fitness test" onClick={() => next({ path: 'pct' })} />
+        <Tile on={a.path === 'academy'} icon="shield" hay={{ gear: ['cap', 'badge'], pose: 'wave' }} label="Academy" sub="Passed, going in" locked={guest} onClick={() => (guest ? onLocked?.() : next({ path: 'academy' }))} />
       </div>
     </div>}
     {step === 2 && <div className="wl-body">
@@ -115,7 +125,7 @@ export default function Welcome({ onBuild, guest = false, onLocked, onSkip = nul
     </div>}
     {step === 3 && <div className="wl-body">
       {Ask(bf ? 'Where are you now?' : 'Where you are now')}
-      <div className="wl-tiles">{LEVELS_NOW.filter(l => a.path !== 'academy' || l.id !== 'new').map(l => <Tile key={l.id} on={a.level?.id === l.id} icon={l.icon} label={l.label} sub={l.sub}
+      <div className="wl-tiles">{LEVELS_NOW.filter(l => a.path !== 'academy' || l.id !== 'new').map(l => <Tile key={l.id} on={a.level?.id === l.id} icon={l.icon} hay={LEVEL_HAY[l.id]} label={l.label} sub={l.sub}
         locked={guest && l.members} onClick={() => (guest && l.members ? onLocked?.() : next({ level: l }))} />)}</div>
     </div>}
     {step === 4 && <div className="wl-body">

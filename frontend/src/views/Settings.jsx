@@ -1320,9 +1320,11 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
   const guest = badgefitGuest(ctx)
   const toSignIn = () => goSignIn(nav)
   const groups = ctx.badgefit ? [...ROOT_GROUPS.slice(0, -1), ['apple-health', 'health-connect'], ROOT_GROUPS.at(-1)] : ROOT_GROUPS
+  // BadgeFit: one grid of tiles, no gaps between the groups.
+  const bfRoot = ctx.badgefit && !isLite()
   const adminCoach = !MOBILE && !DEMO && !!user?.admin && coachAvailable(config, user) && (!ctx.mod || ctx.mod('coach'))
   // BadgeFit: tiles to tap (me.css .bf-set), and back is Me, where its gear is.
-  const bf = ctx.badgefit && !isLite()
+  const bf = bfRoot
   return <div className={'narrow' + (bf ? ' bf-set' : '')}>
     <div className="sp-nav">
       {bf ? <button className="sp-back" data-back="/police?tab=me" onClick={() => nav('/police?tab=me', { replace: true })} aria-label="Me"><Icon name="chevronLeft" /><span>Me</span></button>
@@ -1352,14 +1354,14 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
           <Icon name="chevronRight" className="lrow-c" />
         </button>
       </Section>}
-      {groups.map(g => g.filter(id => pageVisible(id, ctx) && !(guest && id === 'account'))).filter(g => g.length).map(g => (
+      {(bfRoot ? [groups.flat()] : groups).map(g => g.filter(id => pageVisible(id, ctx) && !(guest && id === 'account'))).filter(g => g.length).map(g => (
         <Section key={g[0]}>
           {g.map(id => <Row key={id} icon={PAGES[id].icon} iconTint={PAGES[id].tint} title={t(PAGES[id].title)}
             value={preview[id]?.() || null} accessory="chevron" onClick={() => open(id)} className="sp-root-row" tour={'settings-' + id} />)}
           {/* The phone app sets up its own Coach on the Coach page beside Look; in a hosted app the
               Coach is the server's, set up by an admin on the admin dashboard. Its admins get the
               same row, in the same place, straight to that card; nobody else has anything to set. */}
-          {g[0] === 'look' && adminCoach && <Row icon={PAGES.coach.icon} iconTint={PAGES.coach.tint} title={t(PAGES.coach.title)}
+          {(bfRoot ? g.includes('look') : g[0] === 'look') && adminCoach && <Row icon={PAGES.coach.icon} iconTint={PAGES.coach.tint} title={t(PAGES.coach.title)}
             value={t('Admin')} accessory="chevron" onClick={() => nav('/admin', { state: { section: 'coach' } })} className="sp-root-row" />}
         </Section>
       ))}
