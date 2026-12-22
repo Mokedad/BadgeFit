@@ -33,7 +33,7 @@ export function topMuscles(load, n = 3) {
   const of = m => (load[m] || 0) * (m === 'forearm' ? 0.5 : 1)
   const top = Math.max(0, ...MUSCLES.map(of))
   return MUSCLES.filter(m => of(m) >= top * 0.3 && of(m) > 0)
-    .sort((a, b) => of(b) - of(a)).slice(0, n).map(m => MUSCLE_NAME[m])
+    .sort((a, b) => of(b) - of(a)).slice(0, n).map(m => (m === 'upper-back' ? 'Back' : MUSCLE_NAME[m]))
 }
 
 /**

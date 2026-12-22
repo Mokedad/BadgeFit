@@ -1,6 +1,7 @@
 // Police Prep: eating plans and a simple calorie and protein calculator.
 // General education, not medical or dietetic advice: the view shows DISCLAIMER with it.
 
+import { isLite } from '../app-flavour.js'
 export const DISCLAIMER =
   'General information, not medical advice. If you have a medical condition, are pregnant, take medication or have a history of disordered eating, talk to your doctor or an accredited dietitian first.'
 
@@ -34,7 +35,7 @@ export const DIETS = [
   },
   {
     id: 'recruit-cut', name: "The coach's recruit cut", tag: 'Real results',
-    who: 'The exact day the BadgeFit coach eats while training for the police fitness test: 114 kg down to 110 kg, stronger in every session. High protein, about 500 kcal under maintenance, carbs timed around runs.',
+    who: `The exact day the BadgeFit coach eats while training for the ${isLite() ? 'PCT' : 'test'}: 114 kg down to 110 kg, stronger in every session. High protein, about 500 kcal under maintenance, carbs timed around runs.`,
     how: [
       '30-45 g protein at each main meal keeps muscle building while you lose fat.',
       'Fast carbs (rice cakes) 30-45 min before running: fuel without a heavy stomach.',

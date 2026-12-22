@@ -58,7 +58,7 @@ body.bf-app,body.bfw-on,.fd{--bf-face:-apple-system,BlinkMacSystemFont,'SF Pro D
 /* A training screen, not a game: the app's own greys and white, one navy panel for today, one gold
    button, figures that line up. The panel takes whatever height is left, so the screen is full on
    every phone. */
-.mn{--mn-line:rgba(120,130,150,.28);position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:13px;color:var(--label);background:var(--bg);overflow:hidden auto;padding:calc(var(--sat,0px) + 8px) 16px calc(var(--sab,0px) + 14px);animation:mn-in .25s ease both;touch-action:manipulation;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
+.mn{--mn-line:rgba(120,130,150,.28);position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:13px;color:var(--label);background:var(--bg);overflow:hidden auto;padding:calc(var(--sat,0px) + 8px) 16px max(14px,calc(var(--sab,0px) + 4px));animation:mn-in .25s ease both;touch-action:manipulation;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
 @keyframes mn-in{from{opacity:0}}
 body.mu-on{overflow:hidden}
 .mn:focus{outline:none}
@@ -153,7 +153,8 @@ body.mu-on{overflow:hidden}
 
 /* The panel measures itself: with less height the lifts say less, then step out. */
 .mn-day{container-type:size}
-@container (max-height:290px){.mn-what h2{font-size:24px}.mn-what h2.long{font-size:21px}.mn-what p{-webkit-line-clamp:1;font-size:14px;margin-top:3px}.mn-moves{margin-top:10px}.mn-moves li{padding:8px 10px}.mn-moves span{-webkit-line-clamp:1}.mn-foot{margin-top:11px}.mn-run .rs{height:36px!important}}
+@container (max-height:290px){.mn-what h2{font-size:24px}.mn-what h2.long{font-size:21px}.mn-what p{-webkit-line-clamp:1;font-size:14px;margin-top:3px}.mn-moves{margin-top:10px}.mn-moves li{padding:8px 10px}.mn-foot{margin-top:11px}.mn-run .rs{height:36px!important}.mn-day[data-shape] .mn-what p,.mn-day[data-state="rest"] .mn-what p{-webkit-line-clamp:2}}
+@container (max-height:256px){.mn-moves span{-webkit-line-clamp:1}.mn-day[data-shape] .mn-what p{-webkit-line-clamp:1}}
 @container (max-height:235px){.mn-day .mn-moves{display:none}.mn-what p{-webkit-line-clamp:2}.mn-next{margin-top:8px;padding:8px 12px;font-size:14px}}
 @container (max-height:180px){.mn-what p{display:none}.mn-k{display:none}.mn-what h2{margin:0}}
 @media (orientation:portrait) and (max-height:740px){.mn{gap:11px}.mn-day{padding:15px 16px}.mn-t{min-height:102px;padding:10px 13px}.mn-tp{min-height:22px}}
