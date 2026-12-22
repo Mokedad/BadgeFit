@@ -12,6 +12,7 @@ import { LINE_COLOURS, myColour } from '../lib/police/bot-look.js'
 import { toSignIn } from '../lib/police/guest.js'
 import { shareWin } from '../components/ShareWin.jsx'
 import '../police.css'
+import { isLite } from '../lib/app-flavour.js'
 
 const COLOUR_NAMES = {
   '#f2b81a': 'Gold', '#3fb6ff': 'Sky blue', '#2fd39a': 'Green', '#ff7a59': 'Coral', '#b48cff': 'Purple',
@@ -31,7 +32,7 @@ export default function MyHayden() {
   const showOff = () => shareWin(`My Hayden has earned the ${list(earned.map(i => i.name.toLowerCase()))}. Training for the badge.`, 'win', `hayden:${earned.length}`)
   return <div className="narrow mh">
     <div className="mh-top">
-      <button type="button" className="iconbtn" aria-label="Back" data-back="/police?tab=me" onClick={() => nav(-1)}><Icon name="chevronLeft" /></button>
+      <button type="button" className="iconbtn" aria-label="Back" data-back={isLite() ? '/police?tab=more' : '/police?tab=me'} onClick={() => nav(-1)}><Icon name="chevronLeft" /></button>
       <h1>My Hayden</h1>
       {!guest && earned.length > 0 ? <button type="button" className="mh-pill" onClick={showOff}><Icon name="share" /> Show off</button> : <span />}
     </div>

@@ -14,6 +14,7 @@ import { todayNow } from '../lib/police/today-now.js'
 import { gymRoutines } from '../lib/police/train-types.js'
 import { STAGES, AREAS, stageLabel, stageOf, planFromRoutines, planLine, addFollowedPlan, ago } from '../lib/police/community.js'
 import { cheerLine, cheerSym } from '../lib/police/cheer-text.js'
+import { isLite } from '../lib/app-flavour.js'
 import Icon from '../components/Icon.jsx'
 import { Thumb } from '../components/Media.jsx'
 import { EXIDX } from '../lib/exercises.js'
@@ -426,6 +427,8 @@ function Compose({ close, onPosted }) {
   </div>
 }
 
+const AREA_ICON = { pct: 'stopwatch', apply: 'clipboard', academy: 'shield', grads: 'medal' }
+
 /** Send a reaction through someone's Hayden: it floats up their screen if they are training. */
 async function sendReact(b, kind = 'love') {
   try { await post('/api/nearby/cheer', { id: b.id, kind }) }
@@ -489,7 +492,7 @@ export default function Community() {
   useEffect(() => { if (tab === 'crew' && !crewN) setTab('all') }, [tab, crewN])
   useEffect(() => { if (user) api('/api/bell').then(r => setPeople(r?.people || [])).catch(() => {}) }, [user, live.length])
   const update = (id, next) => setPosts(prev => (next ? prev.map(p => (p.id === id ? next : p)) : prev.filter(p => p.id !== id)))
-  const pickArea = () => menuSheet({ title: 'Show', sections: [{ items: [{ icon: 'list', label: 'Everything', on: !area, onClick: () => setArea(null) }, ...AREAS.map(a => ({ icon: 'dot', label: a.label, on: area === a.id, onClick: () => setArea(a.id) }))] }] })
+  const pickArea = () => menuSheet({ title: 'Show', sections: [{ items: [{ icon: 'list', label: 'Everything', on: !area, onClick: () => setArea(null) }, ...AREAS.map(a => ({ icon: isLite() ? 'dot' : AREA_ICON[a.id] || 'dot', label: a.label, on: area === a.id, onClick: () => setArea(a.id) }))] }] })
   const me = { colour: myColour(S.police, user?.id), gear: earnedGear(S) }
   const compose = () => sheet(close => <Compose close={close} onPosted={p => setPosts(prev => [p, ...(prev || [])])} />)
   const training = id => live.some(l => l.id === id && l.training)

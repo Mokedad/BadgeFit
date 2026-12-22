@@ -2,6 +2,7 @@
 // one it is changes from day to day, the way a reward that varies keeps people coming back. It is
 // always something real: gear Hayden just earned, a new best, a round number of sessions, and
 // otherwise one of Hayden's tips for the test. Pure.
+import { isLite } from '../app-flavour.js'
 
 // The kit and what earns it, as lib/police/kit.js has it (one real milestone each).
 export const GEAR_NAMES = {
@@ -9,8 +10,8 @@ export const GEAR_NAMES = {
   badge: 'Badge', cap: 'Cap', medal: 'Medal',
 }
 export const GEAR_WHY = {
-  headband: 'For your first session.', whistle: 'For a full week on plan.', bolt: 'For five runs done.',
-  stripes: 'For four weeks on plan.', badge: 'For eight weeks on plan.', cap: 'For passing.', medal: 'For your first Academy week.',
+  headband: 'For your first session.', whistle: 'For a full week on plan.', bolt: isLite() ? 'For a standard at the pass mark.' : 'For five runs done.',
+  stripes: 'For four weeks on plan.', badge: isLite() ? 'For all six at the pass mark.' : 'For eight weeks on plan.', cap: 'For passing.', medal: 'For your first Academy week.',
 }
 
 export const MILESTONES = [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500]

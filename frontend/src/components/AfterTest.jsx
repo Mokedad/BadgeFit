@@ -15,6 +15,7 @@ import { HaydenMood } from './HaydenBot.jsx'
 import Icon from './Icon.jsx'
 import { openTip } from './PassItOn.jsx'
 import { openTestDate } from './CalmNav.jsx'
+import { isLite } from '../lib/app-flavour.js'
 
 const CONFETTI = ['#ffc629', '#ff3d67', '#2f7cf6', '#23a35d', '#ffffff', '#8b5cf6']
 
@@ -52,7 +53,7 @@ export default function AfterTest({ onPassed }) {
     })
     if (c.id === 'passed') { onPassed?.(name); return }
     useUI.getState().toast(c.id === 'retest' ? 'We go again. Set your new date.' : 'Your plan carries on. Train well.')
-    if (c.id === 'retest') openTestDate()
+    if (c.id === 'retest') { if (isLite()) window.location.hash = '#/police?tab=tests'; else openTestDate() }
   }
   return <div className="card calm-after rd-after">
     <b>How did your {name} go?</b>

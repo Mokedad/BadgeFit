@@ -90,7 +90,7 @@ const MORE = [
   { value: 'food', label: 'Food', sym: '🍽️', sub: 'What to eat to train well' },
   { value: 'care', label: 'Care', sym: '🩹', sub: 'Something sore? Start here' },
 ]
-const ALL_TABS = [...TABS, ...MORE, { value: 'me', label: 'Me' }]
+const ALL_TABS = [...TABS, ...MORE, ...(isLite() ? [] : [{ value: 'me', label: 'Me' }])]
 // The calm header's title for each page (the one bar is components/CalmNav.jsx).
 const CALM_TITLE = { me: 'Me', today: 'Hayden', plan: 'Plan', more: 'More', run: 'Runs', strength: 'Strength', food: 'Food', care: 'Care' }
 
@@ -232,6 +232,9 @@ function JarvisSwitches({ S, P, open = false }) {
   }
   // Folded: one line, "Hayden's settings", opened when wanted (nudge, voice, music, beeps).
   return <details className="pf-jsw pf-jsw-fold" open={open || undefined}><summary><span>Hayden's settings</span><Icon name="chevronDown" /></summary>
+    {/* PCT Lite only: what that app is, as it has always said it. */}
+    {isLite() && <label className="pf-jsw-row"><span><b>PCT Lite</b><small>Beep test and standards only. Handgrip is left out, so this is not the full PCT. Free</small></span>
+      <Switch checked={P.lite === true} onChange={() => setP({ lite: P.lite !== true })} aria-label="PCT Lite" /></label>}
     {/* His spoken voice: off unless wanted (lib/police/voice.js). Text, tones and taps otherwise. */}
     <label className="pf-jsw-row"><span><b>Hayden's voice</b><small>Off: he talks in text, and tones and taps keep the time. On: he reads his lines out loud</small></span>
       <Switch checked={P.voice === true} onChange={() => setP({ voice: P.voice !== true })} aria-label="Hayden's voice" /></label>
@@ -275,6 +278,8 @@ function More({ setTab, calm }) {
     const guestHere = !useStore.getState().user && !DEMO
     const tile = (icon, label, go) => <button key={label} className="pf-mtile" onClick={go}><span aria-hidden="true"><Icon name={icon} /></span><b>{label}</b></button>
     return <div className="pf-mgrid">
+      {/* PCT Lite: the test first, top left. BadgeFit has no tests page. */}
+      {isLite() && tile('target', (useStore.getState().S.police?.testName || 'PCT').trim() || 'PCT', () => setTab('tests'))}
       {MORE.map(m => tile(MORE_ICON[m.value] || 'list', m.label, () => setTab(m.value)))}
       {tile('chart', 'Progress', () => nav('/stats'))}
       {tile('list', 'Exercises', () => nav('/library'))}

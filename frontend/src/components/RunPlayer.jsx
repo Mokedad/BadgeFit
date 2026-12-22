@@ -368,6 +368,7 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
     return <div className="rp rp-done" role="dialog" aria-label="Run complete">
       <DonePanel title={run.name} minutes={result.min} km={km || gpsKm} onClose={out}
         shareKey={`day:${todayISO()}:${run.name}`} onShare={() => shareSession({ title: run.name, minutes: result.min, km: km || gpsKm, daysToTest: daysLeft }, null)}>
+        <div className="dn-two">
         <div className="dn-card dn-run">
           <span className="t"><b>{result.completed ? 'All of it' : `${result.min} of ${result.planned} minutes`}</b><span>{result.completed ? `${run.name}, start to finish` : 'It counts.'}</span></span>
           <span className="dn-pct">{result.pct}%</span>
@@ -378,6 +379,7 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
             {gpsTrack.current.splits.length > 0 && <ol className="rp-splits">{gpsTrack.current.splits.map(sp => <li key={sp.km}><span>km {sp.km}</span><b>{fmtPace(sp.sec)}</b></li>)}</ol>}</span>
         </div>
           : <label className="dn-card dn-km"><span className="t"><b>Distance</b><span>If you know it</span></span><NumberField value={km} nullable onChange={v => { setKm(v); note({ km: v || null }) }} aria-label="Distance in km" placeholder="km" /></label>}
+        </div>
       </DonePanel>
     </div>
   }

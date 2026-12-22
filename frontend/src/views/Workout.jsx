@@ -1872,7 +1872,7 @@ function ActiveWorkout() {
   const openPlainMenu = () => optionTiles({
     title: A.entries[cur] ? exerciseNameFor(exOr(A.entries[cur].id)) : undefined,
     tiles: [
-      A.entries[cur] && { icon: 'swap', label: t('Swap'), onClick: () => swapExercise(cur) },
+      A.entries[cur] && { icon: 'swap', label: 'Swap', onClick: () => swapExercise(cur) },
       A.entries[cur] && { icon: 'timer', label: t('Rest'), onClick: () => openExerciseRest(cur) },
       { icon: 'sparkles', label: 'Hayden', on: haydenOn(S), onClick: () => update(s => { s.police = { ...(s.police || {}), haydenOff: haydenOn(s) ? true : undefined } }) },
       A.entries[cur] && { icon: 'trash', danger: true, label: t('Remove'), onClick: removeExerciseSheet },

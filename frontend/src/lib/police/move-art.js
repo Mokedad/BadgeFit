@@ -308,13 +308,14 @@ export function moveBox(name) {
   return out
 }
 
-const ground = `<ellipse cx="100" cy="186" rx="82" ry="5" fill="#0d1b33" opacity=".1"/>`
+// The shadow on the floor, inside the move's own square so its ends never look cut off.
+const ground = name => { const [x, , s] = moveBox(name); return `<ellipse cx="${n1(x + s / 2)}" cy="186" rx="${n1(Math.min(82, s * 0.42))}" ry="${n1(Math.min(5, s * 0.026))}" fill="#0d1b33" opacity=".1"/>` }
 /** The drawing inside the box at time t (0 to 1), as SVG text. */
 export function moveArt(name, t = 0) {
   const m = MOVES[name]
   if (!m) return ''
   const k = poseAt(m, t)
-  return ground + (m.view === 'front' ? front(k, m) : side(k, m))
+  return ground(name) + (m.view === 'front' ? front(k, m) : side(k, m))
 }
 /** The still: the moment that says most about the move. A lift's key is a share of the way there. */
 export const stillAt = m => (m.loop ? m.key || 0 : (m.key || 0) / 2)

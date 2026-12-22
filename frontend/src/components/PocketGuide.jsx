@@ -5,6 +5,8 @@ import { useUI } from '../store/useUI.js'
 import { TEST_WEEK } from '../lib/police/test-week.js'
 import HaydenBot from './HaydenBot.jsx'
 import Icon from './Icon.jsx'
+import LiteGuide from './LiteGuide.jsx'
+import { isLite } from '../lib/app-flavour.js'
 import '../road.css'
 import '../me.css'
 
@@ -15,4 +17,4 @@ function Guide() {
   </div>
 }
 
-export const openGuide = () => useUI.getState().openSheet(() => <Guide />)
+export const openGuide = () => useUI.getState().openSheet(() => (isLite() ? <LiteGuide /> : <Guide />))

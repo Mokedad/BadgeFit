@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
 import { activeSeason, seasonInWorkout } from '../lib/seasonal.js'
 import { useTourRunning } from '../lib/tour.js'
+import { isLite } from '../lib/app-flavour.js'
 
 /* The main bundle's side of the seasonal themes (lib/seasonal.js): two tiny components that render
    nothing at all unless a theme is showing, and only then fetch its module (seasonal/<id>.jsx,
@@ -22,7 +23,7 @@ const modOf = id => (mods[id] ||= {
 const useSeason = () => {
   // Never in BadgeFit: the theme's layer (and its styles) is not drawn there, so its pieces in the
   // views came out as plain black shapes over the numbers.
-  const id = useStore(s => (s.S?.police?.level ? null : activeSeason(s.S)))
+  const id = useStore(s => (!isLite() && s.S?.police?.level ? null : activeSeason(s.S)))
   return useTourRunning() ? null : id
 }
 

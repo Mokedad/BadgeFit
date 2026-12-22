@@ -16,6 +16,7 @@ import { ShareIcons } from './ShareWin.jsx'
 import { winText } from '../lib/police/cheer-text.js'
 import { HaydenMood, botSvg } from './HaydenBot.jsx'
 import Icon from './Icon.jsx'
+import { isLite } from '../lib/app-flavour.js'
 import { openGuide } from './PocketGuide.jsx'
 import { askForReview } from '../lib/police/review-ask.js'
 import '../road.css'
@@ -86,7 +87,7 @@ export default function DonePanel({ title, minutes, km = null, onClose, shareKey
     {/* Give first: on the first Done screen, the pocket guide, free, nothing asked in return. */}
     {first && <button type="button" className="dn-card dn-gift" onClick={openGuide}>
       <span className="dn-join-i" aria-hidden="true"><Icon name="clipboard" /></span>
-      <span className="t"><b>Your test week guide</b><span>Free, and always in Me</span></span>
+      <span className="t"><b>{isLite() ? 'Your PCT pocket guide' : 'Your test week guide'}</b><span>{isLite() ? 'Free, and always in My PCT' : 'Free, and always in Me'}</span></span>
       <Icon name="chevronRight" className="dn-chev" />
     </button>}
     {children}
@@ -100,7 +101,7 @@ export default function DonePanel({ title, minutes, km = null, onClose, shareKey
       <Icon name="chevronRight" className="dn-chev" />
     </button>}
     {next && <button type="button" className="dn-card dn-next" onClick={onClose}>
-      <span className="t"><small>{stopDay(next.iso, today)}</small><b>{next.name}{next.minutes ? ` · ${next.minutes} min` : ''}</b></span>
+      <span className="t"><small>{stopDay(next.iso, today)}</small><b>{next.name}{next.minutes && !/\bmin\b/.test(next.name) ? ` · ${next.minutes} min` : ''}</b></span>
       <Icon name="chevronRight" className="dn-chev" />
     </button>}
   </div>

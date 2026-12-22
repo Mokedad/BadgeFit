@@ -4,12 +4,15 @@
 // The first comes with the first session, so a new member earns something on day one (an early,
 // certain win); the next within a week (the habit forming); then five runs; a month on plan; two
 // months; the test passed; the Academy. A standard at the pass mark (tested here before the tests
-// moved to PCT Lite, or there on the same account) still earns the bolt, and all of them the badge. Nothing is
+// moved to PCT Lite, or there on the same account) still earns the bolt, and all of them the badge.
+// What earns a piece is the same in both apps, so Hayden never changes between them; each app only
+// names its own way there. Nothing is
 // earned for opening the app, and nothing is ever taken back.
 //
 // Commendations: every real personal best, and the beep test's level clubs (the Level 7 club is
 // every level 7 reached). Only logged results count.
 import { stripesOf } from './road.js'
+import { isLite } from '../app-flavour.js'
 import { readiness, scoreOf, standardById, parseBeep, fmtResult, DEFAULT_BEEP_TARGET } from './standards.js'
 
 export const KIT_RUNS = 5, KIT_WEEKS = 8
@@ -17,9 +20,9 @@ export const KIT_RUNS = 5, KIT_WEEKS = 8
 export const KIT = [
   { id: 'headband', name: 'Headband', how: 'Your first session' },
   { id: 'whistle', name: 'Whistle', how: 'A full week on plan' },
-  { id: 'bolt', name: 'Bolt', how: 'Five runs done' },
+  { id: 'bolt', name: 'Bolt', how: isLite() ? 'A standard at the pass mark' : 'Five runs done' },
   { id: 'stripes', name: 'Stripes', how: 'Four weeks on plan' },
-  { id: 'badge', name: 'Badge', how: 'Eight weeks on plan' },
+  { id: 'badge', name: 'Badge', how: isLite() ? 'All six at the pass mark' : 'Eight weeks on plan' },
   { id: 'cap', name: 'Cap', how: 'You passed' },
   { id: 'medal', name: 'Medal', how: 'Your first Academy week' },
 ]

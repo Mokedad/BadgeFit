@@ -46,7 +46,7 @@ export const openTestDate = () => import('../views/PoliceFit.jsx').then(m => use
 
 /** Which of the bar's three places a screen belongs to: the Road, Community, or Me (PCT Lite: PCT). */
 export function navKey(pathname, search = '') {
-  if (pathname === '/home' || pathname === '/plan' || (pathname === '/police' && /\btab=plan\b/.test(search))) return 'road'
+  if (pathname === '/home' || pathname === '/plan' || (!isLite() && pathname === '/police' && /\btab=plan\b/.test(search))) return 'road'
   if (pathname === '/community') return 'community'
   if (pathname === '/lite-workout') return 'workout'
   return isLite() ? 'pct' : 'me'

@@ -11,6 +11,8 @@ import './admin.css'
 import './coach.css'
 import './index.css'
 import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
+import { shingAtStar } from './lib/shing.js'
+import { PCT_APP } from './lib/app-flavour.js'
 import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { completeLogin } from './lib/spotify.js'
 
@@ -18,6 +20,7 @@ import { completeLogin } from './lib/spotify.js'
 // A script that dies before the app draws would otherwise leave the boot logo lifting forever.
 window.addEventListener('error', hideBoot, { once: true })
 handOverFromLaunchScreen()
+if (!PCT_APP) shingAtStar(useStore.getState().S?.sound !== false)
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
