@@ -5,6 +5,7 @@ import Icon from './Icon.jsx'
 import { iconFor } from '../lib/police/emoji-icon.js'
 import { useNavigate } from 'react-router-dom'
 import { weeklyFocus } from '../lib/police/weekly-focus.js'
+import { testWordOf } from '../lib/police/test-name.js'
 import { PHASE_WORDS } from '../lib/police/programme.js'
 import { todayISO } from '../lib/format.js'
 
@@ -13,7 +14,7 @@ export default function EventCountdown({ P, children }) {
   const nav = useNavigate()
   const f = weeklyFocus(P, todayISO())
   if (!f) return null
-  const name = (P.testName || '').trim() || 'PCT'
+  const name = testWordOf(P)
   const days = f.days != null && f.days >= 0 ? f.days : null
   return <div className="card ev-wrap"><button type="button" className="tap-host ev-card" onClick={() => nav('/police?tab=tests')}>
     <span className="ev-box">

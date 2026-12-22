@@ -8,7 +8,7 @@ import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
 import { afterPatch, AFTER_CHOICES } from '../lib/police/after-test.js'
 import { installPlanIn, onBadgeFitPlan } from '../lib/police/install-plan.js'
-import { testNameOf } from '../lib/police/road.js'
+import { testWordOf } from '../lib/police/test-name.js'
 import { beep, beepVolume } from '../lib/police/bot-voice.js'
 import { shareWin } from './ShareWin.jsx'
 import { HaydenMood } from './HaydenBot.jsx'
@@ -27,7 +27,7 @@ export function PassMoment({ close, name }) {
     <div className="pm-conf" aria-hidden="true">{bits.map((b, i) => <span key={i} style={{ left: b.left + '%', background: b.c, animationDelay: b.d + 's', animationDuration: b.t + 's' }} />)}</div>
     <div className="pm-hay"><HaydenMood mood="cap" size={150} /></div>
     <p className="pm-k">Applicant <Icon name="chevronRight" /> Recruit</p>
-    <h2 className="pm-t">{name} passed</h2>
+    <h2 className="pm-t">{name.charAt(0).toUpperCase() + name.slice(1)} passed</h2>
     <p className="pm-s">The Academy road starts now.</p>
     <div className="pm-acts">
       <button type="button" className="pm-share" onClick={() => shareWin(`I passed my ${name}! Next stop: the Academy.`, 'win', 'passed')} aria-label="Share it"><Icon name="share" /></button>
@@ -40,7 +40,7 @@ export function PassMoment({ close, name }) {
 
 export default function AfterTest({ onPassed }) {
   const P = useStore(s => s.S.police) || {}
-  const name = testNameOf(P)
+  const name = testWordOf(P)
   const answer = c => {
     useStore.getState().update(s => {
       s.police = { ...(s.police || {}), ...afterPatch(c.id, s.police, todayISO()) }

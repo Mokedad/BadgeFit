@@ -9,7 +9,7 @@
 .rd-chip svg{font-size:20px;color:var(--rd-gold-ink)}
 .rd-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:10px 4px 14px}
 .rd-count{min-width:0;display:flex;flex-direction:column}
-.rd-big{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:60px;line-height:.92;letter-spacing:-.02em}
+.rd-big{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:60px;line-height:.92;letter-spacing:-.02em}
 .rd-big small{font-size:20px;margin-left:6px;color:var(--label-2);letter-spacing:0}
 .rd-sub{color:var(--label-2);font-size:14px;margin-top:8px}
 .rd-set{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px;background:var(--acc);color:var(--on-acc,#111);font-weight:700;font-size:16px}
@@ -51,7 +51,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 .rd-lab.l{text-align:right;padding-right:10px}
 .rd-lab.r{padding-left:10px}
 .rd-lab b{display:block;font-size:15px}
-.rd-lab.t b{font-family:ui-serif,"New York",Georgia,serif;font-weight:600;font-size:20px}
+.rd-lab.t b{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,600);font-size:20px}
 .rd-lab span{color:var(--label-2)}
 .rd-tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--rd-gold-ink);background:rgba(255,198,41,.22);padding:2px 7px;border-radius:6px;margin-bottom:3px}
 .rd-mini{display:block;width:100px;margin-top:5px}
@@ -73,7 +73,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 /* The stripes sheet. */
 .rd-ss{text-align:center;padding-bottom:8px}
 .rd-ss-i{font-size:34px;color:var(--rd-gold-ink,#8a5a00)}
-.rd-ss h3{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:52px;margin:0}
+.rd-ss h3{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:52px;margin:0}
 .rd-ss p{color:var(--label-2);font-size:15px;line-height:1.45;max-width:320px;margin:0 auto 12px}
 .rd-pass{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px;background:var(--surface-2,var(--surface));color:var(--label);font-weight:600;font-size:15px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
 .rd-ss-on{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
@@ -85,7 +85,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 /* The day sheet. */
 .ds{text-align:center;padding:2px 2px 8px}
 .ds-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--label-2)}
-.ds-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:28px;margin:4px 0 2px}
+.ds-t{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:28px;margin:4px 0 2px}
 .ds-s{margin:0 0 12px;color:var(--label-2);font-size:15px}
 .ds-hay{display:flex;justify-content:center;margin-bottom:4px}
 .ds-rest{display:flex;justify-content:center;margin:8px 0 10px}
@@ -116,7 +116,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 .pm-hay{animation:pm-pop .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pm-pop{from{transform:scale(.4);opacity:0}}
 .pm-k{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffc629;margin:14px 0 4px}
-.pm-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:40px;margin:0}
+.pm-t{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:40px;margin:0}
 .pm-s{opacity:.8;margin:8px 0 26px}
 .pm-acts{display:flex;gap:22px;align-items:center}
 .pm-share{width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;display:grid;place-items:center}
@@ -137,7 +137,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 .kit-rank{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#8a5a00;background:rgba(255,198,41,.25);padding:3px 8px;border-radius:7px}
 :root:not([data-theme="light"]) .kit-rank{color:#ffc629}
 .kit-h{display:flex;align-items:center;gap:10px;margin-top:6px}
-.kit-h b{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:24px}
+.kit-h b{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:24px}
 .kit-st{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--label-2)}
 .kit-next{margin:4px 0 0;font-size:14px;color:var(--label-2)}
 .kit-next b{color:var(--label)}
@@ -149,7 +149,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 .kit-i.next{opacity:.7;filter:grayscale(.6)}
 .kit-i small{font-size:10px;color:var(--label-2);text-align:center;line-height:1.1}
 .cmd{margin:14px 0 6px}
-.cmd-h{display:flex;align-items:center;gap:8px;font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:22px;margin:0 2px 8px}
+.cmd-h{display:flex;align-items:center;gap:8px;font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:22px;margin:0 2px 8px}
 .cmd-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
 .cmd-row::-webkit-scrollbar{display:none}
 .cmd-i{flex:none;width:118px;border:0;border-radius:18px;padding:12px 10px;background:var(--surface-2,var(--surface));color:var(--label);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;box-shadow:0 2px 12px rgba(11,26,54,.06)}
@@ -181,9 +181,9 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 .wl-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;animation:wl-in .35s ease}
 @keyframes wl-in{from{opacity:0;transform:translateY(12px)}}
 .wl-hay{display:flex;justify-content:center;margin-bottom:6px}
-.wl-hi{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:36px;line-height:1.05;margin:0}
+.wl-hi{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:36px;line-height:1.05;margin:0}
 .wl-s{color:var(--label-2);font-size:17px;margin:0}
-.wl-q{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:32px;margin:0 0 8px}
+.wl-q{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:32px;margin:0 0 8px}
 .wl-go{margin-top:22px;width:96px;height:96px;border-radius:50%;border:0;background:#ffc629;color:#3d2900;font-size:42px;display:grid;place-items:center;box-shadow:0 10px 28px rgba(255,198,41,.5);animation:rd-pulse 2.2s ease-in-out infinite}
 .wl-map{list-style:none;margin:14px 0 0;padding:0;width:100%;max-width:320px;display:flex;flex-direction:column;gap:0;text-align:left}
 .wl-map li{position:relative;display:flex;align-items:center;gap:12px;padding:7px 0;color:var(--label-2)}
@@ -240,7 +240,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 .mp-chip.rank svg{color:#ffc629}
 .pf .card.mp-six{padding:14px 14px 12px}
 .mp-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 6px}
-.mp-h b{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:22px}
+.mp-h b{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:22px}
 .mp-h span{color:var(--label-2);font-size:14px}
 .mp-std{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;border:0;background:none;color:var(--label);padding:10px 2px;border-top:1px solid rgba(120,130,150,.16);text-align:left}
 .mp-std:first-of-type{border-top:0}
@@ -262,7 +262,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 .mp-ti{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,198,41,.22);color:#8a5a00;font-size:18px;margin-bottom:4px}
 .mp-kit-h{margin-top:18px}
 .mp-ss{padding:2px 2px 10px}
-.mp-ss h3{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:26px;margin:2px 0 8px;text-align:center}
+.mp-ss h3{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:26px;margin:2px 0 8px;text-align:center}
 .mp-ss-v{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:6px}
 .mp-ss-v b{font-size:46px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .mp-ss-v span{color:var(--label-2);font-size:15px}
@@ -280,7 +280,7 @@ button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:s
 .dn-top{align-self:stretch;display:flex;justify-content:flex-start;margin-bottom:2px}
 .dn-hay{position:relative;margin:2px 0 8px;animation:pm-pop .55s cubic-bezier(.2,1.6,.4,1)}
 .dn-ok{position:absolute;right:-4px;bottom:10px;width:42px;height:42px;border-radius:50%;background:#ffc629;color:#3d2900;display:grid;place-items:center;border:3px solid var(--bg,#f2f2f7);font-size:20px}
-.dn-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:32px;line-height:1.05;margin:4px 0 2px}
+.dn-t{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:32px;line-height:1.05;margin:4px 0 2px}
 .dn-meta{margin:0;color:var(--label-2);font-size:16px}
 .dn-meta b{color:var(--label);font-size:22px;font-weight:800}
 .dn-line{background:var(--surface-2,var(--surface));border-radius:20px 20px 20px 6px;padding:11px 15px;font-size:17px;line-height:1.4;margin:14px 0 14px;max-width:320px;box-shadow:0 2px 12px rgba(11,26,54,.06)}
@@ -350,7 +350,7 @@ body.bf-session .lean-pill.rest,body.bf-session .lean-adj{background:rgba(255,25
 .pl{width:100%;background:linear-gradient(160deg,#183463,#0d1b33 80%);color:#fff;border-radius:24px;padding:20px 16px 18px;text-align:center;box-shadow:0 12px 30px rgba(13,27,51,.28)}
 .pl-badge{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 6px;color:#ffc629;font-size:44px}
 .pl-k{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffc629;font-weight:800}
-.pl-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:24px;line-height:1.15;margin:6px 0 4px}
+.pl-t{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:24px;line-height:1.15;margin:6px 0 4px}
 .pl-s{margin:0;font-size:14px;color:rgba(255,255,255,.75)}
 .pl-sign{position:relative;margin:16px auto 0;width:88px;height:88px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:32px;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .pl-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -404,13 +404,13 @@ body.bf-session .lean-pill.rest,body.bf-session .lean-adj{background:rgba(255,25
 .pf .card.mp-why{margin-top:16px;padding:16px}
 .mp-why-k{margin:0;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a5a00}
 :root:not([data-theme="light"]) .mp-why-k{color:#ffc629}
-.mp-why-q{margin:6px 0 4px;font-family:ui-serif,"New York",Georgia,serif;font-size:18px;line-height:1.4}
+.mp-why-q{margin:6px 0 4px;font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-size:18px;line-height:1.4}
 .mp-why-by{margin:0;font-size:13px;color:var(--label-2)}
 /* The PCT pocket guide (components/PocketGuide.jsx). */
 .pg{padding:2px 2px 12px}
 .pg-k{margin:0;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a5a00}
 :root:not([data-theme="light"]) .pg-k{color:#ffc629}
-.pg-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:28px;margin:2px 0 10px}
+.pg-t{font-family:var(--bf-face,ui-serif,"New York",Georgia,serif);font-weight:var(--bf-face-w,500);font-size:28px;margin:2px 0 10px}
 .pg-h{font-size:15px;margin:16px 0 8px}
 .pg-std{background:var(--surface-2,var(--surface));border-radius:14px;padding:10px 12px;margin-bottom:6px}
 .pg-std summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}

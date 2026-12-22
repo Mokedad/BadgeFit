@@ -12,6 +12,7 @@
 // proposal — every change, accepted or not, the notes, the evidence — is kept, so saying yes
 // or no never makes it disappear. Turning the Coach off is the admin's decision, not a control
 // on this screen.
+import { isLite } from '../lib/app-flavour.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { closeThenNav } from '../lib/nav.js'
@@ -237,7 +238,7 @@ export default function CoachChat() {
     </div>
 
     <div className="msgs">
-      <Bubble role="coach">{guest ? 'Hi, I’m your Coach. Ask me anything about training for your PCT. As a guest you get 15 questions a day. Sign up free and I build your plan, review your sessions and keep your training saved.' : t('Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.')}</Bubble>
+      <Bubble role="coach">{guest ? (isLite() ? 'Hi, I’m your Coach. Ask me anything about training for your PCT.' : 'Hi, I’m your Coach. Ask me anything about your training.') + ' As a guest you get 15 questions a day. Sign up free and I build your plan, review your sessions and keep your training saved.' : t('Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.')}</Bubble>
 
       {(coach.chat || []).map(m => <Message key={m.id} m={m} S={S} profile={coach.profile} openSheet={openSheet} />)}
 

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { restoreTarget, rememberable } from './last-route.js'
+import { describe, it, expect, vi } from 'vitest'
+import { LAST_ROUTE, forgetRoute, restoreTarget, rememberable } from './last-route.js'
 
 describe('back on the same screen after iOS restarts the app', () => {
   it('goes back within 10 minutes, to a real screen, from the start screen only', () => {
@@ -14,5 +14,15 @@ describe('back on the same screen after iOS restarts the app', () => {
     expect(rememberable('#/login')).toBe(false)
     expect(rememberable('#/link-app')).toBe(false)
     expect(rememberable('#/community')).toBe(true)
+  })
+})
+
+describe('a plan just built', () => {
+  it('forgets the screen from before, so the app opens at its start', () => {
+    const m = new Map([[LAST_ROUTE, '{"h":"#/settings/account","at":1}']])
+    vi.stubGlobal('localStorage', { getItem: k => m.get(k) ?? null, removeItem: k => m.delete(k) })
+    forgetRoute()
+    expect(localStorage.getItem(LAST_ROUTE)).toBe(null)
+    vi.unstubAllGlobals()
   })
 })

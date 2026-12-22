@@ -12,6 +12,7 @@ import { DEMO } from '../lib/demo.js'
 import { heights, meView } from '../lib/police/me.js'
 import { gearShelf } from '../lib/police/my-hayden.js'
 import { moodOf } from '../lib/police/road.js'
+import { testWordOf } from '../lib/police/test-name.js'
 import { crewDate } from '../lib/police/crew.js'
 import { hasLiteApp, liteRows, openPctLite } from '../lib/police/pct-lite-link.js'
 import { readiness, standardById } from '../lib/police/standards.js'
@@ -77,7 +78,7 @@ export default function MePage({ setTab, openDate, openHaydenSettings }) {
   const tool = (icon, label, go) => <button key={label} type="button" className="me-tool" onClick={go}><span aria-hidden="true">{icon === 'hayden' ? <HaydenBot size={30} head /> : <Icon name={icon} />}</span><small>{label}</small></button>
   return <div className="me">
     <section className="me-top">
-      <button type="button" className="me-hay" onClick={() => nav('/my-hayden')} aria-label="Your Hayden: his colour and his kit"><HaydenMood mood={mood} size={116} /></button>
+      <button type="button" className="me-hay" onClick={() => nav('/my-hayden')} aria-label="Your Hayden: his colour and his kit"><HaydenMood mood={mood} size={60} head /></button>
       <div className="me-who">
         <span className="me-rank">{passed ? 'Recruit' : 'Applicant'}</span>
         <h2>{first || 'Your training'}</h2>
@@ -88,15 +89,15 @@ export default function MePage({ setTab, openDate, openHaydenSettings }) {
     </section>
 
     <div className="me-grid">
-      <Tile k={v.test.name} icon="calendar" className="gold" onClick={openDate}
+      <Tile k={v.test.name} icon="calendar" onClick={openDate}
         value={v.test.days != null ? v.test.days : 'Set'} unit={v.test.days != null ? (v.test.days === 1 ? 'day' : 'days') : 'your date'}
-        note={v.test.iso ? crewDate(v.test.iso) : 'Your plan ends on it'} label={v.test.days != null ? `${v.test.days} days to your ${v.test.name}. Change the date` : 'Set your test date'} />
+        note={v.test.iso ? crewDate(v.test.iso) : 'Your plan ends on it'} label={v.test.days != null ? `${v.test.days} days to your ${testWordOf(P)}. Change the date` : 'Set your test date'} />
       <Tile k="Stripes" icon="stripes" value={v.stripes} unit={v.stripes === 1 ? 'week on plan' : 'weeks on plan'} onClick={() => nav('/home', { replace: true })} label={`${v.stripes} stripes. ${Math.min(v.week.done, target)} of ${target} sessions this week. Open the road`}>
         <span className="rd-ticks me-ticks" aria-hidden="true">{Array.from({ length: target }, (_, i) => <span key={i} className={i < v.week.done ? 'on' : ''}>{i < v.week.done && <Icon name="check" />}</span>)}</span>
       </Tile>
       <Tile k="Sessions" icon="dumbbell" value={v.sessions} unit="in all" onClick={() => nav('/stats')} note={`${w.sessions} this week`} label={`${v.sessions} sessions, ${w.sessions} this week. Open your progress`}><Bars values={v.bars.map(b => b.sessions)} /></Tile>
       <Tile k="Runs" icon="figureRun" value={w.km > 0 ? w.km : w.min} unit={w.km > 0 ? 'km this week' : 'min this week'} onClick={() => setTab('run')} note={`${w.runs} ${w.runs === 1 ? 'run' : 'runs'}`} label={`${w.runs} runs this week. Open runs`}><Bars values={v.bars.map(b => b.min)} /></Tile>
-      <Tile k="Weight" icon="scale" value={v.body ? v.body.now : 'Add'} unit={v.body ? v.body.unit : 'your weight'} onClick={() => bwSheet()} note={v.body?.change ? `${v.body.change > 0 ? '+' : ''}${v.body.change} since the start` : 'Same time, most mornings'} label={v.body ? `${v.body.now} ${v.body.unit}. Log your weight` : 'Log your weight'}>
+      <Tile k="Weight" icon="scale" value={v.body ? v.body.now : 'Add'} unit={v.body ? v.body.unit : 'your weight'} onClick={() => bwSheet()} note={v.body?.change ? `${v.body.change > 0 ? 'Up' : 'Down'} ${Math.abs(v.body.change)} ${v.body.unit} so far` : 'Same time, most mornings'} label={v.body ? `${v.body.now} ${v.body.unit}. Log your weight` : 'Log your weight'}>
         {v.body?.spark && <svg className="me-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points={v.body.spark} /></svg>}
       </Tile>
       <Tile k="Kit" icon="gift" value={`${got.length}/${shelf.length}`} onClick={() => nav('/my-hayden')} note={next ? `Next: ${next.name.toLowerCase()}` : 'All of it'} label={`Hayden's kit: ${got.length} of ${shelf.length} earned${next ? `. Next: ${next.name}, ${next.how}` : ''}`}>

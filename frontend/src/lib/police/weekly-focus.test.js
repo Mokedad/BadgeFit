@@ -27,7 +27,7 @@ describe('weeklyFocus', () => {
     expect(fin.final).toBe(true)
     expect(fin.headline).toMatch(/Nothing new now/)
   })
-  it('an untested standard comes first', () => {
-    expect(weeklyFocus(base, '2026-11-09').items[0].title).toBe('Test day baseline')
+  it('does not send anyone to test: the standards are PCT Lite\'s', () => {
+    expect(weeklyFocus(base, '2026-11-09').items.map(x => x.title)).toEqual(['Keep to the plan'])
   })
 })

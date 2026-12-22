@@ -9,6 +9,8 @@
 //
 // Hayden's lines follow docs/dev/BADGEFIT_HAYDEN_BOT.md: twelve words or fewer, real numbers and
 // real names only, dry and on your side, never guilt, never "Great job!", no emoji.
+import { testNameOf } from './test-name.js'
+export { testNameOf }
 import { dayInfo } from './day-info.js'
 import { effectiveRoutines, effectiveRoutineIds } from '../history.js'
 import { planLogged } from './reopen.js'
@@ -22,8 +24,6 @@ export const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n *
 const weekday = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'long', timeZone: 'UTC' })
 const shortDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
 
-/** The test's name as the member calls it: "PCT" unless they named it. */
-export const testNameOf = P => (P?.testName || '').trim() || 'PCT'
 
 /** The number of sessions that earns a week its stripe. */
 export const STRIPE_AT = 4
@@ -49,7 +49,7 @@ export function firstRun(P) {
 }
 
 // A profile from the store always has these; a partial one (a test, an old backup) gets them empty.
-const norm = S => (S?.dayPlan && S?.routines && S?.week ? S : { ...(S || {}), dayPlan: S?.dayPlan || {}, routines: S?.routines || [], week: S?.week || {}, workouts: S?.workouts || [] })
+export const norm = S => (S?.dayPlan && S?.routines && S?.week ? S : { ...(S || {}), dayPlan: S?.dayPlan || {}, routines: S?.routines || [], week: S?.week || {}, workouts: S?.workouts || [] })
 
 const stateOf = (d, iso, today) => {
   const planned = d.kind !== 'rest'

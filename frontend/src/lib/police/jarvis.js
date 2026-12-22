@@ -5,6 +5,7 @@
 // with the browser's speech synthesis. Tone: a motivational trainer who believes in you, and who
 // ties every rep to the life you are building. `pick` takes a seed so a test can pin a line.
 
+import { testWordOf } from './test-name.js'
 const LINES = {
   open: [
     'Every rep you press into that bar is you pressing into the life you want. Let us go.',
@@ -43,7 +44,7 @@ const greeting = hour => (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afterno
  * The day's briefing as a list of sentences.
  * `day` is one entry of weekPlan().days; `ready` is readiness() from standards.js.
  */
-export function briefing({ name, hour = 9, week, total = 12, final = false, testName = 'PCT', day, ready, after = false, seed = Date.now() } = {}) {
+export function briefing({ name, hour = 9, week, total = 12, final = false, testName = testWordOf(), day, ready, after = false, seed = Date.now() } = {}) {
   const who = name ? `, ${name}` : ''
   const out = [`${greeting(hour)}${who}.`]
   out.push(pick(LINES.open, seed))

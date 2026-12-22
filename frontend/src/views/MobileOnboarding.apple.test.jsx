@@ -51,7 +51,7 @@ describe('the first screen', () => {
     useStore.setState({ chooseLocalMode })
     await act(async () => root.render(<MobileOnboarding />))
     expect(appleButton()).toBeFalsy()
-    await act(async () => { host.querySelector('button[aria-label="Start"]').click() })
+    await act(async () => { host.querySelector('button.wl-go').click() })
     expect(chooseLocalMode).toHaveBeenCalled()
   })
 })

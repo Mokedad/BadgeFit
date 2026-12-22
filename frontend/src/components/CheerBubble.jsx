@@ -1,7 +1,7 @@
 // BadgeFit: cheers that arrive. Whatever someone sent you (a cheer on your post, a reply, a love
 // or a like through their Hayden) waits on the server (api/cheers.js) until the app picks it up:
 // on opening, on coming back to it, and every minute while it is open. Each one pops in as a
-// bubble at the top with the sender's bot in their colour, and your Hayden reacts with a beep.
+// bubble at the edge with the sender's bot in their colour, and your Hayden reacts with a beep.
 // Tap the bubble for Community. More than three at once read as one line.
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
@@ -19,6 +19,8 @@ import { CrewPop } from './Crew.jsx'
 import { startFlow } from '../sheets.jsx'
 import { effectiveRoutineIds } from '../lib/history.js'
 import { todayISO } from '../lib/format.js'
+import { useMuster } from './Muster.jsx'
+import { isLite } from '../lib/app-flavour.js'
 
 const EVERY_MS = 60000
 // While you train, reactions arrive sooner and float up the side instead of a bubble on top.
@@ -86,6 +88,8 @@ export default function CheerBubble() {
   const activeNow = useStore(s => !!s.S.active)
   const running = useRun(s => !!s.run)
   const training = activeNow || running
+  // On BadgeFit's menu nothing pops up: Community's tile says who is training, the rest waits.
+  const menu = useMuster(s => s.open)
 
   // Pick up what is waiting: now, on coming back to the app, and every minute while it is open.
   useEffect(() => {
@@ -101,7 +105,8 @@ export default function CheerBubble() {
 
   // One at a time.
   useEffect(() => {
-    if (shown || !queue.length) return
+    if (menu && queue.some(c => c.kind === 'training')) { useCheers.setState({ queue: queue.filter(c => c.kind !== 'training') }); return }
+    if (menu || shown || !queue.length) return
     const [next, ...rest] = queue
     useCheers.setState({ queue: rest })
     // Training: a reaction floats up the side, with a soft beep; nothing covers the screen.
@@ -109,15 +114,16 @@ export default function CheerBubble() {
     setShown(next)
     haydenSays(cheerSym(next.kind), 'love', 2400)
     try { beep('love', beepVolume(useStore.getState().S.police)) } catch { /* no sound */ }
-  }, [queue, shown, training])
+  }, [queue, shown, training, menu])
   useEffect(() => {
     if (!shown) return
     const t = setTimeout(() => setShown(null), SHOW_MS)
     return () => clearTimeout(t)
   }, [shown])
 
-  // A flick up (or sideways) puts the bubble away before its five seconds are up.
-  const flick = useFlick(() => setShown(null), 'up')
+  // A flick toward its edge (or sideways) puts the bubble away before its five seconds are up. In
+  // BadgeFit it sits over the bar at the bottom (me.css), in PCT Lite at the top.
+  const flick = useFlick(() => setShown(null), isLite() ? 'up' : 'down', true)
   if (!shown) return <Floats />
   // A reaction: their Hayden, the reaction and their name, nothing else. A tap sends the same
   // reaction straight back (it pops, like one sent); a hold opens their page. Anything else
@@ -130,7 +136,7 @@ export default function CheerBubble() {
     {rxOn ? <ReactPop c={shown} onDone={() => setShown(null)} />
       : <button type="button" className="cheer-pop-m" onClick={() => { setShown(null); window.location.hash = '#/community' }}>
         <span className="cheer-pop-bot" aria-hidden="true" dangerouslySetInnerHTML={{ __html: botSvg({ line: shown.colour, eyes: 'happy', head: true }) }} />
-        <span className="cheer-pop-t"><span className="cheer-pop-s" aria-hidden="true"><Say v={cheerSym(shown.kind)} /></span>{shown.line || cheerLine(shown)}</span>
+        <span className="cheer-pop-t"><span className="cheer-pop-s" aria-hidden="true"><Say v={cheerSym(shown.kind)} /></span><span>{shown.line || cheerLine(shown)}</span></span>
       </button>}
     <Floats />
   </div>

@@ -3,6 +3,7 @@
 // lives, for the next days, and stored in S.police.pushPlan: the server sends each at its time
 // as a web push (api/badgefit-plan-push.js), the phone app schedules them locally (lib/mobile.js).
 // Pure.
+import { testWordOf } from './test-name.js'
 import { weekPlan, planOptsOf, planWeekOf, daysUntil } from './programme.js'
 
 export const PLAN_DAYS = 10
@@ -20,7 +21,7 @@ export function nudgeBody(P, iso) {
   const pw = planWeekOf(P, iso)
   const day = P.level && pw.week ? weekPlan(P.level, pw.week, P.age, planOptsOf(P)).days.find(d => d.day === dowOf(iso)) : null
   const left = P.testDate ? daysUntil(P.testDate, iso) : null
-  const name = (P.testName || '').trim() || 'PCT'
+  const name = testWordOf(P)
   const what = !day ? 'Train smart today.' : day.kind === 'rest' ? 'Rest day. Walk, stretch, sleep 8 hours.' : `${day.title}${day.minutes ? `, about ${day.minutes} min` : ''}.`
   const count = left > 0 ? ` ${left} ${left === 1 ? 'day' : 'days'} to your ${name}.` : ''
   return `${what}${count}`

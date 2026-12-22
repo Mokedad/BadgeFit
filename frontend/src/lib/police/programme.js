@@ -9,6 +9,7 @@
 // buildPoliceProgramme turns a level into ordinary openGym routines (double progression over
 // the phase's rep range) and a 12-week programme over them (lib/programmes.js), so the plan
 // runs in the normal workout screen with history, progression and the watch.
+import { testWordOf } from './test-name.js'
 import { isLite } from '../app-flavour.js'
 import { uid } from '../format.js'
 import { BRAND } from './brand.js'
@@ -41,12 +42,12 @@ export const PHASES = {
 // The Academy prep plan (after the PCT is passed): heavier, more running, the same three blocks.
 export const ACADEMY_PHASES = {
   beginner: [
-    { n: 1, weeks: [1, 4], range: '10-12', focus: 'Base. More running and more volume than the PCT plan.' },
+    { n: 1, weeks: [1, 4], range: '10-12', focus: 'Base. More running and more volume than the plan before.' },
     { n: 2, weeks: [5, 8], range: '6-8', focus: 'Strength. Heavier lifts, longer runs, harder circuits.' },
     { n: 3, weeks: [9, 12], range: '6-8', focus: 'Academy ready. Hold the volume, sharpen up, arrive fresh.' },
   ],
   intermediate: [
-    { n: 1, weeks: [1, 4], range: '10-12', focus: 'Base. More running and more volume than the PCT plan.' },
+    { n: 1, weeks: [1, 4], range: '10-12', focus: 'Base. More running and more volume than the plan before.' },
     { n: 2, weeks: [5, 8], range: '6-8', focus: 'Strength. Heavier lifts, longer runs, harder circuits.' },
     { n: 3, weeks: [9, 12], range: '4-6', focus: 'Academy ready. Heavy and fit, then arrive fresh.' },
   ],
@@ -365,11 +366,11 @@ export function weekPlan(level, week, age, opts = {}) {
   // With a test date, the test sits on its real weekday in the final week and the day before is
   // kept easy; the usual end-of-phase re-test does not happen on top of it.
   if (final && opts.testDow != null) {
-    const name = opts.testName || 'PCT'
+    const name = opts.testName || testWordOf()
     const at = days.findIndex(d => d.day === opts.testDow)
     const before = days.findIndex(d => d.day === (opts.testDow + 6) % 7)
     if (before >= 0 && before !== at) days[before] = { day: days[before].day, dayName: days[before].dayName, kind: 'rest', key: null, title: `Easy day before your ${name}`, details: ['Rest, or a 20 min easy walk or jog with a few strides', 'Sleep 8+ hours, carbs at dinner, lay out your gear'], recovery: ['Compression boots: 20 min'] }
-    days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: `${name} day`, details: ['Normal breakfast 3 hours before, water, caffeine only if you trained with it', 'Full warm-up 10-15 min, then trust your training', 'Afterwards: tell Hayden how it went'], recovery: [] }
+    days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: `${name.charAt(0).toUpperCase() + name.slice(1)} day`, details: ['Normal breakfast 3 hours before, water, caffeine only if you trained with it', 'Full warm-up 10-15 min, then trust your training', 'Afterwards: tell Hayden how it went'], recovery: [] }
     return finish(days, { lv, w, n, phase, test: true, final })
   }
   // Re-testing the standards is PCT Lite's: in BadgeFit the Saturday stays the plan's own session.
@@ -570,7 +571,7 @@ export function planOptsOf(P) {
     runWalk: !!P?.runWalk,
     runFocus: P?.planChoice === 'run',
     testDow: Number.isFinite(t) ? new Date(t).getUTCDay() : null,
-    testName: (P?.testName || 'PCT').slice(0, 24),
+    testName: testWordOf(P).slice(0, 24),
     planWeeks: planLengthOf(P),
     // After "I passed" (lib/police/after-test.js): the Academy prep plan.
     ...(P?.track === 'academy' ? { track: 'academy', ...(P.academyStyle === 'nogym' ? { noGym: true } : {}) } : {}),

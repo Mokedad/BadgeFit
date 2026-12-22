@@ -2,21 +2,22 @@
 // phone and handed to the phone's own share sheet (Instagram, Messages, WhatsApp, anything there).
 // No account is linked and nothing is uploaded by BadgeFit. It carries no map and no place: what
 // the session was, how long, and the countdown to the test.
+import { testNameOf, testWordOf } from './test-name.js'
 import { makeCanvas, toPng, shareImage } from '../share-image.js'
 import { BRAND } from './brand.js'
 
 /** The card's words, from a finished session. Pure. */
-export function cardModel({ title, minutes = null, km = null, daysToTest = null, testName = 'PCT', week = null, weeks = null } = {}) {
+export function cardModel({ title, minutes = null, km = null, daysToTest = null, testName = null, week = null, weeks = null } = {}) {
   const facts = []
   if (minutes > 0) facts.push(`${Math.round(minutes)} min`)
   if (km > 0) facts.push(`${Math.round(km * 10) / 10} km`)
-  const name = String(testName || 'PCT').trim() || 'PCT'
+  const name = testWordOf({ testName: String(testName || '') })
   return {
     head: 'Session done',
     title: String(title || 'Training').trim().slice(0, 60),
     facts: facts.join('  ·  '),
     count: daysToTest != null && daysToTest >= 0 ? String(daysToTest) : null,
-    countLabel: daysToTest === 0 ? `${name} today` : daysToTest === 1 ? `day to my ${name}` : `days to my ${name}`,
+    countLabel: daysToTest === 0 ? `${testNameOf({ testName: String(testName || '') })} today` : daysToTest === 1 ? `day to my ${name}` : `days to my ${name}`,
     week: week && weeks ? `Week ${week} of ${weeks}` : null,
     foot: BRAND.site || 'badgefit.com.au',
   }

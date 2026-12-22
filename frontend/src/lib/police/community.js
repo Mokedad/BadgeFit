@@ -1,10 +1,11 @@
 // The community's small rules (views/Community.jsx): the stages people show, what a shared plan
 // is made of, and how a followed plan becomes your own workouts. Pure.
 import { uid } from '../format.js'
+import { isLite } from '../app-flavour.js'
 
 export const STAGES = [
   { id: 'applicant', label: 'Applicant' },
-  { id: 'passed', label: 'Passed PCT' },
+  { id: 'passed', label: isLite() ? 'Passed PCT' : 'Passed the test' },
   { id: 'academy', label: 'Academy' },
   { id: 'graduate', label: 'Graduate' },
 ]
@@ -13,7 +14,7 @@ export const stageLabel = id => STAGES.find(s => s.id === id)?.label || ''
 export const stageOf = P => (STAGES.some(s => s.id === P?.stage) ? P.stage : P?.afterTest === 'passed' ? 'passed' : 'applicant')
 
 export const AREAS = [
-  { id: 'pct', label: 'PCT prep' },
+  { id: 'pct', label: isLite() ? 'PCT prep' : 'Test prep' },
   { id: 'apply', label: 'Application' },
   { id: 'academy', label: 'Academy life' },
   { id: 'grads', label: 'Graduates' },

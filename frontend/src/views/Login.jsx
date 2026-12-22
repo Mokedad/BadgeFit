@@ -118,7 +118,7 @@ function SimpleLogin({ config }) {
     {guestAllowed(config) && <button className="ls-guest" onClick={() => useStore.getState().setGuest(true)}>Guest</button>}
   </>
   const shield = () => setTaps(n => n + 1)
-  // BadgeFit: Hayden at dawn, the ways in as tiles by the thumb (components/FrontDoor.jsx).
+  // BadgeFit: the menu's look, the ways in as tiles by the thumb (components/FrontDoor.jsx).
   if (!isLite()) return <FrontDoor onShield={shield}>{social.length > 0 && <div className="fd-ways">{ways}</div>}{logIn}{guest}</FrontDoor>
   // The same navy and gold as the BadgeFit card on Home: the shield, Badge in white, Fit in gold.
   return <div className="login-simple-bg"><div className="narrow login-simple">

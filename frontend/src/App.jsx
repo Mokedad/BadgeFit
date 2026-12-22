@@ -1,6 +1,5 @@
 import LiteWorkout from './components/LiteWorkout.jsx'
-import { restoreTarget, rememberable } from './lib/police/last-route.js'
-const LAST_ROUTE = 'badgefit_last_route'
+import { LAST_ROUTE, restoreTarget, rememberable } from './lib/police/last-route.js'
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import JarvisFab from './components/JarvisFab.jsx'
 import JarvisWorkout from './components/JarvisWorkout.jsx'

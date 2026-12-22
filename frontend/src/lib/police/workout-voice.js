@@ -5,6 +5,7 @@
 //   set    - a work set was ticked: the rep-range call (set-advice.js), or the exercise is done
 //   rest   - the rest ran out: which set is next
 //   finish - the session was saved: sets, minutes, days to the test
+import { testWordOf } from './test-name.js'
 import { liveAdvice } from './set-advice.js'
 import { setLine as adviceLine, pick } from './jarvis.js'
 
@@ -66,7 +67,7 @@ export function restLine(A) {
   return clean(`Rest is up. Set ${left + 1}. Let us go.`)
 }
 
-export function finishLine(workout, { days = null, testName = 'PCT' } = {}) {
+export function finishLine(workout, { days = null, testName = testWordOf() } = {}) {
   const sets = (workout?.entries || []).reduce((n, e) => n + (e.sets || []).filter(s => s.done !== false).length, 0)
   const min = Number.isFinite(workout?.start) && Number.isFinite(workout?.end) ? Math.round((workout.end - workout.start) / 60000) : null
   const to = days != null && days > 0 ? ` ${days} ${days === 1 ? 'day' : 'days'} to your ${testName}. Every session counts.` : days === 0 ? ` Your ${testName} is today. You are ready.` : ''
@@ -136,7 +137,7 @@ export function previousOf(workout, workouts) {
  * About 15 seconds of read-out at the end: what was done, against last time, PRs, what it means
  * for the goal ('lose' or anything else = strength/test prep), and the days to the test.
  */
-export function wrapUpLine(workout, { workouts = [], goal = 'lose', weightKg = null, days = null, testName = 'PCT', nameOf = id => id } = {}) {
+export function wrapUpLine(workout, { workouts = [], goal = 'lose', weightKg = null, days = null, testName = testWordOf(), nameOf = id => id } = {}) {
   const sets = workRows(workout).length
   const min = Number.isFinite(workout?.start) && Number.isFinite(workout?.end) ? Math.round((workout.end - workout.start) / 60000) : null
   const vol = volumeOf(workout)

@@ -5,6 +5,7 @@
 //
 // Copy here is English only: the programme is written for Australian police applicants. It is
 // kept out of t() on purpose so the locale checks do not ask nineteen packs to translate it.
+import { testNameOf, testWordOf } from '../lib/police/test-name.js'
 import { todayNow } from '../lib/police/today-now.js'
 import { CHIRP_LEVELS, beepVolume, beep } from '../lib/police/bot-voice.js'
 import { iconFor } from '../lib/police/emoji-icon.js'
@@ -68,6 +69,8 @@ import { askForReview } from '../lib/police/review-ask.js'
 import { bestsOn } from '../lib/police/road.js'
 import { shownValue } from '../lib/police/ready-ring.js'
 import Welcome from '../components/Welcome.jsx'
+import { openMuster } from '../components/Muster.jsx'
+import { forgetRoute } from '../lib/police/last-route.js'
 import '../police.css'
 import { isLite, pctNoSave } from '../lib/app-flavour.js'
 import MePage from '../components/MePage.jsx'
@@ -120,7 +123,7 @@ function Today({ S, user, P, setTab, startRun, openTest }) {
   const ready = readiness(P.results, P.beepTarget)
   const pw = planWeekOf(P, todayISO())
   // On the Academy path the date is the Academy's first day (Setup), unless it is still the passed PCT's.
-  const testName = P.track === 'academy' && P.afterTest === 'passed' && (!P.testDate || P.testDate >= todayISO()) ? 'Academy start' : (P.testName || '').trim() || 'PCT'
+  const testName = P.track === 'academy' && P.afterTest === 'passed' && (!P.testDate || P.testDate >= todayISO()) ? 'Academy start' : testWordOf(P)
   const week = pw.week
   const dow = new Date().getDay()
   const plan = P.level && week ? weekPlan(P.level, week, P.age, planOptsOf(P)) : null
@@ -305,7 +308,7 @@ function StatusStrip({ S, P, setTab }) {
   const change = nowKg && startKg ? Math.round((nowKg - startKg) * 10) / 10 : null
   // Only what there is to show: no empty boxes.
   const tiles = [
-    left != null && left >= 0 && <button key="d" onClick={() => useUI.getState().openSheet(() => <DateSheet />)}><b>{left}</b><span>days to {(P.testName || '').trim() || 'PCT'}</span></button>,
+    left != null && left >= 0 && <button key="d" onClick={() => useUI.getState().openSheet(() => <DateSheet />)}><b>{left}</b><span>days to {isLite() ? testWordOf(P) : `your ${testWordOf(P)}`}</span></button>,
     nowKg && <button key="w" onClick={() => setTab('food')}><b>{nowKg}</b><span>{change ? `${change > 0 ? '+' : ''}${change} kg since start` : 'kg'}</span></button>,
   ].filter(Boolean)
   if (!tiles.length) return null
@@ -316,7 +319,7 @@ function StatusStrip({ S, P, setTab }) {
 function TestCountdown({ S, P }) {
   const update = useStore(s => s.update)
   const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
-  const name = (P.testName || '').trim() || 'PCT'
+  const name = testWordOf(P)
   const pw = planWeekOf(P, todayISO())
   const setDate = d => update(s => {
     const prev = s.police || {}
@@ -334,11 +337,11 @@ function TestCountdown({ S, P }) {
   return <div className="card pf-count">
     {left != null && left >= 0
       ? <div className="pf-count-n"><b>{left}</b><span>{left === 1 ? 'day' : 'days'} to your {name}</span></div>
-      : <div className="pf-count-n"><b>{name}</b><span>set the date</span></div>}
+      : <div className="pf-count-n"><b>{testNameOf(P)}</b><span>set the date</span></div>}
     <div className="pf-count-m">
       <div className="pf-2">
-        <label>Event<TextField value={P.testName ?? ''} placeholder="PCT" maxLength={24} onChange={e => update(s => { s.police = { ...(s.police || {}), testName: e.target.value } })} /></label>
-        <label>Date<DateField value={P.testDate || ''} min={todayISO()} label={(P.testName || '').trim() || 'PCT'} onChange={setDate} compact /></label>
+        <label>Event<TextField value={P.testName ?? ''} placeholder={testNameOf()} maxLength={24} onChange={e => update(s => { s.police = { ...(s.police || {}), testName: e.target.value } })} /></label>
+        <label>Date<DateField value={P.testDate || ''} min={todayISO()} label={testNameOf(P)} onChange={setDate} compact /></label>
       </div>
     </div>
   </div>
@@ -476,7 +479,10 @@ function buildFromWelcome({ path, date, level, runWalk, time, pledged }, nav) {
     const nudge = { ...nudgeSettings(s.police.nudge), on: false, ...(time?.time ? { time: time.time } : {}) }
     s.police = { ...s.police, joined: s.police.joined || today, trainAt: time?.id || null, nudge, ...(pledged ? signPatch({ testDate: date || null }, today) : {}) }
   })
+  forgetRoute()
   nav('/home', { replace: true })
+  // The menu opens on the first session, the plan around it (components/Muster.jsx).
+  openMuster()
   if (!time?.time) return
   const st = useStore.getState()
   if (!MOBILE && !st.user) return
@@ -524,7 +530,7 @@ function Setup({ S, P }) {
     <span className="pf-tile-i" aria-hidden="true"><Icon name={icon} /></span><b>{title}</b><small>{sub}</small></button>
   return <div className="pf-welcome pf-setup">
     <div className="pf-tiles">
-      {tile(!academy, 'target', 'PCT', 'Training for the test', () => pick('pct'))}
+      {tile(!academy, 'target', isLite() ? 'PCT' : 'A fitness test', isLite() ? 'Training for the test' : 'Getting in', () => pick('pct'))}
       {tile(academy, 'shield', 'Academy', guest ? 'Members · sign up' : 'Passed, heading in', () => pick('academy'))}
     </div>
     <p className="pf-q">Where are you now?</p>
@@ -545,7 +551,7 @@ function Setup({ S, P }) {
     </>}
     <div className="pf-tiles">
       <label className="pf-tile-q pf-tile-f"><span className="pf-tile-i" aria-hidden="true"><Icon name="calendar" /></span><b>{academy ? 'Academy start' : 'Test date'}</b>
-        <DateField value={date} min={todayISO()} label={academy ? 'Academy start date' : 'PCT date'} onChange={setDate} compact /><small>If booked</small></label>
+        <DateField value={date} min={todayISO()} label={academy ? 'Academy start date' : isLite() ? 'PCT date' : 'Test date'} onChange={setDate} compact /><small>If booked</small></label>
       <label className="pf-tile-q pf-tile-f"><span className="pf-tile-i" aria-hidden="true"><Icon name="scale" /></span><b>Weight</b>
         <span className="pf-kg"><NumberField className="field" value={kg} nullable onChange={setKg} aria-label="Weight in kg" placeholder="–" /><small>kg</small></span></label>
     </div>
@@ -1126,7 +1132,7 @@ function Food({ S, P }) {
       <ul className="tl-key"><li className="veg"><b>Half vegetables</b></li><li className="pro"><b>A palm of protein</b><small>meat, fish, eggs, tofu</small></li><li className="carb"><b>A fist of carbs</b><small>rice, potato, pasta</small></li></ul>
     </section>
     <TileGrid label="Your numbers">
-      <FoldTile icon="scale" title="Weight" value={body ? body.now : 'Add'} unit={body ? unitOf : 'your weight'} note={body?.change ? `${body.change > 0 ? '+' : ''}${body.change} since the start` : 'Same time, most mornings'}><BodyCard S={S} P={P} /></FoldTile>
+      <FoldTile icon="scale" title="Weight" value={body ? body.now : 'Add'} unit={body ? unitOf : 'your weight'} note={body?.change ? `${body.change > 0 ? 'Up' : 'Down'} ${Math.abs(body.change)} ${unitOf} so far` : 'Same time, most mornings'}><BodyCard S={S} P={P} /></FoldTile>
       <FoldTile icon="target" title="Daily target" value={m ? m.kcal : 'Set'} unit={m ? 'kcal' : 'your numbers'} note={goal === 'lose' ? 'To lose fat' : goal === 'gain' ? 'To gain' : 'To recomp'}>{targets}</FoldTile>
       <FoldTile icon="arm" title="Protein" value={m ? m.protein : null} unit="g a day" note={`For ${weight} kg`}><ProteinCard weight={weight} /></FoldTile>
       <FoldTile icon="bell" title="Meal reminders" value={meals.on ? 'On' : 'Off'} note={meals.on ? 'A nudge at each meal' : 'Tap to turn on'}><MealReminders S={S} P={P} /></FoldTile>

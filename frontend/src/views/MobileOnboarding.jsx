@@ -227,11 +227,11 @@ function BadgeFitOnboarding() {
   // account first. The sign-in buttons are one tap away under "I have an account"; signing up
   // later keeps everything done as a guest. Back from inside the app (to sign in), they show.
   const [accounts, setAccounts] = useState(false)
-  // BadgeFit: Hayden at dawn, one gold Start, the accounts as tiles (components/FrontDoor.jsx).
+  // BadgeFit: the menu's look, one gold Start, the accounts as tiles (components/FrontDoor.jsx).
   const shield = () => setTaps(n => n + 1)
   if (!isLite()) return !returning && !accounts
     ? <FrontDoor onShield={shield}>
-      <button type="button" className="wl-go" disabled={busy} onClick={() => chooseLocalMode()} aria-label="Start"><Icon name="play" /></button>
+      <button type="button" className="wl-go" disabled={busy} onClick={() => chooseLocalMode()}><Icon name="play" />Start</button>
       <button className="ls-guest" disabled={busy} onClick={() => setAccounts(true)}>I have an account</button>
     </FrontDoor>
     : <FrontDoor onShield={shield}>

@@ -40,7 +40,7 @@ describe('me', () => {
 
   it('puts it together, with no test date and nothing logged too', () => {
     const v = meView(S, today)
-    expect(v.test).toEqual({ name: 'PCT', iso: '2027-02-06', days: 45 })
+    expect(v.test).toEqual({ name: 'Test day', iso: '2027-02-06', days: 45 })
     expect(v.body).toMatchObject({ now: 88.4, change: -1.6, unit: 'kg' })
     expect(v.tested).toBe(false)
     const empty = meView({ police: {} }, today)

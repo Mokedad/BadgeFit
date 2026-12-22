@@ -10,6 +10,7 @@ import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
 import { roadStops, weekTally, stripesOf, musterLine, moodOf, testNameOf, stopDay, shiftPassFree, shiftPassPatch, STRIPE_AT } from '../lib/police/road.js'
 import { planProgress } from '../lib/police/me.js'
+import { testWordOf } from '../lib/police/test-name.js'
 import { hasLiteApp, openPctLite } from '../lib/police/pct-lite-link.js'
 import { daysUntil } from '../lib/police/programme.js'
 import { crewDate } from '../lib/police/crew.js'
@@ -230,7 +231,7 @@ export default function Road() {
       <div className="rd-count">
         {days != null ? (days === 0 ? <b className="rd-big">{name} <small>today</small></b> : <b className="rd-big">{days}<small>{days === 1 ? 'day' : 'days'}</small></b>)
           : <button type="button" className="rd-set" onClick={openTestDate}><Icon name="calendar" /> Set your test date</button>}
-        {days != null && days > 0 && <button type="button" className="rd-sub" onClick={openTestDate} aria-label={`Your ${name} is on ${crewDate(P.testDate)}. Change the date`}>to your {name} · {crewDate(P.testDate)}</button>}
+        {days != null && days > 0 && <button type="button" className="rd-sub" onClick={openTestDate} aria-label={`Your ${testWordOf(P)} is on ${crewDate(P.testDate)}. Change the date`}>to your {testWordOf(P)} · {crewDate(P.testDate)}</button>}
       </div>
       <PlanRing P={P} today={today} onOpen={() => nav('/police?tab=plan')} />
     </div>

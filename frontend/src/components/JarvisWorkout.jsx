@@ -9,6 +9,7 @@
 //   music mode  only the numbers: the weight calls, the 20-second bell, the next exercise
 // Lines: lib/police/workout-voice.js, cues: form-cues.js, voice: voice.js. Mounted once in App.
 // The first tap anywhere unlocks the sound, which an iPhone needs before a page plays anything.
+import { testWordOf } from '../lib/police/test-name.js'
 import { useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -107,7 +108,7 @@ export default function JarvisWorkout() {
         const w = (S.workouts || []).find(x => x.start === B.start)
         if (w) {
           const days = S.police?.testDate ? daysUntil(S.police.testDate, todayISO()) : null
-          speak(nameOf => wrapUpLine(w, { workouts: S.workouts, goal: S.police?.goal || 'lose', weightKg: S.police?.weightKg || null, days: days != null && days >= 0 ? days : null, testName: (S.police?.testName || '').trim() || 'PCT', nameOf }))
+          speak(nameOf => wrapUpLine(w, { workouts: S.workouts, goal: S.police?.goal || 'lose', weightKg: S.police?.weightKg || null, days: days != null && days >= 0 ? days : null, testName: testWordOf(S.police), nameOf }))
         }
       }
     })

@@ -28,7 +28,8 @@ import { planLengthOf, planStart } from '../lib/police/programme.js'
 import { crewDateLong } from '../lib/police/crew.js'
 import { PledgeCard } from './Pledge.jsx'
 import { isLite } from '../lib/app-flavour.js'
-import DawnSky from './DawnSky.jsx'
+import BadgeLogo from './BadgeLogo.jsx'
+import BodyFigure from './BodyFigure.jsx'
 import '../road.css'
 import '../me.css'
 
@@ -45,8 +46,6 @@ export const LEVELS_NOW = [
   { id: 'fit', icon: 'dumbbell', label: 'I train already', sub: '6 months or more', level: 'intermediate', runWalk: false, members: true },
 ]
 
-const LEVEL_HAY = { new: { pose: 'wave', eyes: 'happy' }, jog: { act: 'run' }, fit: { act: 'squat' } }
-
 // The road shown on the first screen: what Play starts, and what comes after it.
 export const START_STOPS = [
   { icon: 'clipboard', label: 'Four quick taps' },
@@ -54,12 +53,7 @@ export const START_STOPS = [
   { icon: 'play', label: 'Your first 10 minutes' },
 ]
 
-// `hay`: what Hayden is doing on it (BadgeFit's bigger tiles), in place of a symbol.
-function Tile({ on, icon, label, sub, onClick, locked = false, hay = null }) {
-  if (hay && !isLite()) return <button type="button" className={'wl-tile hay' + (on ? ' on' : '') + (locked ? ' locked' : '')} aria-pressed={on} onClick={onClick}>
-    <span className="wl-th" aria-hidden="true"><HaydenBot size={170} {...hay} />{locked && <i><Icon name="lock" /></i>}</span>
-    <span className="wl-tw"><b>{label}</b>{sub && <small>{sub}</small>}</span>
-  </button>
+function Tile({ on, icon, label, sub, onClick, locked = false }) {
   return <button type="button" className={'wl-tile' + (on ? ' on' : '') + (locked ? ' locked' : '')} aria-pressed={on} onClick={onClick}>
     <span className="wl-ti" aria-hidden="true"><Icon name={locked ? 'lock' : icon} /></span>
     <b>{label}</b>{sub && <small>{sub}</small>}
@@ -94,18 +88,33 @@ export default function Welcome({ onBuild, guest = false, onLocked, onSkip = nul
   const dots = step >= 1 && step <= 5 && <div className="wl-dots" aria-label={`Step ${step} of 5`}>{[1, 2, 3, 4, 5].map(i => <span key={i} className={i <= step ? 'on' : ''} />)}</div>
   const back = step >= 1 && step <= 5 && !a.pledged && <button type="button" className="wl-back" onClick={() => setStep(n => n - 1)} aria-label="Back"><Icon name="chevronLeft" /></button>
   const skip = step === 5 && !a.pledged && <button type="button" className="wl-back" onClick={() => setStep(6)} aria-label="Skip the pledge"><Icon name="skipForward" /></button>
-  const name = a.path === 'academy' ? 'Academy' : 'PCT'
-  // BadgeFit: the first and last screens stand in the dawn of the menu; in between, Hayden asks
-  // and the answers fill the screen (me.css .bfw).
-  const bf = !isLite(), sky = bf && (step === 0 || step === 6)
-  const Ask = q => (bf ? <div className="wl-ask"><HaydenMood mood={a.level || step < 3 ? 'ready' : 'proud'} size={64} head /><h2 className="wl-q">{q}</h2></div> : <h2 className="wl-q">{q}</h2>)
-  return <div className={'wl' + (bf ? ' bfw' : '') + (sky ? ' sky' : '')} data-step={step}>
-    {sky && <DawnSky />}
+  const name = a.path === 'academy' ? 'Academy' : isLite() ? 'PCT' : 'test'
+  // BadgeFit: the menu's look (me.css .bfw). The first and last screens are plain navy with the body
+  // map; in between, one question at the top and the answers filling the screen.
+  const bf = !isLite(), navy = bf && (step === 0 || step === 6)
+  const Ask = q => <h2 className="wl-q">{q}</h2>
+  if (navy) return <div className="wl bfw navy" data-step={step}>
+    <header className="fd-top"><BadgeLogo size={34} /><b>BadgeFit</b></header>
+    <BodyFigure className="wl-fig" />
+    {step === 0 ? <div className="wl-first">
+      <h1 className="wl-hi">Let's build your plan</h1>
+      <p className="wl-s">I'm Hayden, your coach. Four questions, then your first session is ready.</p>
+      <ol className="wl-three" aria-label="How you start">{[['4', 'questions'], ['12', 'week plan'], ['10', 'minutes today']].map(([n, w]) => <li key={w}><b>{n}</b><span>{w}</span></li>)}</ol>
+      <button type="button" className="wl-go" onClick={() => { chirp('happy'); setStep(1) }}><Icon name="play" />Start</button>
+      {onSkip && !guest && <button type="button" className="wl-skip" onClick={onSkip}>Skip the plan, I'll train my way</button>}
+    </div> : <div className="wl-first" aria-live="polite">
+      <h1 className="wl-hi">{weeks} weeks</h1>
+      <p className="wl-s">{a.date ? `to your ${name} on ${crewDateLong(a.date)}` : 'Your plan, starting today'}</p>
+      <span className="wl-load" aria-hidden="true"><i /></span>
+      <p className="wl-s">Building your week</p>
+    </div>}
+  </div>
+  return <div className={'wl' + (bf ? ' bfw' : '')} data-step={step}>
     <div className="wl-top">{back || <span />}{dots}{skip || <span />}</div>
     {step === 0 && <div className="wl-body">
-      <div className="wl-hay"><HaydenMood mood="ready" size={bf ? 210 : 120} /></div>
+      <div className="wl-hay"><HaydenMood mood="ready" size={120} /></div>
       <h1 className="wl-hi">G'day. I'm Hayden.</h1>
-      <p className="wl-s">{bf ? "I'll get you ready for your test." : "I'll get you through the PCT."}</p>
+      <p className="wl-s">I'll get you through the PCT.</p>
       <ol className="wl-map" aria-label="How you start">{START_STOPS.map((x, i) => <li key={x.label} className={i === 0 ? 'on' : ''}>
         <span className="wl-mi" aria-hidden="true">{i === 0 ? <Icon name={x.icon} /> : i + 1}</span><b>{x.label}</b></li>)}</ol>
       <button type="button" className="wl-go" onClick={() => { chirp('happy'); setStep(1) }} aria-label="Start"><Icon name="play" /></button>
@@ -113,19 +122,19 @@ export default function Welcome({ onBuild, guest = false, onLocked, onSkip = nul
     </div>}
     {step === 1 && <div className="wl-body">
       {Ask(bf ? 'What are you training for?' : 'Training for')}
-      <div className="wl-tiles two">
-        <Tile on={a.path === 'pct'} icon="target" hay={{ act: 'run' }} label="PCT" sub="The fitness test" onClick={() => next({ path: 'pct' })} />
-        <Tile on={a.path === 'academy'} icon="shield" hay={{ gear: ['cap', 'badge'], pose: 'wave' }} label="Academy" sub="Passed, going in" locked={guest} onClick={() => (guest ? onLocked?.() : next({ path: 'academy' }))} />
+      <div className={'wl-tiles' + (bf ? '' : ' two')}>
+        <Tile on={!bf && a.path === 'pct'} icon="target" label={bf ? 'A fitness test' : 'PCT'} sub={bf ? 'Runs, strength and core, up to your test day' : 'The fitness test'} onClick={() => next({ path: 'pct' })} />
+        <Tile on={!bf && a.path === 'academy'} icon="shield" label={bf ? 'The Academy' : 'Academy'} sub={bf ? 'You passed: more running, more lifting' : 'Passed, going in'} locked={guest} onClick={() => (guest ? onLocked?.() : next({ path: 'academy' }))} />
       </div>
     </div>}
     {step === 2 && <div className="wl-body">
       {Ask(bf ? (a.path === 'academy' ? 'When do you start?' : 'When is your test?') : a.path === 'academy' ? 'Academy start' : 'Test date')}
-      <div className="wl-cal"><DatePicker value={a.date || today} min={today} label={name} onPick={d => next({ date: d })} close={() => {}} /></div>
+      <div className="wl-cal"><DatePicker value={a.date || today} min={today} label={bf ? (a.path === 'academy' ? 'Academy start' : 'Test day') : name} onPick={d => next({ date: d })} close={() => {}} /></div>
       <button type="button" className="wl-tile wide" onClick={() => next({ date: '' })}><span className="wl-ti" aria-hidden="true"><Icon name="calendar" /></span><b>Not booked yet</b><small>12 weeks, set the date later</small></button>
     </div>}
     {step === 3 && <div className="wl-body">
       {Ask(bf ? 'Where are you now?' : 'Where you are now')}
-      <div className="wl-tiles">{LEVELS_NOW.filter(l => a.path !== 'academy' || l.id !== 'new').map(l => <Tile key={l.id} on={a.level?.id === l.id} icon={l.icon} hay={LEVEL_HAY[l.id]} label={l.label} sub={l.sub}
+      <div className="wl-tiles">{LEVELS_NOW.filter(l => a.path !== 'academy' || l.id !== 'new').map(l => <Tile key={l.id} on={a.level?.id === l.id} icon={l.icon} label={l.label} sub={l.sub}
         locked={guest && l.members} onClick={() => (guest && l.members ? onLocked?.() : next({ level: l }))} />)}</div>
     </div>}
     {step === 4 && <div className="wl-body">
@@ -139,7 +148,7 @@ export default function Welcome({ onBuild, guest = false, onLocked, onSkip = nul
         : <p className="wl-s">Hold to sign.</p>}
     </div>}
     {step === 6 && <div className="wl-body">
-      <div className="wl-hay"><HaydenBot size={bf ? 230 : 150} act="run" /></div>
+      <div className="wl-hay"><HaydenBot size={150} act="run" /></div>
       <div className="wl-build" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <span key={i} style={{ animationDelay: `${i * 0.22}s` }} />)}<i style={{ animationDelay: '1.6s' }}><Icon name="badge" /></i></div>
       <h2 className="wl-q">{weeks} weeks</h2>
       <p className="wl-s">{a.date ? `to your ${name} · ${crewDateLong(a.date)}` : 'Your road, starting today'}</p>

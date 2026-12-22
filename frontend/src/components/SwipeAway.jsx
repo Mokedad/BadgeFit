@@ -34,9 +34,9 @@ export default function SwipeAway({ onAway, children, className = '', label = 'H
 
 /**
  * A flick that closes something: down for a sheet that sits at the bottom, up for a pop-up at the
- * top. Spread the result on the element. Returns pointer handlers; a short tap does nothing.
+ * top; `side` lets a flick sideways close it too. Spread the result on the element. Returns pointer handlers; a short tap does nothing.
  */
-export function useFlick(onClose, dir = 'down') {
+export function useFlick(onClose, dir = 'down', side = dir === 'up') {
   const at = useRef(null)
   return {
     onPointerDown: e => { at.current = { x: e.clientX, y: e.clientY } },
@@ -46,7 +46,7 @@ export function useFlick(onClose, dir = 'down') {
       const dx = e.clientX - s.x, dy = e.clientY - s.y
       const vertical = Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx)
       if (vertical && (dir === 'down' ? dy > 0 : dy < 0)) onClose()
-      else if (dir === 'up' && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)) onClose()
+      else if (side && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)) onClose()
     },
     onPointerCancel: () => { at.current = null },
   }

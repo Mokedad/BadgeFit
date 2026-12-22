@@ -15,7 +15,7 @@ import '../police.css'
 const EXTRAS = {
   training: [['🏠', 'Today', 'what to train, one tap to start'], ['📅', 'Plan', 'your weeks up to the test'], ['play', 'Start', 'goes green ✓ when the day is done']],
   body: [['⚖️', 'Weigh-ins', 'Home, under your plan'], ['📏', 'Measurements', 'and progress photos'], ['📈', 'Stats', 'what moved this month']],
-  all: [['🎯', 'PCT tab', 'Test day, beep trainer, your standards'], ['💬', 'Hayden chat', 'ask anything, any time'], ['👥', 'Community', 'train alongside other recruits']],
+  all: [['🎯', 'Test week', 'what to do in the last seven days'], ['💬', 'Hayden chat', 'ask anything, any time'], ['👥', 'Community', 'train alongside other recruits']],
 }
 
 export default function BadgeFitIntro() {
@@ -37,11 +37,11 @@ export default function BadgeFitIntro() {
       <section className="bfi-slide">
         <BadgeLogo size={72} />
         <h2 className="bf-word">Welcome to Badge<span>Fit</span></h2>
-        <p>Your plan to the PCT, Hayden your trainer, and a community cheering you on. Swipe to see how it works.</p>
+        <p>Your plan to test day, Hayden your trainer, and a community cheering you on. Swipe to see how it works.</p>
       </section>
       <section className="bfi-slide">
         <div className="bfi-pic">
-          <div className="bfi-cd"><b>26</b><span>days to your PCT</span></div>
+          <div className="bfi-cd"><b>26</b><span>days to your test</span></div>
           <div className="bfi-week">{['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d, i) => <span key={d} className={i < 2 ? 'ok' : i === 2 ? 'now' : ''}>{d}<i>{i < 2 ? '✓' : '•'}</i></span>)}</div>
           <div className="bfi-row"><Icon name="figureRun" /> <b>Easy run, 30 min</b><em>Start</em></div>
         </div>
