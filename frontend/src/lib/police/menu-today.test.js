@@ -75,7 +75,7 @@ describe('the session the menu opens on', () => {
   })
   it('is the first ten minutes for someone who has never trained here', () => {
     const s = member(); s.workouts = []
-    expect(menuToday(s, MON)).toMatchObject({ state: 'first', about: 'Ten easy minutes. Your plan builds from here', figures: [{ v: 10, u: 'min' }] })
+    expect(menuToday(s, MON)).toMatchObject({ state: 'first', about: 'An easy start. Your plan builds from here', figures: [{ v: 10, u: 'min' }] })
   })
   it('is what you did once today is done', () => {
     const s = member(), iso = dayOf(s, 'gym'), r = dayInfo(s, iso).gym[0]
