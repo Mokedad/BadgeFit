@@ -1,6 +1,9 @@
 # BadgeFit website
 
-Static pages, no build step, edited by hand: `index.html` (the landing page for beta testers),
+Static pages, no build step. `index.html` (the landing page for beta testers) is generated: it holds a live,
+tappable copy of the app's screens, a dashboard grid and Hayden, all drawn in HTML and SVG (no screenshots),
+with the MOKE intro. Its generator lives outside this repo (moke-design/bf-site/gen.py); edit it there and copy
+the output here. The other pages are edited by hand:
 `links.html` (the link-in-bio page for Instagram and TikTok), `support.html` and `privacy.html`
 (the same policy as frontend/public/privacy.html: keep the two the same), with `style.css` and `img/`.
 deploy/setup.sh copies this folder onto the server (SITE_DOMAIN, badgefit.com.au).
@@ -28,6 +31,7 @@ demo profile (no real names), at 2x of a 390 by 844 phone:
 | app-mypct.png | My PCT: your six standards and what moved at the last check |
 | app-run.png | A guided run in the navy session look |
 | app-done.png | The Done screen after a session |
+| og.png | The link preview (1200 by 630), used by index.html |
 
 Hayden's moods and kit on the page are drawn from the app's own art (components/HaydenBot.jsx,
 `botSvg` with the gold line), so they match the app exactly.

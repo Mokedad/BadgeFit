@@ -230,12 +230,19 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
     return () => { document.removeEventListener('visibilitychange', hand); pocketClear(); pocketBeatStop() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!pocket.current.on) { pocketClear(); pocketBeatStop(); pace.hold(false) } }, [paused, done]) // eslint-disable-line react-hooks/exhaustive-deps
-  // The pace tick is armed on the phone while the app is on screen, so it carries on by itself when
-  // the app leaves the screen (lock, save mode, another app). Re-armed on every change of step or pace.
+  // The pace tick (the iPhone app): the phone itself plays it for the whole run, on screen and off,
+  // so it carries on when the phone locks, goes into Low Power Mode or another app is in front. A
+  // web page's sound and timers are cut back or stopped then, and handing the tick over at that
+  // very moment was missed. The page plays it only where the phone cannot (the web, an older
+  // build, Buzz). Re-armed on every change of step or pace, and after a drag of the timeline.
+  const [beatRev, setBeatRev] = useState(0)
   useEffect(() => {
-    if (!started || paused || done || !pace.playing || pace.sound === 'buzz') { pocketBeatStop(); return }
-    pocketBeat(pocketBeats(run, idx, (Date.now() - segStart.current) / 1000, pace.gapFor).map(b => ({ ...b, vol: pace.vol })))
-  }, [started, paused, done, idx, pace.playing, pace.spm, pace.every, pace.vol, pace.sound]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!started || paused || done || !pace.playing || pace.sound === 'buzz') { pocketBeatStop(); pace.hold(false); return }
+    let live = true
+    pocketBeat(pocketBeats(run, idx, (Date.now() - segStart.current) / 1000, pace.gapFor).map(b => ({ ...b, vol: pace.vol })), { now: true })
+      .then(r => { if (live) pace.hold(r === 'now') })
+    return () => { live = false }
+  }, [started, paused, done, idx, pace.playing, pace.spm, pace.every, pace.vol, pace.sound, beatRev]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const next = segs[idx + 1]
 
@@ -261,6 +268,7 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
   const endDrag = () => {
     if (!dragging.current) return
     dragging.current = false
+    setBeatRev(n => n + 1) // the phone's tick follows the jump
     try { navigator.vibrate?.(30) } catch { /* none */ }
     if (seg && !paused) cue(audio, `${KIND[seg.kind]}. ${seg.label}.`, seg.kind, musicRef.current)
   }

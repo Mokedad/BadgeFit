@@ -31,6 +31,7 @@ import { useMediaUrl, CustomThumb } from './CustomMedia.jsx'
 import { Button, Row, Switch } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { isOn } from '../lib/modules.js'
+import { holdCamera } from '../lib/police/camera-hold.js'
 
 const toast = m => useUI.getState().toast(m)
 const openSheet = (render, opts) => useUI.getState().openSheet(render, opts)
@@ -62,6 +63,14 @@ function FilmSetSheet({ at, title, close }) {
   const { pick, busy, warning, note, storable } = useMediaPicker()
   const cam = useRef(null)
   const lib = useRef(null)
+  // The camera is on from the tap till a video comes back or the camera is closed: Hayden stops
+  // listening for that long (lib/police/camera-hold.js).
+  useEffect(() => {
+    const el = cam.current
+    const off = () => holdCamera(false)
+    el?.addEventListener('cancel', off)
+    return () => { el?.removeEventListener('cancel', off); holdCamera(false) }
+  }, [])
   const sec = filmSecCap(limitsFrom(config))
   const local = filmsLocally(S, user, config)
   // The switch only means something where the videos would otherwise go up.
@@ -72,6 +81,7 @@ function FilmSetSheet({ at, title, close }) {
   const canAdd = storable && !busy
 
   const onFile = async ev => {
+    holdCamera(false)
     const file = ev.target.files && ev.target.files[0]
     ev.target.value = ''   // picking the same file again still fires onChange
     if (!file) return
@@ -89,7 +99,7 @@ function FilmSetSheet({ at, title, close }) {
     <h3 style={{ marginBottom: 4 }}>{title}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Film from the side with your whole body in the frame. Up to {0} seconds.', sec)}</div>
     <div className="fv-film">
-      <Button variant="primary" icon={busy ? undefined : 'camera'} disabled={!canAdd} onClick={() => cam.current?.click()}>
+      <Button variant="primary" icon={busy ? undefined : 'camera'} disabled={!canAdd} onClick={() => { holdCamera(true); cam.current?.click() }}>
         {busy ? t('Loading…') : t('Record a video')}
       </Button>
       <Button icon="image" disabled={!canAdd} onClick={() => lib.current?.click()}>{t('Choose from your videos')}</Button>

@@ -62,9 +62,11 @@ describe('readiness', () => {
   it('uses the latest attempt and finds the weakest standard', () => {
     const r = readiness(results)
     expect(r.passed).toBe(2)
-    expect(r.total).toBe(STANDARDS.length)
+    // Grip is not counted any more (PCT Lite tests the other five).
+    expect(r.total).toBe(STANDARDS.length - 1)
+    expect(r.rows.some(x => x.std.id === 'grip')).toBe(false)
     // untested standards count as 0 and are the weakest
-    expect(r.weakest.id).toBe('grip')
+    expect(r.weakest.id).toBe('jump')
   })
   it('best and latest', () => {
     expect(bestResult(results, 'illinois').v).toBe(19.2)

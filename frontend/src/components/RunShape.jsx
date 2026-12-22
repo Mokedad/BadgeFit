@@ -9,6 +9,8 @@ export default function RunShape({ run, h = 34, at = null, className = '' }) {
   const segs = (run?.segments || []).map(s => ({ s, sec: segSeconds(s) || (s.open ? 600 : 0) })).filter(x => x.sec > 0)
   const total = segs.reduce((a, x) => a + x.sec, 0)
   if (!total) return null
+  // One even block says nothing a glance needs ("a run"): no long bar for it (minutes say it).
+  if (segs.length < 2 && at == null) return null
   const W = 300, gap = segs.length > 24 ? 0.6 : 1.6
   let x = 0, t = 0
   const bars = segs.map(({ s, sec }, i) => {
