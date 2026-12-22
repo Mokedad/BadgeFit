@@ -15,6 +15,10 @@ import { lastRowFor } from '../lib/typo-check.js'
 import { isWarmupRow, isSideSet } from '../lib/workout-model.js'
 import { nextSetIdx, lastDoneIdx, dotStates, stripStates, putOff, isLastSet, stepValue, dragSteps, buttonLabel, clock, laterKey } from '../lib/police/lean-workout.js'
 import { Thumb } from './Media.jsx'
+import Icon from './Icon.jsx'
+import FormCoach from './FormCoach.jsx'
+import { formKind } from '../lib/police/form-coach.js'
+import { cameraOff } from '../lib/app-flavour.js'
 
 const sideOf = row => (isSideSet(row) ? (row.sides?.L?.done ? 'R' : 'L') : null)
 const valOf = (row, side, f) => (side ? row?.sides?.[side]?.[f] : row?.[f])
@@ -75,6 +79,7 @@ export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStart
   const later = A?.later || []
   const drag = useRef(null)
   const [dx, setDx] = useState(0)
+  const [cam, setCam] = useState(false)
 
   // The rest and the hold show in the pill here, not in the bar at the bottom.
   useEffect(() => {
@@ -109,6 +114,15 @@ export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStart
     else onField(cur, i, f, v)
   }
   const after = res => { if (res?.unitDone) onDone?.() }
+
+  // The camera, turned on while you do the set (Ronald, 22 Dec 2026: "during exercise with camera"):
+  // lines on your body, a score and one tip a rep; its count goes into this set's reps. Only for
+  // the lifts the form coach knows, and never in PCT Lite.
+  const camKind = row && mode === 'reps' && !cameraOff(S.police) ? formKind(ex) : null
+  const setReps = n => {
+    if (side) onMutateSet(cur, i, r => ({ ...r, sides: { ...r.sides, [side]: { ...r.sides[side], r: n } } }))
+    else onField(cur, i, 'r', n)
+  }
 
   const tick = () => {
     if (!row) return
@@ -155,6 +169,8 @@ export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStart
   const undoAt = lastDoneIdx(e)
 
   return <div className="lean">
+    {cam && camKind && <FormCoach name={exerciseNameFor(ex)} kind={camKind} onClose={() => setCam(false)}
+      onDone={n => { setCam(false); if (n > 0) setReps(n) }} />}
     <div className="lean-strip" role="tablist" aria-label="Up next">
       {entries.map((x, k) => <button key={k} type="button" role="tab" aria-selected={k === cur}
         className={'lean-tile ' + strip[k]} onClick={() => k !== cur && onJump(k)}
@@ -166,6 +182,7 @@ export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStart
     <div className="lean-card" style={dx ? { transform: `translateX(${dx}px)`, opacity: 1 + dx / 400 } : undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <button type="button" className="lean-more" aria-label="Exercise options" onClick={onMenu}>⋯</button>
+      {camKind && <button type="button" className="lean-cam" aria-label="Check my form with the camera" onClick={() => setCam(true)}><Icon name="camera" />Form check</button>}
       <div className="lean-pic"><Thumb ex={ex} /></div>
       <h2 className="lean-name">{exerciseNameFor(ex)}{later.includes(laterKey(e)) && <small> · from later</small>}</h2>
       {row ? <div className="lean-vals">

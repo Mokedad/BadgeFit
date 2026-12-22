@@ -44,6 +44,7 @@ import { fmtClip } from '../lib/media-refs.js'
 import { supersetMeta } from '../lib/superset-meta.js'
 import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.jsx'
 import LeanWorkout from '../components/LeanWorkout.jsx'
+import { cameraOff } from '../lib/app-flavour.js'
 import { nextExercise, cleanLater } from '../lib/police/lean-workout.js'
 import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.jsx'
 import { SessionMapButton } from '../components/SessionMuscles.jsx'
@@ -514,7 +515,7 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
   const backups = (entry.target?.subs || []).map(id => EXIDX[id]).filter(b => b && b.id !== entry.id)
   // Form videos are a module (Settings → Modules): off, nothing offers to film; filmed ones stay.
   // BadgeFit takes no videos or photos: nothing uploaded that nobody can check.
-  const videosOn = isOn(S, 'videos') && !S.police?.level
+  const videosOn = isOn(S, 'videos') && !S.police?.level && !cameraOff(S.police)
   const filmAt = videosOn ? filmTarget(entry) : -1
   const setTitle = (s, i) => isWarmupRow(s) ? t('Warm-up') : sideTagOf(s) ? t('Set {0} ({1})', setNumOf(s, i), sideTagOf(s)) : t('Set {0}', setNumOf(s, i))
   // A timed per-side hold is one set over two rows; its video sits on the first of them.

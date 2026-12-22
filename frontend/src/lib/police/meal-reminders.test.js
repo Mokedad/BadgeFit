@@ -21,7 +21,7 @@ describe('meal reminders on the phone', () => {
     expect(n.length).toBe(6 + 7 + 7)
     expect(n.every(x => x.schedule.at > now)).toBe(true)
     const lunchToday = n.find(x => x.id === MEAL_ID_BASE + 10)
-    expect(lunchToday.title).toBe('🥗 Lunch')
+    expect(lunchToday.title).toBe('Lunch')
     expect(lunchToday.schedule.at.getHours()).toBe(12)
     expect(lunchToday.schedule.at.getMinutes()).toBe(30)
     expect(buildMealNotifications({ on: false }, now)).toEqual([])

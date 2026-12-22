@@ -76,6 +76,11 @@ describe('TestDay', () => {
     // Push-ups: the circle starts them, and nothing else is there to press.
     expect(el.querySelector('.tw-card .td-ring.td-press').getAttribute('aria-label')).toBe('Start 25 push-ups')
     expect(el.querySelector('.td-alt')).toBe(null)
+    // No camera in PCT Lite (Ronald, 22 Dec 2026): no form check, and a tap stops the agility run.
+    expect(el.querySelector('.td-cam')).toBe(null)
+    await click('.tw-th[aria-label^="Illinois"]')
+    expect(el.querySelector('.ag-tap')).toBeTruthy()
+    expect(el.querySelector('.ag-cam, .ag-toggle')).toBe(null)
   })
 
   it('the full Test day keeps its rest between tests', async () => {

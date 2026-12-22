@@ -1166,6 +1166,8 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .lean-tile i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:900;color:var(--green);font-size:18px}
 .lean-card{position:relative;overflow:hidden;background:var(--surface);border-radius:22px;padding:0 16px 14px;text-align:center;touch-action:pan-y;transition:transform .18s ease,opacity .18s ease;box-shadow:0 2px 12px rgba(0,0,0,.06)}
 .lean-more{position:absolute;z-index:1;top:8px;right:10px;border:0;border-radius:999px;background:rgba(255,255,255,.8);color:#333;font-size:22px;line-height:1;padding:4px 6px}
+.lean-cam{position:absolute;z-index:1;top:10px;left:10px;display:inline-flex;align-items:center;gap:6px;min-height:44px;border:0;border-radius:999px;background:#0d1b33;color:#fff;font-size:14px;font-weight:800;padding:8px 14px 8px 12px;box-shadow:0 4px 12px rgba(13,27,51,.3)}
+.lean-cam svg{width:20px;height:20px;color:#ffc629}
 .lean-pic{height:46vh;max-height:100vw;margin:0 -16px 10px;overflow:hidden;background:#fff}
 .lean-pic .thumb{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
 .lean-name{font-size:19px;margin:0 0 6px;text-transform:capitalize}
@@ -1807,9 +1809,8 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .tw-pic{display:block;width:60px;height:60px;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 1px 6px rgba(13,27,51,.12)}
 .tw-th small{font-size:inherit;white-space:nowrap}
 /* Finished tests: a faded ring. Green pass, yellow close, red further off, grey skipped. */
-.tw-th.b-pass .tw-pic{box-shadow:0 0 0 3px rgba(35,163,93,.45)}
-.tw-th.b-near .tw-pic{box-shadow:0 0 0 3px rgba(240,180,20,.5)}
-.tw-th.b-fail .tw-pic{box-shadow:0 0 0 3px rgba(220,60,60,.42)}
+.tw-th.b-done .tw-pic{box-shadow:0 0 0 3px #ffc629}
+.tw-th.b-done small::after{content:' \2713'}
 .tw-th.b-skip .tw-pic{box-shadow:0 0 0 3px rgba(130,140,160,.4)}
 .tw-th.b-skip .tw-pic{filter:grayscale(1);opacity:.75}
 .tw-th.on{color:#0d1b33}.tw-th.on .tw-pic{box-shadow:0 0 0 3px #ffc629,0 1px 6px rgba(13,27,51,.12)}
@@ -1832,8 +1833,7 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .tw-card .td-alt{border-color:#ffc629;color:#0d1b33}
 .tw-card .td-qb{border-color:rgba(13,27,51,.18);background:#f5f6f8;color:#0d1b33}
 .tw-card .td-qb.on{border-color:#ffc629;background:#fff6d6}
-.tw-card .td-ev.pass{color:#15803d}
-.tw-card .td-ev.fail{color:#b91c1c}
+.tw-card .td-ev.pass,.tw-card .td-ev.fail{color:#0d1b33}
 .tw-card .pf-go,.tw-card .bt-out{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:min(320px,100%);height:56px;margin:4px auto 0;padding:0 24px;border:0;border-radius:999px;font-size:18px;font-weight:800;box-shadow:none}
 .tw-card .pf-go{background:#ffc629;color:#2b1d00}
 .tw-card .bt-out{background:#0d1b33;color:#fff}
@@ -1881,3 +1881,118 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .ag-tap.idle{box-shadow:0 0 0 0 rgba(255,198,41,.55);animation:td-press 2s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.ag-tap.idle{animation:none}}
 .bt-stats span{color:#fff}
+/* Bubble symbols are our drawn icons, not emoji */
+.hb-say .icn{width:20px;height:20px;color:#14203a;stroke-width:2}
+.nb-bell .icn{width:13px;height:13px;color:#f2b81a}
+.cheer-pop-s .icn{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+/* Hayden the cartoon officer: his mouth moves when he talks, his legs bend in a squat */
+.hb-mouth{transform-box:fill-box;transform-origin:center}
+.hb-mouth.hb-talk{animation:hb-mouth .22s ease-in-out infinite alternate}
+@keyframes hb-mouth{to{transform:scaleY(.45)}}
+.hb-squat-legs{transform-origin:100px 240px;animation:hb-squatlegs 1.2s ease-in-out infinite alternate}
+@keyframes hb-squatlegs{from{transform:scaleY(1)}to{transform:scaleY(.62)}}
+@media (prefers-reduced-motion:reduce){.hb-mouth,.hb-squat-legs{animation:none}}
+/* The beep test runner: Hayden between the two lines, in time with the shuttle */
+.bl{position:relative;width:min(340px,86vw);height:84px;margin:6px auto 0}
+.bl-line{position:absolute;left:0;top:8px;bottom:6px;width:4px;border-radius:2px;background:#fff}
+.bl-line.r{left:auto;right:0}
+.bl-track{position:absolute;left:4px;right:4px;bottom:10px;height:6px;border-radius:3px;background:rgba(255,255,255,.25)}
+.bl-done{position:absolute;top:0;bottom:0;border-radius:3px;background:#ffc629}
+.bl-runner{position:absolute;bottom:16px;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#ffc629;color:#111;display:grid;place-items:center;font-size:24px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.bl-runner.back svg{transform:scaleX(-1)}
+.bl-lab{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:12px;font-weight:700;opacity:.7}
+.bt-speed{margin:6px 0 0;font-size:17px;font-weight:700;text-align:center}
+.bt-speed b{font-size:30px;margin:0 2px}
+.td-mark{display:block;font-size:12px;opacity:.7;font-weight:600}
+.td-end{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.td-copy{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:10px 16px;background:rgba(255,255,255,.14);color:inherit;font-weight:700;font-size:15px}
+
+/* The camera rep check (components/RepCam.jsx): navy, a big count, the picture small in a corner. */
+.rc .rp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.rc .rp-top>span:not(.rc-gap){flex:1;text-align:center;font-weight:700}
+.rc-gap{width:44px}
+.rc-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex:1;text-align:center;position:relative}
+.rc-video{position:absolute;top:0;right:0;width:96px;height:128px;border-radius:14px;object-fit:cover;opacity:0;transform:scaleX(-1);border:2px solid rgba(255,255,255,.4)}
+.rc-video.on{opacity:1}
+.rc-how{max-width:300px;margin:0;font-size:17px;line-height:1.4}
+.rc-ring{width:150px;height:150px;border-radius:50%;border:0;background:#ffc629;color:#111;display:grid;place-items:center;padding:0}
+.rc-ring svg{width:56px;height:56px}
+.rc-ring.big{width:200px;height:200px;background:rgba(255,255,255,.1);color:#fff;border:4px solid #ffc629;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rc-ring.big b{font-size:84px;line-height:1;font-variant-numeric:tabular-nums}
+.rc-ring.big small{font-size:16px;font-weight:700;opacity:.8}
+.rc-ring:disabled{opacity:1}
+.rc-note{min-height:24px;margin:0;font-weight:800;color:#ffc629;font-size:18px}
+.rc-small{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;opacity:.75}
+.rc-small svg{width:14px;height:14px}
+.rc-pill{border:0;border-radius:22px;background:#ffc629;color:#111;font-weight:700;padding:11px 20px;display:inline-flex;align-items:center;gap:8px;font-size:16px}
+.rc-pill svg{width:18px;height:18px}
+.rc-pill.w{background:rgba(255,255,255,.14);color:#fff}
+.rc-acts{display:flex;gap:10px}
+
+/* The camera form coach (components/FormCoach.jsx): the picture fills the screen, the lines on
+   the body over it, a compact panel on top, the one line to fix and a small Done. */
+.fc{background:#0d1b33;color:#fff;padding:0}
+.fc-video,.fc-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.fc-video{opacity:0}.fc-video.on{opacity:1}
+.fc-overlay{pointer-events:none}
+.fc-top{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(var(--sat,0px) + 10px) 14px 10px;background:linear-gradient(180deg,rgba(13,27,51,.85),rgba(13,27,51,0))}
+.fc-title{flex:1;text-align:center}.fc-title b{display:block;font-size:17px}.fc-title small{font-size:13px;opacity:.75}
+.fc-gap{width:44px}
+.fc-done{border:0;border-radius:18px;background:#ffc629;color:#111;font-weight:800;padding:8px 14px;display:inline-flex;align-items:center;gap:6px}.fc-done svg{width:16px;height:16px}
+.fc-mid{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 24px;text-align:center}
+.fc-how{max-width:320px;margin:0;font-size:17px;line-height:1.4}
+.fc-go{width:120px;height:120px;border-radius:50%;border:0;background:#ffc629;color:#111;display:grid;place-items:center}.fc-go svg{width:48px;height:48px}.fc-go:disabled{opacity:.5}
+.fc-small{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;opacity:.75}.fc-small svg{width:14px;height:14px}
+.fc-cd{width:200px;height:200px;border-radius:50%;border:4px solid #ffc629;background:rgba(13,27,51,.55);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fc-cd b{font-size:96px;line-height:1}.fc-cd small{font-weight:700;opacity:.85}
+.fc-panel{position:relative;z-index:2;margin:0 12px;padding:10px 12px;border-radius:16px;background:rgba(13,27,51,.78);display:grid;gap:8px;max-width:420px;align-self:center;width:calc(100% - 24px)}
+.fc-phases{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.fc-phases span{text-align:center;font-size:13px;font-weight:700;padding:5px 0;border-radius:8px;background:rgba(255,255,255,.1);text-transform:lowercase}
+.fc-phases span.on{background:#ffc629;color:#111}
+.fc-reps{display:flex;gap:6px;flex-wrap:wrap}
+.fc-reps span{min-width:62px;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.1);display:flex;align-items:baseline;justify-content:space-between;gap:6px;border-bottom:3px solid #b6f23a}
+.fc-reps span.ok{border-color:#ffc629}.fc-reps span.low{border-color:#ff4f8b}
+.fc-reps small{font-size:11px;opacity:.75}.fc-reps b{font-size:20px;font-variant-numeric:tabular-nums}
+.fc-reps.big{justify-content:center}.fc-reps.big span{min-width:74px}
+.fc-live{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.fc-live li{display:flex;justify-content:space-between;font-size:14px}.fc-live b{font-variant-numeric:tabular-nums;color:#b6f23a}
+.fc-lost{margin:0;font-size:14px;opacity:.8}
+.fc-line{position:absolute;z-index:2;left:50%;bottom:calc(var(--sab,0px) + 28px);transform:translateX(-50%);margin:0;max-width:calc(100% - 40px);padding:9px 16px;border-radius:14px;background:#b6f23a;color:#111;font-weight:800;font-size:15px;text-align:center}
+.fc-sum h2{margin:0;font-size:24px}
+.fc-tip{margin:0;font-size:15px;color:#ffc629;font-weight:700}
+.fc-checks{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}
+.fc-checks li{display:flex;align-items:center;gap:8px;font-size:15px;opacity:.7}.fc-checks li.ok{opacity:1}
+.fc-checks svg{width:16px;height:16px;color:#ff4f8b}.fc-checks li.ok svg{color:#b6f23a}
+.fc-acts{display:flex;gap:10px}
+.fc-pill{border:0;border-radius:22px;background:#ffc629;color:#111;font-weight:700;padding:11px 20px;display:inline-flex;align-items:center;gap:8px;font-size:16px}.fc-pill svg{width:18px;height:18px}
+.fc-pill.w{background:rgba(255,255,255,.14);color:#fff}
+
+/* PCT Lite push-ups: the camera form coach, a small button under the circle. */
+.td-cam{display:inline-flex;align-items:center;gap:6px;margin:4px auto 0;border:1.5px solid #ffc629;background:none;border-radius:18px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;color:inherit}.td-cam svg{width:16px;height:16px}
+.tw-card .td-cam{color:#0d1b33}
+
+/* Beep test tips (Ronald, 22 Dec 2026): read, not spoken. A compact list under the start screen and
+   one tip pinned to the bottom edge of the run screen, clear of the level and the runner. */
+.bt-tips{margin:6px auto 0;width:min(360px,92vw);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left}
+.bt-tips.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bt-tips:not(.two) button:nth-child(5){grid-column:span 2}
+.bt-tips button{min-height:64px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:9px 10px;border-radius:16px;background:rgba(13,27,51,.45);border:1px solid rgba(255,255,255,.12);color:#fff;font:inherit;text-align:left}
+.bt-tips button.on{border-color:#ffc629;background:rgba(255,198,41,.14)}
+.bt-tips button>svg,.bt-tip>svg{flex:none;width:22px;height:22px;color:#ffc629}
+.bt-tips b{font-size:14px;line-height:1.25;font-weight:800}
+.bt-tip b{display:block;font-size:14px;font-weight:800;color:#fff;margin-bottom:2px}
+.bt-tiptext{grid-column:1/-1;margin:2px 2px 0;font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.88)}
+.bt-tip{margin-top:auto;display:flex;gap:10px;align-items:flex-start;text-align:left;max-width:min(360px,92vw);padding:10px 14px;border-radius:16px;border:1px solid rgba(255,198,41,.45);background:rgba(13,27,51,.55);color:rgba(255,255,255,.85);font:inherit;font-size:13px;line-height:1.4;cursor:pointer}
+.bt-tip span{display:block}
+/* PCT Lite's Test day results: tiles, not a list (Ronald, 22 Dec 2026) */
+.td-sum.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.td-sum.grid .td-row{flex-direction:column;justify-content:flex-start;gap:4px;padding:10px 12px;border-radius:14px}
+.td-sum.grid .td-row b{font-size:18px}
+/* The climb (components/BeepClimb.jsx): the space between the runner and the tip while you run */
+.bc{width:min(360px,92vw);flex:1 1 0;min-height:0;max-height:210px;margin:12px auto;display:flex;align-items:flex-end;gap:5px;overflow:hidden}
+.bc span{flex:1;position:relative;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}
+.bc span.on{background:rgba(255,255,255,.24)}
+.bc span.mk{box-shadow:inset 0 0 0 2px #ffc629}
+.bc i{position:absolute;left:0;right:0;bottom:0;background:#ffc629}
+.bc b{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:12px;font-weight:800;color:#fff;text-shadow:0 0 3px #0d1b33,0 0 3px #0d1b33}
+@media (max-height:640px){.bc{display:none}}

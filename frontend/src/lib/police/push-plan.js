@@ -37,7 +37,7 @@ export function buildPushPlan(P, today, tz = 'UTC') {
   for (let d = 0; d < PLAN_DAYS; d++) {
     const iso = addDays(today, d)
     if (P.testDate && iso > P.testDate) break
-    items.push({ at: `${iso} ${cfg.time}`, title: '⭐ Today', body: nudgeBody(P, iso), tag: 'bf-nudge', url: '#/police' })
+    items.push({ at: `${iso} ${cfg.time}`, title: 'Today', body: nudgeBody(P, iso), tag: 'bf-nudge', url: '#/police' })
   }
   return { on: true, tz, built: today, items }
 }

@@ -1,5 +1,15 @@
 # Hayden as a bot: gear, levels and training together (plan, 13 November 2026)
 
+> **14 December 2026: Hayden is now a cartoon officer-in-training, not a robot.** Ronald asked for
+> the character to follow a 3D cartoon officer he showed (a bank's ad, so used for its style only).
+> He is original artwork in components/HaydenBot.jsx: skin, hair, eyes and a mouth for each mood,
+> a light blue shirt with the member's colour on the collar, a navy vest, a belt, and a round
+> shoulder patch of BadgeFit's own (shield and star). No real agency's insignia. The moods, poses,
+> gear and exercise loops below all still apply; he now also has plank and push-up poses for the
+> PCT Lite test cards. The "no mouth" decision below is replaced: his mouth carries the mood and
+> moves when he talks.
+
+
 For after the PCT. Sketches: https://claude.ai/artifact/GdnAEE3C1cm1UoXBu9j22b (private to the owner).
 
 ## The owner's decisions

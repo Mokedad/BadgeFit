@@ -12,4 +12,4 @@ export function shouldAutoListen({ setting, headphones, recognition = true } = {
 }
 
 /** The short line under the bar, and the toast when a tap starts him. */
-export const LISTEN_LINE = { on: '🎧 Listening', heard: 'Heard: ', tapNoPhones: 'Hayden hears you best with AirPods in', tapOn: '🎧 Hayden is listening', off: 'Hayden stopped listening' }
+export const LISTEN_LINE = { on: 'Listening', heard: 'Heard: ', tapNoPhones: 'Hayden hears you best with AirPods in', tapOn: 'Hayden is listening', off: 'Hayden stopped listening' }

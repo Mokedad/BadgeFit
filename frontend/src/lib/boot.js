@@ -1,9 +1,10 @@
 import { registerPlugin } from '@capacitor/core'
 
 // The boot screen in index.html is the MOKE Apps intro: markup and CSS only, so the web image's
-// CSP needs no new hash. It goes once the app can draw and the intro has played (about 1.8 s
-// from launch, less with reduced motion), or at once on a script error, so it never lifts forever.
-const INTRO_MS = 1800, CALM_MS = 700
+// CSP needs no new hash. It goes once the app can draw and the intro has played (3.1 s from launch,
+// the same with reduced motion, then a 0.75 s fade: 3.9 s in all, as in every MOKE app), or at once
+// on a script error, so it never lifts forever. It always plays in full: no tap skips it.
+const INTRO_MS = 3100, CALM_MS = 3100, FADE_MS = 750
 
 /** How long to keep the intro up, `t` ms after launch. */
 export function bootWait(t, reduced) {
@@ -24,7 +25,7 @@ export function hideBoot(e) {
   }
   setTimeout(() => {
     b.className = 'out'
-    setTimeout(() => b.remove(), 420)
+    setTimeout(() => b.remove(), FADE_MS + 60)
   }, wait)
 }
 

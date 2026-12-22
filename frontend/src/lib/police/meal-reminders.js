@@ -75,7 +75,7 @@ export function buildMealNotifications(raw, now = new Date()) {
       if (at <= now) continue
       out.push({
         id: MEAL_ID_BASE + i * 10 + d,
-        title: `${m.emoji} ${m.name}`,
+        title: m.name,
         body: lineFor(m.key, iso(at)),
         schedule: { at, allowWhileIdle: true },
         extra: { url: '#/police?tab=food' },
