@@ -108,7 +108,7 @@ export function menuToday(S0, today) {
   if (stop?.kind === 'test') return { ...out, state: 'test', title: stop.name, about: 'Warm up ten minutes, then go', load: recent() }
 
   if (stop?.kind === 'first' && stop.run) {
-    return { ...out, state: 'first', title: stop.run.name, about: 'Ten easy minutes. Your plan builds from here', run: stop.run, parts: runTiles(stop.run, P), load: RUN_LOAD, figures: [{ v: stop.minutes || runMinutes(stop.run), u: 'min' }] }
+    return { ...out, state: 'first', title: stop.run.name, about: 'An easy start. Your plan builds from here', run: stop.run, parts: runTiles(stop.run, P), load: RUN_LOAD, figures: [{ v: stop.minutes || runMinutes(stop.run), u: 'min' }] }
   }
 
   if (d.gym.length && stop?.kind !== 'rest') {
