@@ -1,5 +1,6 @@
-// The one bar (BadgeFit, once a plan is set up): Road, Community and My PCT. It replaces the app's
-// tab bar and the hub's own row of tabs, so there is one way to move about and it never changes.
+// The one bar (BadgeFit, once a plan is set up): Road, Community and Me. It replaces the app's tab
+// bar and the hub's own row of tabs, so there is one way to move about and it never changes. The
+// PCT Lite app has its own three (PCT, Workout, BadgeFit).
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -9,7 +10,7 @@ import { seenPatch } from '../lib/police/first-steps.js'
 import { effectiveRoutineIds } from '../lib/history.js'
 import { startFlow } from '../sheets.jsx'
 import Icon from './Icon.jsx'
-import { PCT_APP, BADGEFIT_URL } from '../lib/app-flavour.js'
+import { isLite, BADGEFIT_URL } from '../lib/app-flavour.js'
 import { openExternal } from './CustomMedia.jsx'
 import HaydenQuick from './HaydenQuick.jsx'
 import ProgramUpload from './ProgramUpload.jsx'
@@ -30,7 +31,8 @@ export function openHayden(nav) {
   useUI.getState().openSheet(close => <HaydenQuick close={close} today={now.today} done={now.done} onCommand={cmd => {
     if (cmd === 'upload') return uploadProgram()
     if (cmd === 'plan') return nav('/home', { replace: true })
-    if (cmd === 'tests') return nav('/police?tab=tests', { replace: true })
+    // "Show me the test": the date and the days left. Doing the tests is PCT Lite's.
+    if (cmd === 'tests') { if (isLite()) return nav('/police?tab=tests', { replace: true }); openTestDate(); return }
     // Start: straight in, today's session fitted to the time (no list to tap through).
     const st = useStore.getState().S
     if (st.active) return nav('/workout')
@@ -39,44 +41,41 @@ export function openHayden(nav) {
   }} />)
 }
 
-/** Which of the bar's three places a screen belongs to: the Road, Community, or My PCT. */
-export function navKey(pathname) {
-  if (pathname === '/home' || pathname === '/plan') return 'road'
+/** The test date, as a sheet, from anywhere (the hub's own code is fetched when it is first needed). */
+export const openTestDate = () => import('../views/PoliceFit.jsx').then(m => useUI.getState().openSheet(() => <m.DateSheet />)).catch(() => {})
+
+/** Which of the bar's three places a screen belongs to: the Road, Community, or Me (PCT Lite: PCT). */
+export function navKey(pathname, search = '') {
+  if (pathname === '/home' || pathname === '/plan' || (pathname === '/police' && /\btab=plan\b/.test(search))) return 'road'
   if (pathname === '/community') return 'community'
   if (pathname === '/lite-workout') return 'workout'
-  return 'pct'
+  return isLite() ? 'pct' : 'me'
 }
 
 /**
- * The one bar (BadgeFit, once a plan is set up): the Road, Community and My PCT, on every screen
- * that has a bar. Hayden lives on the Road; settings, food, care and the rest are filed under
- * My PCT, so there are three places and they never change.
+ * The one bar (BadgeFit, once a plan is set up): the Road, Community and Me, on every screen that has a
+ * bar. Hayden lives on the Road; settings, food, care and the rest are filed under Me, so there
+ * are three places and they never change.
  */
 export default function CalmNav() {
   const nav = useNavigate()
   const loc = useLocation()
-  const key = navKey(loc.pathname)
-  const name = useStore(s => (s.S.police?.testName || '').trim() || 'PCT')
+  const key = navKey(loc.pathname, loc.search)
   const go = to => () => nav(to, { replace: true })
-  const tab = (k, icon, label, to) => <button className={key === k ? 'on' : ''} aria-current={key === k ? 'page' : undefined} aria-label={label} onClick={go(to)}><Icon name={icon} /></button>
+  const tab = (k, icon, label, to) => <button className={key === k ? 'on' : ''} aria-current={key === k ? 'page' : undefined} onClick={go(to)}><Icon name={icon} /><span>{label}</span></button>
   // PCT Lite: PCT (the tests and the beep test), Workout (three days), and the way into the full
   // BadgeFit app (right). Nothing else.
-  const lite = useStore(s => s.S.police?.lite === true)
-  if (lite) {
+  if (isLite()) {
     const lab = (k, icon, text, to) => <button className={'lite-tab' + (key === k ? ' on' : '')} aria-current={key === k ? 'page' : undefined} onClick={go(to)}><Icon name={icon} /><span>{text}</span></button>
     return <nav className="calm-nav three lite" aria-label="PCT Lite">
       {lab('pct', 'target', 'PCT', '/police?tab=tests')}
       {lab('workout', 'dumbbell', 'Workout', '/lite-workout')}
-      <button className="lite-tab upgrade" onClick={() => {
-        // In the PCT Lite app the BadgeFit tab opens the BadgeFit app; inside BadgeFit it leaves PCT Lite.
-        if (PCT_APP) { openExternal(BADGEFIT_URL); return }
-        useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: false } }); nav('/home', { replace: true })
-      }}><Icon name="star" /><span>BadgeFit</span></button>
+      <button className="lite-tab upgrade" onClick={() => openExternal(BADGEFIT_URL)}><Icon name="star" /><span>BadgeFit</span></button>
     </nav>
   }
-  return <nav className="calm-nav three" aria-label="BadgeFit">
+  return <nav className="calm-nav three named" aria-label="BadgeFit">
     {tab('road', 'road', 'Road', '/home')}
     {tab('community', 'crew', 'Community', '/community')}
-    <button className={key === 'pct' ? 'on' : ''} aria-current={key === 'pct' ? 'page' : undefined} aria-label={'My ' + name + ' (PCT Lite)'} onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: true } }); nav('/home', { replace: true }) }}><Icon name="target" /></button>
+    {tab('me', 'person', 'Me', '/police?tab=me')}
   </nav>
 }

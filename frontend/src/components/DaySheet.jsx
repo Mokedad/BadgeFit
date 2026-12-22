@@ -25,6 +25,7 @@ import { todayISO } from '../lib/format.js'
 import { whyFor } from '../lib/police/why.js'
 import { daysUntil } from '../lib/police/programme.js'
 import EditPics from './EditPics.jsx'
+import { openTestDate } from './CalmNav.jsx'
 
 // Test week: what people who passed say they wish they had done (lib/police/test-week.js).
 export { TEST_WEEK } from '../lib/police/test-week.js'
@@ -68,7 +69,7 @@ function TestWeek({ P, close }) {
       <button type="button" className={ticked.has(i) ? 'on' : ''} aria-pressed={ticked.has(i)} onClick={() => tick(i)}>
         <span className="ds-ci" aria-hidden="true"><Icon name={ticked.has(i) ? 'check' : icon} /></span><span>{text}</span>
       </button></li>)}</ul>
-    <button type="button" className="ds-link" onClick={() => { close(); window.location.hash = '#/police?tab=tests' }}><Icon name="target" /></button>
+    <button type="button" className="ds-link" onClick={() => { close(); openTestDate() }} aria-label="Change the date"><Icon name="calendar" /></button>
   </>
 }
 
@@ -88,7 +89,7 @@ export default function DaySheet({ stop, close }) {
       <h3 className="ds-t">{testNameOf(P)}</h3>
       <p className="ds-s">{stop.iso ? `${crewDateLong(stop.iso)}${stop.left > 0 ? ` · ${stop.left} ${stop.left === 1 ? 'day' : 'days'}` : ''}` : 'No date yet'}</p>
       {near ? <TestWeek P={P} close={close} />
-        : <button type="button" className="ds-go wide" onClick={() => { close(); window.location.hash = '#/police?tab=tests' }} aria-label={stop.iso ? 'Your standards and date' : 'Set your test date'}><Icon name={stop.iso ? 'target' : 'calendar'} /></button>}
+        : <button type="button" className="ds-go wide" onClick={() => { close(); openTestDate() }} aria-label={stop.iso ? 'Change the date' : 'Set your test date'}><Icon name="calendar" /></button>}
     </div>
   }
   if (stop.kind === 'next') {

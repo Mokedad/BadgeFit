@@ -10,6 +10,13 @@ export const PCT_APP = import.meta.env?.VITE_APP === 'pctlite'
 // and BadgeFit on the web otherwise.
 export const BADGEFIT_URL = 'https://app.badgefit.com.au/'
 
+/** Whether the app is showing PCT Lite: only ever in the PCT Lite app (Ronald, 21 Dec 2026: "remove
+ * the pct feature for the app inside badgfit before we launch"). BadgeFit is the training and the
+ * community; the test itself is PCT Lite's. The two share an account, and PCT Lite marks it
+ * police.lite, so BadgeFit leaves that mark where it is and takes no notice of it: clearing it
+ * would have the two apps undoing each other on every sync. */
+export const isLite = (pct = PCT_APP) => !!pct
+
 /** The police patch that keeps the PCT Lite app in PCT Lite, or null when nothing needs to change. */
 export const pctAppPatch = (police, pct = PCT_APP) => (pct && police?.lite !== true ? { ...(police || {}), lite: true } : null)
 
@@ -23,9 +30,9 @@ export const pctNoSave = (pct = PCT_APP, store = globalThis.localStorage) => {
 }
 
 /** No camera in PCT Lite (Ronald, 22 Dec 2026: the camera form check is "not in the PCT, only in
- * the BadgeFit", during the exercise): no form check, no camera finish line, no filming. True in
- * the PCT Lite app, and in BadgeFit while it is showing PCT Lite. */
-export const cameraOff = (police, pct = PCT_APP) => pct || police?.lite === true
+ * the BadgeFit", during the exercise): no form check, no camera finish line, no filming. BadgeFit
+ * always has it, also for someone whose account has been used in PCT Lite (police.lite). */
+export const cameraOff = (police, pct = PCT_APP) => isLite(pct)
 
 /** The PCT Lite app never asks for the camera, so its iPhone build has no camera permission text
  * (scripts/ios/pctlite-brand.sh). A photo or video picker would offer "Take Photo" and iOS closes

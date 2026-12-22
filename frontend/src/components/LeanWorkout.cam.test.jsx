@@ -54,8 +54,8 @@ describe('LeanWorkout camera', () => {
     expect(cam()).toBe(null)
   })
 
-  it('PCT Lite has no camera', async () => {
+  it('keeps the camera for an account that is also used in PCT Lite', async () => {
     await mount({ lite: true })
-    expect(cam()).toBe(null)
+    expect(cam()).not.toBe(null)
   })
 })

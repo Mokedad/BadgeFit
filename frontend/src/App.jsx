@@ -37,7 +37,7 @@ import { startWidgetSync } from './lib/widgets.js'
 import { startWidgetLinks } from './lib/widget-links.js'
 import { startVoice, todayRoutineIds } from './lib/voice.js'
 import { allowVoice } from './lib/police/voice.js'
-import { guardPickers, pctAppPatch } from './lib/app-flavour.js'
+import { guardPickers, isLite, pctAppPatch } from './lib/app-flavour.js'
 import { isBadgeFit } from './lib/police/guest.js'
 import { startLiveActivitySync } from './lib/live-activity.js'
 import { useWakeLock } from './lib/wakelock.js'
@@ -52,6 +52,7 @@ import Icon from './components/Icon.jsx'
 import TabBar from './components/TabBar.jsx'
 import HaydenBuddy from './components/HaydenBuddy.jsx'
 import NearbyBots from './components/NearbyBots.jsx'
+import Muster, { useMusterOnStart } from './components/Muster.jsx'
 import CheerBubble from './components/CheerBubble.jsx'
 import ScrollTopButton from './components/ScrollTopButton.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -369,6 +370,8 @@ function Shell() {
     if (!user || MOBILE) return
     try { if (sessionStorage.getItem(LINK_FLAG) && !/^#\/link-app/.test(window.location.hash)) window.location.hash = '#/link-app' } catch { /* private mode */ }
   }, [user, loc.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  // BadgeFit's own menu greets you once, after the intro (components/Muster.jsx).
+  useMusterOnStart(setupDone)
   // A tapped NFC sticker (components/Nfc.jsx): one that opened the app waits for the setup.
   useNfcTagLinks(setupDone)
   // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
@@ -400,9 +403,9 @@ function Shell() {
 
   const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
     <Routes location={l}>
-      {/* PCT Lite: three tabs, PCT (home), Workout and the way into BadgeFit (components/CalmNav.jsx). */}
-      <Route path="/home" element={S.police?.lite === true ? <Navigate to="/police?tab=tests" replace /> : <Home />} />
-      <Route path="/lite-workout" element={S.police?.lite === true ? <LiteWorkout /> : <Navigate to="/home" replace />} />
+      {/* The PCT Lite app: PCT (home) and Workout (components/CalmNav.jsx). BadgeFit has neither. */}
+      <Route path="/home" element={isLite() ? <Navigate to="/police?tab=tests" replace /> : <Home />} />
+      <Route path="/lite-workout" element={isLite() ? <LiteWorkout /> : <Navigate to="/home" replace />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       <Route path="/plan" element={<Plan />} />
@@ -465,6 +468,7 @@ function Shell() {
       {authed && !needsMobileOnboarding && !permSteps && <CheerBubble />}
       {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
       <RestTimer />
+      {setupDone && !noTabs && <Muster />}
       <Modals />
       <Toast />
       <TimerFlash />

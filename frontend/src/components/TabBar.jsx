@@ -11,6 +11,7 @@ import { useUI } from '../store/useUI.js'
 import CalmNav from './CalmNav.jsx'
 import { isBadgeFit } from '../lib/police/guest.js'
 import { DEMO } from '../lib/demo.js'
+import { isLite } from '../lib/app-flavour.js'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -37,7 +38,7 @@ export default function TabBar({ onStart }) {
   if (!user && !isGuest) return null
   // BadgeFit with a plan: its own bar, the same on every screen (components/CalmNav.jsx).
   // PCT Lite gets its three tabs from there too, with or without a plan.
-  if (S.police?.start || S.police?.lite === true) return <CalmNav />
+  if (S.police?.start || isLite()) return <CalmNav />
   // BadgeFit before a plan is set up: the setup page has no bar of its own to move from. A member
   // who skipped the plan gets the full bar.
   if (isBadgeFit(S, config) && !DEMO && !S.police?.noPlan) return null

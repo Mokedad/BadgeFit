@@ -23,22 +23,21 @@ import { lastBW, effectiveRoutineIds } from '../lib/history.js'
 import Icon from '../components/Icon.jsx'
 import DateField from '../components/DateField.jsx'
 import { Button, NumberField, Segmented, Switch, TextField } from '../components/ui.jsx'
-import { saveProgramme, startProgramme } from '../lib/programmes.js'
 import { isOn } from '../lib/modules.js'
 import { MOBILE, syncReminder } from '../lib/mobile.js'
 import { pushSupported, enablePush } from '../lib/push.js'
 import { MEALS, mealSettings } from '../lib/police/meal-reminders.js'
 import { BRAND } from '../lib/police/brand.js'
-import { DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL, BEEP_LEVELS, evaluate, readiness, fmtResult, bestResult, parseBeep, standardById, latestResult } from '../lib/police/standards.js'
+import { DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL, evaluate, readiness, fmtResult, bestResult } from '../lib/police/standards.js'
 import { REP_RANGES, rangeById, nextSetAdvice } from '../lib/police/set-advice.js'
-import { LEVELS, PHASES, ACADEMY_PHASES, WEEKS, WARMUP, zone2, startForTest, daysUntil, planOptsOf, planWeekOf, planStart, PHASE_WORDS, weekPlan, phaseOf, templateWeek, buildPoliceProgramme, applyPhaseRange } from '../lib/police/programme.js'
+import { LEVELS, PHASES, ACADEMY_PHASES, WEEKS, WARMUP, zone2, startForTest, daysUntil, planOptsOf, planWeekOf, planStart, PHASE_WORDS, weekPlan, phaseOf, templateWeek, applyPhaseRange } from '../lib/police/programme.js'
 import { DIETS, PRINCIPLES, RECOVERY, DISCLAIMER, SUPPLEMENTS, macroTargets, proteinFor, proteinTable, creatineFor } from '../lib/police/nutrition.js'
 import { RUN_CARE, RUN_CARE_INTRO, findCare } from '../lib/police/run-care.js'
 import { addMeal, removeMeal, dayTotals, lastDays, quickMeals, bodyProgress } from '../lib/police/meals.js'
 import { bwSheet, startFlow, confirmSheet } from '../sheets.jsx'
 import { deleteRoutine } from '../lib/routines.js'
 import { installPlanIn } from '../lib/police/install-plan.js'
-import { briefing, setLine, resultLine } from '../lib/police/jarvis.js'
+import { briefing, setLine } from '../lib/police/jarvis.js'
 import MusicBar from '../components/MusicBar.jsx'
 import { useRun } from '../store/useRun.js'
 import { runForRoutine } from '../lib/police/run-routines.js'
@@ -49,57 +48,48 @@ import { ResultTile, PctResults } from '../components/PctResults.jsx'
 import { buildPushPlan, nudgeSettings } from '../lib/police/push-plan.js'
 import { voiceCheck } from '../lib/police/voice.js'
 import TestDay from '../components/TestDay.jsx'
-import { testDayResults, retestDue } from '../lib/police/test-day.js'
+import { testDayResults } from '../lib/police/test-day.js'
 import { RoundPick, PickRow } from '../components/StartPicker.jsx'
 import { shareWin } from '../components/ShareWin.jsx'
 import { useCrew, rejoinCrew } from '../components/Crew.jsx'
-import { crewDate } from '../lib/police/crew.js'
 import { api } from '../lib/api.js'
-import { gapText, trendLine } from '../lib/police/pct-progress.js'
 import { winText } from '../lib/police/cheer-text.js'
 import { CAT_ICON } from '../lib/police/start-picks.js'
 import { RUNS, CATEGORIES, runById, runForDay, runMinutes, runsThisWeek } from '../lib/police/runs.js'
 import PlanDays from '../components/PlanDays.jsx'
 import { needsPlanSetup, toSignIn } from '../lib/police/guest.js'
-import { openPctLite, liteRows } from '../lib/police/pct-lite-link.js'
 import { tierOf, can } from '../lib/police/tiers.js'
 import { liteGame } from '../lib/police/lite-game.js'
 import { openMembersSheet, RenewNudge } from '../components/MembersSheet.jsx'
 import { listenForLatePurchases } from '../lib/police/passes.js'
 import SwipeAway from '../components/SwipeAway.jsx'
-import { KitRail, Commendations } from '../components/KitRail.jsx'
-import { lastCheck } from '../lib/police/kit.js'
-import { signPatch, hasPledged } from '../lib/police/pledge.js'
-import { openPledge } from '../components/Pledge.jsx'
-import { STANDARDS_SOURCE } from '../lib/police/why.js'
+import { signPatch } from '../lib/police/pledge.js'
 import { askForReview } from '../lib/police/review-ask.js'
 import { bestsOn } from '../lib/police/road.js'
-import { openGuide } from '../components/PocketGuide.jsx'
-import { openTip } from '../components/PassItOn.jsx'
-import { stripesOf, shiftPassFree } from '../lib/police/road.js'
-import { SHORT, shownValue } from '../lib/police/ready-ring.js'
+import { shownValue } from '../lib/police/ready-ring.js'
 import Welcome from '../components/Welcome.jsx'
-import CourseDiagram from '../components/CourseDiagram.jsx'
 import '../police.css'
-import { pctNoSave } from '../lib/app-flavour.js'
+import { isLite, pctNoSave } from '../lib/app-flavour.js'
+import MePage from '../components/MePage.jsx'
 
-// The lean hub: the workout of the day, the plan to the test, the test itself. The rest is kept
-// under More, one tap away, so a new recruit sees three things.
+// The lean hub: the workout of the day, the plan to the test, and in the PCT Lite app the test
+// itself (lib/app-flavour.js isLite; BadgeFit has none of it). The rest is kept under More, one
+// tap away, so a new recruit sees three things. With a plan, BadgeFit's bar opens Me instead.
 const TABS = [
   { value: 'today', label: 'Today', sym: '⭐' },
   { value: 'plan', label: 'Plan', sym: '📅' },
   { value: 'tests', label: 'PCT', sym: '🎯' },
   { value: 'more', label: 'More', sym: '➕' },
-]
+].filter(t => t.value !== 'tests' || isLite())
 const MORE = [
   { value: 'run', label: 'Runs', sym: '🏃', sub: 'Hayden tells you when to run and when to walk' },
   { value: 'strength', label: 'Strength', sym: '🏋️', sub: 'How heavy to lift, and a warm-up' },
   { value: 'food', label: 'Food', sym: '🍽️', sub: 'What to eat to train well' },
   { value: 'care', label: 'Care', sym: '🩹', sub: 'Something sore? Start here' },
 ]
-const ALL_TABS = [...TABS, ...MORE]
+const ALL_TABS = [...TABS, ...MORE, { value: 'me', label: 'Me' }]
 // The calm header's title for each page (the one bar is components/CalmNav.jsx).
-const CALM_TITLE = { today: 'Hayden', plan: 'Plan', more: 'More', run: 'Runs', strength: 'Strength', food: 'Food', care: 'Care' }
+const CALM_TITLE = { me: 'Me', today: 'Hayden', plan: 'Plan', more: 'More', run: 'Runs', strength: 'Strength', food: 'Food', care: 'Care' }
 
 // Symbols for the kinds of day and the recovery chips, so a week reads at a glance.
 const DAY_ICON = { gym: 'dumbbell', run: 'figureRun', walk: 'figureRun', rest: 'moon', test: 'target' }
@@ -142,7 +132,7 @@ function Today({ S, user, P, setTab, startRun, openTest }) {
     {fresh ? null : <div className="card pf-todaycard">
       <div className="row between"><h3>{pw.after ? `After your ${testName}` : pw.final ? `Final week · week ${week} of ${pw.last}` : `Week ${week} of ${pw.last}`}</h3><span className="pf-chip">Phase {plan.phase.n} of 3</span></div>
       <p className="pf-sub pf-explain">{pw.after
-        ? `Your plan is done. It keeps going (later plan weeks, then peak weeks 9 to 11 in turn) so you stay fit. Got another test? Set the new date in Tests.`
+        ? `Your plan is done. It keeps going (later plan weeks, then peak weeks 9 to 11 in turn) so you stay fit. Got another test? Set the new date in Me.`
         : pw.before
           ? pw.last < WEEKS || pw.startsIn <= 3
             ? `Your plan starts on Monday${pw.last < WEEKS ? ` and runs ${pw.last} weeks to your ${testName}` : ''}. Until then, try week 1's sessions or rest up.`
@@ -199,7 +189,7 @@ function Today({ S, user, P, setTab, startRun, openTest }) {
       <PhaseSync S={S} P={P} week={pw.tw || 1} />
     </div>}
 
-    <StatusStrip S={S} P={P} ready={ready} setTab={setTab} />
+    <StatusStrip S={S} P={P} setTab={setTab} />
     <div className="card pf-jarvis">
       <div className="pf-jarvis-h"><HaydenMark /><b>{BRAND.coach}</b><span className="pf-sub">Your trainer</span></div>
       {lines.slice(1, 3).map((l, i) => <p key={i}>{l}</p>)}
@@ -221,7 +211,7 @@ async function allowNotifications(user, S, nextPolice) {
 }
 
 /** Hayden's two switches: the morning nudge (with the test reminders) and music mode. */
-function JarvisSwitches({ S, P }) {
+function JarvisSwitches({ S, P, open = false }) {
   const setP = usePolice()
   const user = useStore(s => s.user)
   const [busy, setBusy] = useState(false)
@@ -238,10 +228,7 @@ function JarvisSwitches({ S, P }) {
     } catch (e) { useUI.getState().toast(e?.message || 'Notifications were not allowed') } finally { setBusy(false) }
   }
   // Folded: one line, "Hayden's settings", opened when wanted (nudge, voice, music, beeps).
-  return <details className="pf-jsw pf-jsw-fold"><summary><span>Hayden's settings</span><Icon name="chevronDown" /></summary>
-    {/* PCT Lite: the beep test and the standards without handgrip, for people who only want those. */}
-    <label className="pf-jsw-row"><span><b>PCT Lite</b><small>Beep test and standards only. Handgrip is left out, so this is not the full PCT. Free</small></span>
-      <Switch checked={P.lite === true} onChange={() => setP({ lite: P.lite !== true })} aria-label="PCT Lite" /></label>
+  return <details className="pf-jsw pf-jsw-fold" open={open || undefined}><summary><span>Hayden's settings</span><Icon name="chevronDown" /></summary>
     {/* His spoken voice: off unless wanted (lib/police/voice.js). Text, tones and taps otherwise. */}
     <label className="pf-jsw-row"><span><b>Hayden's voice</b><small>Off: he talks in text, and tones and taps keep the time. On: he reads his lines out loud</small></span>
       <Switch checked={P.voice === true} onChange={() => setP({ voice: P.voice !== true })} aria-label="Hayden's voice" /></label>
@@ -258,7 +245,7 @@ function JarvisSwitches({ S, P }) {
     {P.voice === true && <label className="pf-jsw-row"><span><b>Music mode</b><small>Training to Spotify or YouTube: Hayden keeps it short and uses the phone's voice, which talks over your music</small></span>
       <Switch checked={!!P.musicMode} onChange={() => setP({ musicMode: !P.musicMode })} aria-label="Music mode" /></label>}
     {/* Other members' Haydens nearby (components/NearbyBots.jsx): off unless switched on. */}
-    {user && <label className="pf-jsw-row"><span><b>Meet bots nearby</b><small>Other members with BadgeFit open within about 300 m see your Hayden, your first name and three numbers (sessions this week, PCT ready, weeks in a row), and you see theirs. Where you are is never shown or kept</small></span>
+    {user && <label className="pf-jsw-row"><span><b>Meet bots nearby</b><small>Other members with BadgeFit open within about 300 m see your Hayden, your first name and what you trained this week, and you see theirs. Where you are is never shown or kept</small></span>
       <Switch checked={!!P.nearbyOn} onChange={() => setP({ nearbyOn: !P.nearbyOn })} aria-label="Meet bots nearby" /></label>}
       {user && <label className="pf-jsw"><span><b>Show my today on my page</b><small>Followers see today's session by name, done or to do. Nothing else of your plan.</small></span>
         <Switch checked={P.shareToday !== false} onChange={() => setP({ shareToday: P.shareToday === false })} aria-label="Show my today on my page" /></label>}
@@ -270,6 +257,12 @@ function JarvisSwitches({ S, P }) {
   </details>
 }
 
+/** Hayden's settings as a sheet, from Me: always the profile as it is now. */
+function HaydenSheet() {
+  const S = useStore(s => s.S)
+  return <div className="pf me-hs"><HaydenMark size={64} /><JarvisSwitches S={S} P={policeOf(S)} open /></div>
+}
+
 /** Everything beyond today, the plan and the test, filed in one list: one tap away. */
 const MORE_ICON = { run: 'figureRun', strength: 'dumbbell', food: 'flame', care: 'heart' }
 function More({ setTab, calm }) {
@@ -279,8 +272,6 @@ function More({ setTab, calm }) {
     const guestHere = !useStore.getState().user && !DEMO
     const tile = (icon, label, go) => <button key={label} className="pf-mtile" onClick={go}><span aria-hidden="true"><Icon name={icon} /></span><b>{label}</b></button>
     return <div className="pf-mgrid">
-      {/* The test first, top left: it is what all of this is for. */}
-      {tile('target', (useStore.getState().S.police?.testName || 'PCT').trim() || 'PCT', () => setTab('tests'))}
       {MORE.map(m => tile(MORE_ICON[m.value] || 'list', m.label, () => setTab(m.value)))}
       {tile('chart', 'Progress', () => nav('/stats'))}
       {tile('list', 'Exercises', () => nav('/library'))}
@@ -297,19 +288,17 @@ function More({ setTab, calm }) {
   </div>
 }
 
-/** Three numbers at a glance: days to the test, readiness, weight change. Each opens its tab. */
-function StatusStrip({ S, P, ready, setTab }) {
+/** Two numbers at a glance: days to the test and weight change. Each opens where it is set. */
+function StatusStrip({ S, P, setTab }) {
   const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
   const bw = (S.bodyweight || []).filter(b => b && Number(b.w) > 0).sort((a, b) => (a.d < b.d ? -1 : 1))
   const nowKg = bw.length ? Number(bw.at(-1).w) : Number(P.weightKg) || null
   const startKg = Number(P.weightKg) || (bw[0] ? Number(bw[0].w) : null)
   const change = nowKg && startKg ? Math.round((nowKg - startKg) * 10) / 10 : null
-  // Only what there is to show: no empty boxes, and no "0% ready" before anything is tested.
-  const tested = ready.rows.some(r => r.ev)
+  // Only what there is to show: no empty boxes.
   const tiles = [
-    left != null && left >= 0 && <button key="d" onClick={() => setTab('tests')}><b>{left}</b><span>days to {(P.testName || '').trim() || 'PCT'}</span></button>,
-    tested && <button key="r" onClick={() => setTab('tests')}><b>{ready.pct}%</b><span>ready</span></button>,
-    nowKg && <button key="w" onClick={() => setTab('tests')}><b>{nowKg}</b><span>{change ? `${change > 0 ? '+' : ''}${change} kg since start` : 'kg'}</span></button>,
+    left != null && left >= 0 && <button key="d" onClick={() => useUI.getState().openSheet(() => <DateSheet />)}><b>{left}</b><span>days to {(P.testName || '').trim() || 'PCT'}</span></button>,
+    nowKg && <button key="w" onClick={() => setTab('food')}><b>{nowKg}</b><span>{change ? `${change > 0 ? '+' : ''}${change} kg since start` : 'kg'}</span></button>,
   ].filter(Boolean)
   if (!tiles.length) return null
   return <div className="pf-strip" style={{ gridTemplateColumns: `repeat(${tiles.length}, 1fr)` }}>{tiles}</div>
@@ -647,114 +636,11 @@ function RunTab({ S, P, startRun }) {
   </>
 }
 
-// --- Tests -------------------------------------------------------------------------------
-function Tests({ S, P, openBeep, openTest }) {
-  const setP = usePolice()
-  const ready = readiness(P.results, P.beepTarget)
-  const [open, setOpen] = useState(null)
-  // Test day once a week: when it is due again, on the Test day tile.
-  const due = retestDue(P.results, todayISO())
-  const dueText = !due.last ? 'Find your start' : due.due ? 'Due today' : `Next ${new Date(due.next + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}`
-  return <>
-    {/* What you came for first: where you stand and the two tools. The date and the beep marks
-        are settings, folded underneath. */}
-    <div className="card pf-ready">
-      {/* Nothing tested yet is a starting point, not a fail. */}
-      {ready.rows.every(r => !r.ev)
-        ? <><b>Not tested yet</b><span>Do Test day to find your starting point</span></>
-        : <><b>{ready.passed} of {ready.rows.length}</b><span>standards passing{ready.rows.some(r => !r.ev) ? `, ${ready.rows.filter(r => !r.ev).length} not tested yet` : ''}</span></>}
-    </div>
-    <TestDateRow P={P} />
-    <div className="pf-tools">
-      <button className={'card pf-tool' + (due.due || !due.last ? ' due' : '')} onClick={openTest}><span className="pf-more-i" aria-hidden="true"><Icon name="target" /></span><b>Test day</b><small>{dueText}</small></button>
-      <button className="card pf-tool" onClick={openBeep}><span className="pf-more-i" aria-hidden="true"><Icon name="timer" /></span><b>Beep test trainer</b></button>
-    </div>
-    {ready.rows.map(({ std, latest, ev }) => <div key={std.id} className="card pf-std">
-      <button className="pf-std-h" onClick={() => setOpen(open === std.id ? null : std.id)}>
-        <span className={'pf-std-dot' + (ev ? (ev.pass ? ' pass' : ' fail') : '')} aria-hidden="true">{ev?.pass ? <Icon name="check" /> : null}</span>
-        <span className="pf-std-m">
-          <b>{std.name}</b>
-          <span className="pf-sub">{std.id === 'beep' ? `Level ${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? 'Under ' : ''}${std.min} ${std.unit}${std.perHand ? ' each hand' : ''}${P.afterTest === 'passed' && std.academy ? ` · Academy: ${std.academy} ${std.unit}` : ''}`}</span>
-        </span>
-        {ev ? <span className={'pf-chip ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'PASS' : `${ev.pct}%`}</span> : <span className="pf-chip">Not tested</span>}
-      </button>
-      {ev && <div className="pf-bar"><span style={{ width: ev.pct + '%' }} /></div>}
-      {/* What is left to pass, in plain words, and every attempt as a line with the pass mark. */}
-      {latest && gapText(std.id, latest.v, P.beepTarget) && <p className="pf-gap">{gapText(std.id, latest.v, P.beepTarget)}</p>}
-      {(() => { const t = trendLine(P.results, std.id, P.beepTarget); return t && <svg className="pf-trend" viewBox="0 0 300 60" role="img" aria-label={`${std.name}: your attempts against the pass mark`}>
-        <line x1="0" x2="300" y1={t.passY} y2={t.passY} className="pf-trend-pass" />
-        <path d={t.path} className="pf-trend-line" />
-        {t.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r="4" className={d.pass ? 'pass' : ''} />)}
-      </svg> })()}
-      {latest && <p className="pf-sub">Latest: {fmtResult(std.id, latest.v)} on {latest.at}{(() => { const b = bestResult(P.results, std.id); return b && b !== latest ? ` · Best: ${fmtResult(std.id, b.v)}` : '' })()}</p>}
-      {open === std.id && <><LogForm std={std} P={P} onDone={() => setOpen(null)} /><Attempts std={std} P={P} /></>}
-    </div>)}
-    <Fold id="beepmarks" title="Beep test: pass mark and your goal">
-      <p className="pf-sub">Pass/fail is judged on the pass mark. Train for the goal above it, so test day feels comfortable. Standards differ by state and change: check your service's current requirement.</p>
-      <div className="pf-2">
-        <label>Pass mark<TextField value={P.beepTarget || DEFAULT_BEEP_TARGET} inputMode="decimal" onChange={e => setP({ beepTarget: e.target.value })} /></label>
-        <label>Training goal<TextField value={P.beepGoal || DEFAULT_BEEP_GOAL} inputMode="decimal" onChange={e => setP({ beepGoal: e.target.value })} /></label>
-      </div>
-      {(!parseBeep(P.beepTarget || DEFAULT_BEEP_TARGET) || !parseBeep(P.beepGoal || DEFAULT_BEEP_GOAL)) && <p className="pf-warn">Write it as level.shuttle, for example 7.1</p>}
-      <details className="pf-more"><summary>Beep test levels</summary>
-        <table className="pf-table"><thead><tr><th>Level</th><th>Shuttles</th><th>km/h</th><th>s/shuttle</th></tr></thead>
-          <tbody>{BEEP_LEVELS.slice(0, 13).map(l => <tr key={l.level}><td>{l.level}</td><td>{l.shuttles}</td><td>{l.speed}</td><td>{l.secPerShuttle}</td></tr>)}</tbody></table>
-      </details>
-    </Fold>
-  </>
-}
-
-// --- My PCT ------------------------------------------------------------------------------
-// The bar's third place (BadgeFit with a plan), laid out as the rebuild has it: who you are
-// (rank, stripes, your date, the shift pass), your six standards with one bar each (tap one for
-// its sheet: every attempt, fix it, log one, how it is tested), the weekly check and what moved
-// at the last one, commendations, then Hayden's kit and his settings.
-const passedOf = P => P.afterTest === 'passed' || !!P.pctPassed || !!P.passedOn
-
-/** The test date and its name, as a sheet (from the date chip): always the profile as it is now. */
-function DateSheet() {
+// --- The test date, and the PCT Lite app's page -------------------------------------------
+/** The test date and its name, as a sheet (the Road, Me and PCT Lite open it): always the profile as it is now. */
+export function DateSheet() {
   const S = useStore(s => s.S)
   return <div className="mp-date"><TestCountdown S={S} P={S.police || {}} /></div>
-}
-
-/** One standard, opened: where you are against the mark, every attempt (fix or take one out),
- *  log a new one, and how it is tested. The beep test has its trainer and its marks here. */
-function StdSheet({ id, close }) {
-  const S = useStore(s => s.S)
-  const P = S.police || {}
-  const setP = usePolice()
-  const std = standardById(id)
-  const latest = latestResult(P.results || [], id)
-  const ev = latest ? evaluate(id, latest.v, P.beepTarget) : null
-  const t = trendLine(P.results, id, P.beepTarget)
-  const mark = id === 'beep' ? `Level ${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? 'Under ' : ''}${std.min} ${std.unit === 'reps' ? 'reps' : std.unit}${std.perHand ? ' each hand' : ''}`
-  return <div className="mp-ss">
-    <h3>{std.name}</h3>
-    <div className={'mp-ss-v' + (ev?.pass ? ' at' : '')}><b>{latest ? shownValue(id, latest.v) : '–'}</b><span>{mark}</span>{ev?.pass && <i aria-label="At the pass mark"><Icon name="check" /></i>}</div>
-    {latest && gapText(id, latest.v, P.beepTarget) && <p className="pf-gap">{gapText(id, latest.v, P.beepTarget)}</p>}
-    {t && <svg className="pf-trend" viewBox="0 0 300 60" role="img" aria-label={`${std.name}: your attempts against the pass mark`}>
-      <line x1="0" x2="300" y1={t.passY} y2={t.passY} className="pf-trend-pass" />
-      <path d={t.path} className="pf-trend-line" />
-      {t.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r="4" className={d.pass ? 'pass' : ''} />)}
-    </svg>}
-    <button type="button" className="mp-lite" onClick={() => { close(); goPctLite() }} aria-label="Test in PCT Lite">
-      <span className="mp-lite-i" aria-hidden="true"><Icon name="play" /></span>
-      <span><b>Test in PCT Lite</b></span>
-      <Icon name="chevronRight" />
-    </button>
-    <Attempts std={std} P={P} />
-    <CourseDiagram id={id} />
-    <p className="mp-src">{STANDARDS_SOURCE}</p>
-    <details className="mp-how"><summary><Icon name="info" /></summary>
-      <p className="pf-sub">{std.how}</p>
-      {std.note && <p className="pf-sub"><b>{std.note}</b></p>}
-      {std.tip && <p className="pf-sub pf-tip">{std.tip}</p>}
-    </details>
-    {id === 'beep' && <div className="pf-2 mp-marks">
-      <label>Pass mark<TextField value={P.beepTarget || DEFAULT_BEEP_TARGET} inputMode="decimal" onChange={e => setP({ beepTarget: e.target.value })} /></label>
-      <label>Your goal<TextField value={P.beepGoal || DEFAULT_BEEP_GOAL} inputMode="decimal" onChange={e => setP({ beepGoal: e.target.value })} /></label>
-    </div>}
-  </div>
 }
 
 // PCT Lite's PCT tab, light and visual like a beep test app: three big numbers (tests at the
@@ -796,119 +682,6 @@ function LitePct({ P, openBeep, openTest, openOne, openResults }) {
     </div>
     {pctNoSave() && <p className="lp3-fresh">Not signed in: nothing is saved between visits.</p>}
   </div>
-}
-
-// The full app's My PCT shows results only. Testing happens in PCT Lite: one button opens it
-// (the separate app once it is in the App Store, the in-app mode until then).
-function goPctLite() {
-  openPctLite({ switchMode: () => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: true } }); window.location.hash = '#/home' } })
-}
-function MyPct({ S, P }) {
-  const today = todayISO()
-  const all = readiness(P.results, P.beepTarget)
-  const rows = liteRows(all.rows)
-  const passedN = rows.filter(r => r.ev?.pass).length
-  const check = lastCheck(P.results)
-  const stripes = stripesOf(S, today)
-  const left = P.testDate ? daysUntil(P.testDate, today) : null
-  const free = shiftPassFree(P, today)
-  const day = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })
-  const openStd = id => useUI.getState().openSheet(close => <StdSheet id={id} close={close} />)
-  const moved = (check?.moves || []).filter(m => m.better).map(m => m.text).join(' · ')
-  return <>
-    <div className="mp-chips">
-      <span className="mp-chip rank"><Icon name="shield" />{passedOf(P) ? 'Recruit' : 'Applicant'}</span>
-      <span className="mp-chip"><Icon name="stripes" />{stripes} {stripes === 1 ? 'stripe' : 'stripes'}</span>
-      <button type="button" className="mp-chip" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? `Your ${(P.testName || 'PCT').trim()}: ${day(P.testDate)}. Change it` : 'Set your test date'}>
-        <Icon name="calendar" />{P.testDate ? `${crewDate(P.testDate)}${left != null && left >= 0 ? ` · ${left} ${left === 1 ? 'day' : 'days'}` : ''}` : 'Set date'}</button>
-      <span className="mp-chip"><Icon name="shift" />{free ? '1 shift pass' : 'Pass used'}</span>
-      <button type="button" className={'mp-chip' + (hasPledged(P) ? ' pledged' : '')} onClick={openPledge} aria-label={hasPledged(P) ? 'Your pledge' : 'Make your pledge'}><Icon name="badge" />{hasPledged(P) ? 'Pledged' : 'Pledge'}</button>
-    </div>
-    <div className="card mp-six">
-      <div className="mp-h"><b>Your results</b><span>{passedN} of {rows.length} at the mark</span></div>
-      {rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'mp-std' + (ev?.pass ? ' at' : '')} onClick={() => openStd(std.id)}
-        aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}${ev ? (ev.pass ? ', at the pass mark' : `, ${ev.pct}% of the way`) : ''}`}>
-        <b>{SHORT[std.id]}</b><span className="v">{latest ? shownValue(std.id, latest.v) : '–'}{ev?.pass && <Icon name="check" />}</span>
-        <span className="bar"><span style={{ width: (ev?.pct || 0) + '%' }} /></span>
-      </button>)}
-      <div className="mp-f"><span>{check ? `Last check · ${day(check.at)}` : 'No check yet'}</span>{moved && <span className="mv">{moved}</span>}</div>
-      <button type="button" className="mp-lite" onClick={goPctLite} aria-label="Test in PCT Lite">
-        <span className="mp-lite-i" aria-hidden="true"><Icon name="play" /></span>
-        <span><b>Test in PCT Lite</b><small>Beep test and your five</small></span>
-        <Icon name="chevronRight" />
-      </button>
-    </div>
-    {passedOf(P) && !P.tipLeft && <button type="button" className="card mp-pass" onClick={openTip}>
-      <span className="mp-ti" aria-hidden="true"><Icon name="chat" /></span>
-      <span><b>Pass it on</b><small>One tip for the next class</small></span>
-      <Icon name="chevronRight" />
-    </button>}
-    <Commendations />
-    <h2 className="cmd-h mp-kit-h"><Icon name="personCircle" /> Hayden's kit</h2>
-    <KitRail />
-    {/* Why BadgeFit exists: a short, true note from the founder. */}
-    <div className="card mp-why">
-      <p className="mp-why-k">Why BadgeFit exists</p>
-      <p className="mp-why-q">"I built BadgeFit while training for my own PCT. Every screen is something I needed and couldn't find."</p>
-      <p className="mp-why-by">The founder, an applicant like you</p>
-    </div>
-  </>
-}
-
-function LogForm({ std, P, onDone, fix = null }) {
-  const setP = usePolice()
-  const [v, setV] = useState(fix ? fix.v : std.id === 'grip' ? { left: null, right: null } : std.id === 'beep' ? '' : null)
-  const [date, setDate] = useState(fix ? fix.at : todayISO())
-  const ev = evaluate(std.id, v, P.beepTarget)
-  const save = () => {
-    if (!ev) return
-    const entry = { id: std.id, v, at: date }
-    // Fixing a wrong one: it is replaced where it was, nothing else changes.
-    if (fix) { setP(p => ({ results: (p.results || []).map(x => (sameResult(x, fix) ? entry : x)) })); useUI.getState().toast('Fixed'); onDone(); return }
-    const best = (P.results || []).some(r => r.id === std.id) && bestResult([...(P.results || []), entry], std.id) === entry
-    setP(p => ({ results: [...(p.results || []), entry] }))
-    useUI.getState().toast(resultLine(std, ev))
-    onDone()
-    // A new best is a real win: Apple's own rating prompt may follow (lib/police/review-ask.js).
-    if (best) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
-    // A pass or a new best: offer to share it to Community (members), so the cheers come back.
-    if (ev.pass || best) shareWin(winText({ kind: 'result', name: std.name.replace(/ \(.*\)$/, ''), value: fmtResult(std.id, v), pass: ev.pass, best }), 'win', `res:${std.id}:${v}`)
-  }
-  return <div className="pf-log">
-    <p className="pf-sub">{std.how}</p>
-    {std.note && <p className="pf-sub"><b>{std.note}</b></p>}
-    {std.tip && <p className="pf-sub pf-tip">{std.tip}</p>}
-    {std.id === 'grip'
-      ? <div className="pf-2">
-        <label>Left (kg)<NumberField value={v.left} nullable onChange={x => setV({ ...v, left: x })} /></label>
-        <label>Right (kg)<NumberField value={v.right} nullable onChange={x => setV({ ...v, right: x })} /></label>
-      </div>
-      : std.id === 'beep'
-        ? <label>Level.shuttle reached<TextField value={v} inputMode="decimal" placeholder="7.5" onChange={e => setV(e.target.value)} /></label>
-        : <label>Result ({std.unit})<NumberField value={v} nullable onChange={setV} /></label>}
-    <label>Date<TextField type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
-    <Button variant="primary" disabled={!ev} onClick={save}>{fix ? 'Save the fix' : 'Save result'}</Button>
-  </div>
-}
-
-const sameResult = (a, b) => a.id === b.id && a.at === b.at && JSON.stringify(a.v) === JSON.stringify(b.v)
-
-/** Every attempt at one standard, newest first: a wrong one is fixed in place or taken out. */
-function Attempts({ std, P }) {
-  const setP = usePolice()
-  const [edit, setEdit] = useState(null)
-  const rows = (P.results || []).filter(r => r.id === std.id).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
-  if (!rows.length) return null
-  const remove = r => confirmSheet({
-    title: 'Take this result out?', message: `${fmtResult(std.id, r.v)} on ${r.at}`, confirmText: 'Remove', danger: true,
-    onConfirm: () => setP(p => ({ results: (p.results || []).filter(x => !sameResult(x, r)) })),
-  })
-  return <ul className="pf-atts" aria-label={`Your ${std.name} attempts`}>{rows.map((r, i) => <li key={r.at + i}>
-    {edit === r ? <LogForm std={std} P={P} fix={r} onDone={() => setEdit(null)} />
-      : <><b>{fmtResult(std.id, r.v)}</b><small>{new Date(r.at + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</small>
-        <button type="button" onClick={() => setEdit(r)} aria-label="Fix it"><Icon name="pencil" /></button>
-        <button type="button" onClick={() => remove(r)} aria-label="Take it out"><Icon name="trash" /></button></>}
-  </li>)}</ul>
 }
 
 // --- Plan --------------------------------------------------------------------------------
@@ -1286,11 +1059,15 @@ export default function PoliceFit() {
   // The open tab lives in the URL (#/police?tab=plan), so it survives the screen remounting
   // when the store changes, and a link can open a tab directly.
   const [params, setParams] = useSearchParams()
-  const tab = ALL_TABS.some(x => x.value === params.get('tab')) ? params.get('tab') : 'today'
+  // BadgeFit has no tests page: an old link or notification to it opens Me.
+  const asked = params.get('tab') === 'tests' && !isLite() ? 'me' : params.get('tab')
+  const tab = ALL_TABS.some(x => x.value === asked) ? asked : 'today'
   const setTab = v => setParams(v === 'today' ? {} : { tab: v }, { replace: true })
   const setP = usePolice()
   // With a plan set up the hub wears the calm look: one title, the one bar, no tabs of its own.
-  const calm = !!P.start || P.lite === true
+  const lite = isLite()
+  const calm = !!P.start || lite
+  const home = lite ? 'tests' : 'me'
   // A guest (no account) answers the same four questions (components/Welcome.jsx); the Academy
   // path and the intermediate plan wait for an account.
   const isGuest = !user && !DEMO
@@ -1303,7 +1080,7 @@ export default function PoliceFit() {
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // Opening Plan or the test for the first time ticks it off Home's first steps.
   useEffect(() => { const patch = seenPatch(P, tab); if (patch) setP(patch) }, [tab]) // eslint-disable-line react-hooks/exhaustive-deps
-  // My PCT is one of the bar's three places; the pages filed under it go back to it.
+  // Me (PCT Lite: PCT) is one of the bar's three places; the pages filed under it go back to it.
   const under = tab === 'today' || tab === 'plan' || tab === 'more' || MORE.some(m => m.value === tab)
   // A run asked for in the link (Start, Home): the guided run opens (components/RunHost.jsx).
   const runParam = params.get('run')
@@ -1313,9 +1090,9 @@ export default function PoliceFit() {
   // The beep test trainer asked for in the link (the Start sheet's Beep test button).
   // Test day asked for in the link (Home's "Find your starting point").
   const testParam = params.get('test')
-  useEffect(() => { if (testParam) { setOverlay('test'); setParams(p => { p.delete('test'); return p }, { replace: true }) } }, [testParam]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (testParam) { if (lite) setOverlay('test'); setParams(p => { p.delete('test'); return p }, { replace: true }) } }, [testParam]) // eslint-disable-line react-hooks/exhaustive-deps
   const beepParam = params.get('beep')
-  useEffect(() => { if (beepParam) { setOverlay('beep'); setParams(p => { p.delete('beep'); return p }, { replace: true }) } }, [beepParam]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (beepParam) { if (lite) setOverlay('beep'); setParams(p => { p.delete('beep'); return p }, { replace: true }) } }, [beepParam]) // eslint-disable-line react-hooks/exhaustive-deps
   // Members set up under an older plan model: plans start at week 1 when you join and run as long
   // as the test is away. A start far in the future (the old "12 weeks before the test") moves to
   // this week; a recent start is kept.
@@ -1340,6 +1117,7 @@ export default function PoliceFit() {
   if (!DEMO && needsPlanSetup(S, useStore.getState().config)) return <Welcome guest={isGuest} onLocked={membersOnly} onBuild={a => buildFromWelcome(a, nav)}
     onSkip={isGuest ? null : () => { setP({ noPlan: true }); nav('/home') }} />
   return <div className="narrow pf">
+    {/* The tests themselves are the PCT Lite app's (never set in BadgeFit). */}
     {overlay === 'beep' && <BeepTrainer target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} onClose={() => setOverlay(null)} onSave={v => {
       const entry = { id: 'beep', v, at: todayISO() }
       const ev = evaluate('beep', v, P.beepTarget || DEFAULT_BEEP_TARGET)
@@ -1350,7 +1128,7 @@ export default function PoliceFit() {
       if (ev?.pass || best) shareWin(winText({ kind: 'result', name: 'Beep test', value: fmtResult('beep', v), pass: ev?.pass, best }))
     }} />}
     {overlay === 'result' && <PctResults rows={readiness(P.results, P.beepTarget).rows} target={P.beepTarget || DEFAULT_BEEP_TARGET} onClose={() => setOverlay(null)} openTest={() => setOverlay('test')} openOne={id => setOverlay(id === 'beep' ? 'beep' : 'test:' + id)} />}
-    {overlay?.startsWith('test') && <TestDay only={overlay.split(':')[1] || null} lite={P.lite === true} bests={P.lite === true ? liteGame(P.results, todayISO(), P.beepTarget).bests : {}} target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
+    {overlay?.startsWith('test') && <TestDay only={overlay.split(':')[1] || null} lite bests={liteGame(P.results, todayISO(), P.beepTarget).bests} target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
       const add = testDayResults(vals, todayISO(), P.beepTarget || DEFAULT_BEEP_TARGET)
       setP(p => ({ results: [...(p.results || []), ...add] }))
       const said = `${add.length} ${add.length === 1 ? "result" : "results"} saved`
@@ -1360,9 +1138,9 @@ export default function PoliceFit() {
       if (add.length) shareWin(`Test day done: ${passing} of ${total} standards passing. ${passing === total ? 'Ready for the real thing!' : 'Back to work on the rest.'}`, 'win', `test:${todayISO()}`)
     }} />}
     {calm ? <div className="calm-head">
-      {under ? <button className="calm-back" onClick={() => setTab('tests')} aria-label="Back"><Icon name="chevronLeft" /></button> : <span className="calm-back-gap" />}
+      {under ? <button className="calm-back" onClick={() => (tab === 'plan' && !lite ? nav('/home', { replace: true }) : setTab(home))} aria-label="Back"><Icon name="chevronLeft" /></button> : <span className="calm-back-gap" />}
       <h1>{CALM_TITLE[tab] || (tab === 'tests' ? 'My ' + ((P.testName || '').trim() || 'PCT') : BRAND.name)}</h1>
-      {tab === 'tests' && <button className="calm-rb pf-gear" onClick={() => nav('/settings')} aria-label="Settings"><Icon name="gear" /></button>}
+      {tab === home && <button className="calm-rb pf-gear" onClick={() => nav('/settings')} aria-label="Settings"><Icon name="gear" /></button>}
     </div> : <>
       <div className="hdr">
         <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label="Home"><Icon name="chevronLeft" /></button>
@@ -1373,18 +1151,16 @@ export default function PoliceFit() {
     </>}
     {tab === 'today' && <Today S={S} user={user} P={P} setTab={setTab} startRun={setRunning} openTest={() => setOverlay('test')} />}
     {tab === 'run' && <RunTab S={S} P={P} startRun={setRunning} />}
-    {tab === 'tests' && (calm ? (P.lite === true ? <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} openOne={id => setOverlay('test:' + id)} openResults={() => setOverlay('result')} /> : <MyPct S={S} P={P} />)
-      : <Tests S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)}
+    {tab === 'tests' && <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} openOne={id => setOverlay('test:' + id)} openResults={() => setOverlay('result')} />}
+    {tab === 'me' && <MePage setTab={setTab} openDate={() => useUI.getState().openSheet(() => <DateSheet />)} openHaydenSettings={() => useUI.getState().openSheet(() => <HaydenSheet />)} />}
     {tab === 'plan' && <Plan S={S} P={P} />}
     {tab === 'strength' && <Strength S={S} P={P} />}
     {tab === 'food' && <Food S={S} P={P} />}
     {tab === 'care' && <Care />}
     {tab === 'more' && <More setTab={setTab} calm={calm} />}
-    {/* Everything else, one quiet row at the end of My PCT: no page of tiles to choose from. */}
     {calm && tab === 'tests' && <JarvisSwitches S={S} P={P} />}
-    {calm && tab === 'tests' && P.lite !== true && <div className="pf-tool-row">{[['clipboard', 'Guide', openGuide], ...MORE.map(m => [MORE_ICON[m.value], m.label, () => setTab(m.value)]), ['personCircle', 'My Hayden', () => nav('/my-hayden')]].map(([icon, label, go]) => <button key={label} type="button" onClick={go} aria-label={label}><Icon name={icon} /><small>{label}</small></button>)}</div>}
-    {/* Said once, at the end of My PCT (and before a plan is set up), not under every page. */}
-    {(!calm || tab === 'more' || tab === 'tests') && <p className="pf-sub pf-pad"><a href={`${MOBILE ? 'https://' + BRAND.server + '/' : ''}privacy.html`} target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacy</a> · Not affiliated with any police service · Check your service's current standards · See a doctor before a new programme</p>}
+    {/* Said once, at the end of Me (and before a plan is set up), not under every page. */}
+    {(!calm || tab === 'more' || tab === home) && <p className="pf-sub pf-pad"><a href={`${MOBILE ? 'https://' + BRAND.server + '/' : ''}privacy.html`} target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacy</a> · Not affiliated with any police service · Check your service's current standards · See a doctor before a new programme</p>}
   </div>
 }
 
@@ -1394,22 +1170,4 @@ function CrewSwitch() {
   const api2 = on => (on ? rejoinCrew() : api('/api/crew/leave', { method: 'POST', body: JSON.stringify({ on: true }) }).then(() => useCrew.setState({ off: true, crew: [] })).catch(() => {}))
   return <label className="pf-jsw"><span><b>My crew</b><small>The people testing on your date see your ring and your today. Nothing else.</small></span>
     <Switch checked={!off} onChange={() => api2(off)} aria-label="My crew" /></label>
-}
-
-/** 🎯 6 Dec · 13 days · 4 testing with you. Tap for the date (TestCountdown). No date: "Set your test date". */
-function TestDateRow({ P }) {
-  const S = useStore(s => s.S)
-  const crew = useCrew(s => s.crew)
-  const [open, setOpen] = useState(!P.testDate)
-  const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
-  return <div className="card pf-date">
-    <button type="button" className="pf-date-h" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-      <Icon name="target" />
-      {P.testDate
-        ? <span><b>{crewDate(P.testDate)}</b>{left != null && left >= 0 ? ` · ${left} ${left === 1 ? 'day' : 'days'}` : ''}{crew.length ? ` · ${crew.length} with you` : ''}</span>
-        : <span className="pf-date-2"><b>Set your test date</b><small>Your plan and your crew start from it</small></span>}
-      <span className="pf-fold-c" aria-hidden="true">{open ? '⌃' : '⌄'}</span>
-    </button>
-    {open && <div className="pf-fold-b"><TestCountdown S={S} P={P} /></div>}
-  </div>
 }

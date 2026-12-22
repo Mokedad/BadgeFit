@@ -86,7 +86,7 @@ export default function DonePanel({ title, minutes, km = null, onClose, shareKey
     {/* Give first: on the first Done screen, the pocket guide, free, nothing asked in return. */}
     {first && <button type="button" className="dn-card dn-gift" onClick={openGuide}>
       <span className="dn-join-i" aria-hidden="true"><Icon name="clipboard" /></span>
-      <span className="t"><b>Your PCT pocket guide</b><span>Free, and always in My PCT</span></span>
+      <span className="t"><b>Your PCT pocket guide</b><span>Free, and always in Me</span></span>
       <Icon name="chevronRight" className="dn-chev" />
     </button>}
     {children}

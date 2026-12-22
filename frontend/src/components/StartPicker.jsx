@@ -91,7 +91,7 @@ export default function StartPicker({ close, today, guest, startToday, startRout
     <div className="menu-sec">{todo ? 'Or something else' : 'Pick one'}</div>
     <TrainList types={types} onPick={pick} />
     <div className="sp-foot">
-      <button type="button" onClick={() => { close(); go('/police?tab=tests&beep=1') }}><Icon name="speaker" /> Beep test</button>
+      <button type="button" onClick={() => { close(); go('/police?tab=run') }}><Icon name="figureRun" /> All runs</button>
       {todo && restToday && <button type="button" onClick={() => { close(); restToday() }}><Icon name="moon" /> Rest today</button>}
     </div>
   </div>

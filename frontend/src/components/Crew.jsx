@@ -105,7 +105,7 @@ function CrewSheet({ close }) {
   const me = crewCard(S, user)
   const mine = me ? { ...me, id: 'me', today: me.last === todayISO() } : null
   const leave = async () => {
-    try { await api('/api/crew/leave', { method: 'POST', body: JSON.stringify({ on: true }) }); useCrew.setState({ off: true, crew: [] }); close(); useUI.getState().toast('You left your crew. Come back in My PCT, under Hayden\'s settings') } catch { /* quiet */ }
+    try { await api('/api/crew/leave', { method: 'POST', body: JSON.stringify({ on: true }) }); useCrew.setState({ off: true, crew: [] }); close(); useUI.getState().toast('You left your crew. Come back in Me, under Hayden') } catch { /* quiet */ }
   }
   return <div className="crew-sheet">
     <h3>{className(test, kind)}</h3>

@@ -27,7 +27,7 @@ import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/co
 import { initCoachSchedule } from '../lib/coach-schedule.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
-import { pctNoSave } from '../lib/app-flavour.js'
+import { isLite, pctNoSave } from '../lib/app-flavour.js'
 
 import { WC_DEFAULT } from '../lib/workout-controls.js'
 import { sanitizeAccent } from '../lib/accent.js'
@@ -648,7 +648,7 @@ export const useStore = create((set, get) => {
     return true
   }
   const persist = (S, push = true, stamp = true) => {
-    setLiteMode(S?.police?.lite === true)
+    setLiteMode(isLite())
     if (sandbox) { set({ S }); return }
     // PCT Lite with nobody signed in: changes stay in memory and go when the app closes.
     if (pctNoSave()) { set({ S }); return }

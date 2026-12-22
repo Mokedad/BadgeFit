@@ -7,6 +7,8 @@ import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
 import { youtubeId, youtubeLinks } from '../lib/youtube.js'
 import { useAnimSources } from './Animations.jsx'
+import { DRAWN } from '../lib/drawn.js'
+import MovePic, { MoveThumb } from './MovePic.jsx'
 
 // An exercise's picture, wherever one shows. A custom exercise goes to CustomMedia.jsx — its own
 // photo, GIF, video or link, from the local media store — and never through imgSrc/gifSrc, which
@@ -17,9 +19,21 @@ export default function Media(p) {
   const custom = isCustomEx(p.ex)
   const links = youtubeLinks(p.notes).filter(url => !custom || youtubeId(url) !== youtubeId(p.ex?.url))
   return <>
-    {custom ? <CustomMedia {...p} /> : <BuiltinMedia {...p} />}
+    {custom ? <CustomMedia {...p} /> : DRAWN ? <DrawnMedia {...p} /> : <BuiltinMedia {...p} />}
     {(!p.minimizable || size !== 'off') && links.map(url => <LinkCard key={url} url={url} compact={p.compact} mini={p.minimizable && size === 'mini'} />)}
   </>
+}
+
+// A build made without the library's media (lib/drawn.js): our own drawing, moving, in the same
+// slot and sizes as the clip. A tap stops and starts it, as it does the clip.
+function DrawnMedia({ ex, id, compact, minimizable, big }) {
+  const [playing, setPlaying] = useState(true)
+  const gifSize = useStore(s => s.S.gifSize)
+  if (minimizable && gifSize === 'off') return null
+  const mini = minimizable && gifSize === 'mini'
+  return <div className={'exmedia drawn' + (big ? ' big' : '') + (compact ? ' compact' : '') + (mini ? ' mini' : '')} id={id} onClick={() => setPlaying(p => !p)}>
+    <MovePic ex={ex} play={playing} />
+  </div>
 }
 
 // Big autoplaying animation; tap toggles to the still frame. `compact` shrinks it (superset cards).
@@ -175,7 +189,7 @@ export function autoplayClip(el) {
 // broken-image glyph in a list of them (#281). The failure is remembered per image, so a list
 // that re-renders does not ask again; a new exercise in the same slot tries its own.
 export function Thumb(p) {
-  return isCustomEx(p.ex) ? <CustomThumb {...p} /> : <BuiltinThumb {...p} />
+  return isCustomEx(p.ex) ? <CustomThumb {...p} /> : DRAWN ? <MoveThumb {...p} /> : <BuiltinThumb {...p} />
 }
 function BuiltinThumb({ ex }) {
   const body = useStore(s => figureOf(s.S))

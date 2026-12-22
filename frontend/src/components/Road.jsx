@@ -1,6 +1,6 @@
 // The Road (BadgeFit's first tab, in place of Today and Plan): this week as stops on the way to the
 // test, Hayden standing on today (he hops to tomorrow once it is done), his one line of muster at
-// the top, how many days are left, the six standards as small bars, the week's ticks toward its
+// the top, how many days are left, how far through the plan you are, the week's ticks toward its
 // stripe, and the crew underneath. Tap a stop for the day (components/DaySheet.jsx). Everything is
 // read from lib/police/road.js, so the Road, the plan and Hayden always say the same thing.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -9,7 +9,8 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
 import { roadStops, weekTally, stripesOf, musterLine, moodOf, testNameOf, stopDay, shiftPassFree, shiftPassPatch, STRIPE_AT } from '../lib/police/road.js'
-import { readyView } from '../lib/police/ready-ring.js'
+import { planProgress } from '../lib/police/me.js'
+import { hasLiteApp, openPctLite } from '../lib/police/pct-lite-link.js'
 import { daysUntil } from '../lib/police/programme.js'
 import { crewDate } from '../lib/police/crew.js'
 import { beep, beepVolume } from '../lib/police/bot-voice.js'
@@ -19,7 +20,9 @@ import { useCrew, CrewStrip } from './Crew.jsx'
 import { PassedOn } from './PassItOn.jsx'
 import { HaydenMood } from './HaydenBot.jsx'
 import { HaydenAsk } from './HaydenCards.jsx'
-import { openHayden } from './CalmNav.jsx'
+import { openHayden, openTestDate } from './CalmNav.jsx'
+import { openMuster } from './Muster.jsx'
+import BadgeLogo from './BadgeLogo.jsx'
 import AfterTest, { PassMoment } from './AfterTest.jsx'
 import DaySheet from './DaySheet.jsx'
 import RunShape from './RunShape.jsx'
@@ -38,11 +41,14 @@ const SWAY = [0, 46, 62, 38, 0, -44, -60, -36]
 const ICON = { gym: 'dumbbell', run: 'figureRun', walk: 'steps', rest: 'moon', first: 'play', test: 'badge', next: 'shield' }
 const MOOD_CHIRP = { ready: 'happy', proud: 'proud', sleepy: 'sleepy', focused: 'curious', fired: 'excited', cap: 'proud' }
 
-function Pips({ results, beepTarget, onOpen }) {
-  const v = readyView(results, beepTarget)
-  return <button type="button" className="rd-pips" onClick={onOpen} aria-label={`${v.passed} of ${v.total} standards at the pass mark`}>
-    <span className="rd-pip-row" aria-hidden="true">{v.rows.map(r => <span key={r.id} className={'rd-pip' + (r.pass ? ' at' : '')}><i style={{ height: `${r.tested ? Math.max(8, r.pct) : 0}%` }} /></span>)}</span>
-    <small>{v.passed}/{v.total}</small>
+/** How far through the plan you are, as a ring. Tap for the whole plan. */
+function PlanRing({ P, today, onOpen }) {
+  const p = planProgress(P, today)
+  if (!p) return null
+  const R = 27, C = 2 * Math.PI * R
+  return <button type="button" className="rd-ring" onClick={onOpen} aria-label={`${p.label}. Open your plan`}>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r={R} className="bg" /><circle cx="32" cy="32" r={R} className="fg" strokeDasharray={`${C * p.pct / 100} ${C}`} transform="rotate(-90 32 32)" /></svg>
+    <span aria-hidden="true"><small>Week</small><b>{Math.min(p.week, p.last)}</b><small>of {p.last}</small></span>
   </button>
 }
 
@@ -204,8 +210,11 @@ export default function Road() {
   const days = left == null ? null : left < 0 ? null : left
   return <div className="narrow rd">
     <div className="rd-top">
+      <div className="rd-left">
+      <button type="button" className="rd-badge" onClick={openMuster} aria-label="Menu"><BadgeLogo size={40} /></button>
       <button type="button" className="rd-chip" onClick={() => useUI.getState().openSheet(close => <StripeSheet close={close} S={useStore.getState().S} today={today} />)} aria-label={`${stripes} ${stripes === 1 ? 'stripe' : 'stripes'}: weeks on plan`}>
         <Icon name="stripes" />{stripes}</button>
+      </div>
       <div className="rd-right">
         {guest ? <button type="button" className="calm-pill" onClick={() => toSignIn(nav)}>Sign in</button>
           : <>
@@ -218,10 +227,10 @@ export default function Road() {
     <div className="rd-hero">
       <div className="rd-count">
         {days != null ? (days === 0 ? <b className="rd-big">{name} <small>today</small></b> : <b className="rd-big">{days}<small>{days === 1 ? 'day' : 'days'}</small></b>)
-          : <button type="button" className="rd-set" onClick={() => nav('/police?tab=tests')}><Icon name="calendar" /> Set your test date</button>}
-        {days != null && days > 0 && <span className="rd-sub">to your {name} · {crewDate(P.testDate)}</span>}
+          : <button type="button" className="rd-set" onClick={openTestDate}><Icon name="calendar" /> Set your test date</button>}
+        {days != null && days > 0 && <button type="button" className="rd-sub" onClick={openTestDate} aria-label={`Your ${name} is on ${crewDate(P.testDate)}. Change the date`}>to your {name} · {crewDate(P.testDate)}</button>}
       </div>
-      <Pips results={P.results} beepTarget={P.beepTarget} onOpen={() => nav('/police?tab=tests')} />
+      <PlanRing P={P} today={today} onOpen={() => nav('/police?tab=plan')} />
     </div>
     <button type="button" className="rd-muster" onClick={hayden} aria-label={`Hayden: ${line} Tap to ask him something`}>
       <span className="rd-mh"><HaydenMood mood={mood} size={44} head /></span>
@@ -247,12 +256,12 @@ export default function Road() {
       </button>
     </div>
     {!guest && <Intake />}
-    {/* PCT Lite: just the beep test and the standards, one tap from the Road. */}
-    <button type="button" className="rd-lite" onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: true } }); window.location.hash = '#/home' }}>
+    {/* The tests are their own app, PCT Lite: a way to it once it is in the App Store. */}
+    {hasLiteApp() && <button type="button" className="rd-lite" onClick={() => openPctLite()}>
       <span className="rd-lite-i" aria-hidden="true"><Icon name="speaker" /></span>
       <span><b>PCT Lite</b><small>Beep test and standards</small></span>
       <Icon name="chevronRight" className="chev" />
-    </button>
+    </button>}
     {!guest && <CrewStrip />}
     {!guest && P.afterTest !== 'passed' && <PassedOn />}
   </div>

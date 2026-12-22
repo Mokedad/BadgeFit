@@ -13,12 +13,19 @@
 .rd-big small{font-size:20px;margin-left:6px;color:var(--label-2);letter-spacing:0}
 .rd-sub{color:var(--label-2);font-size:14px;margin-top:8px}
 .rd-set{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px;background:var(--acc);color:var(--on-acc,#111);font-weight:700;font-size:16px}
-.rd-pips{display:flex;flex-direction:column;align-items:flex-end;gap:6px;border:0;background:none;padding:0;color:var(--label)}
-.rd-pip-row{display:flex;gap:4px;align-items:flex-end}
-.rd-pip{width:12px;height:28px;border-radius:5px;background:var(--rd-line);position:relative;overflow:hidden;display:block}
-.rd-pip i{position:absolute;left:0;right:0;bottom:0;background:var(--rd-gold);display:block}
-.rd-pip.at i{background:#23a35d}
-.rd-pips small{font-size:12px;color:var(--label-2);font-variant-numeric:tabular-nums}
+.rd-left{display:flex;gap:10px;align-items:center}
+.rd-badge{border:0;background:none;padding:2px;line-height:0;border-radius:16px}
+.rd-badge:active,.rd-ring:active{transform:scale(.94)}
+button.rd-sub{border:0;background:none;padding:4px 0;margin-top:4px;text-align:start}
+/* How far through the plan: a gold ring with the week in it. */
+.rd-ring{position:relative;flex:none;width:92px;height:92px;border:0;background:none;padding:0;color:var(--label)}
+.rd-ring svg{position:absolute;inset:0;width:100%;height:100%}
+.rd-ring circle{fill:none;stroke-width:5.5;stroke-linecap:round}
+.rd-ring .bg{stroke:var(--rd-line)}
+.rd-ring .fg{stroke:var(--rd-gold)}
+.rd-ring span{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1}
+.rd-ring small{font-size:11.5px;color:var(--label-2);font-weight:600}
+.rd-ring b{font-size:27px;font-weight:750;letter-spacing:-.02em;margin:1px 0;font-variant-numeric:tabular-nums}
 .rd-muster{display:flex;align-items:center;gap:12px;width:100%;background:linear-gradient(160deg,var(--rd-navy-2),var(--rd-navy) 75%);color:#fff;border:0;border-radius:22px;padding:12px 12px 12px 10px;margin-bottom:12px;text-align:left;box-shadow:0 8px 24px rgba(13,27,51,.22)}
 .rd-mh{flex:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center}
 .rd-mt{min-width:0;display:block;flex:1}

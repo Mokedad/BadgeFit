@@ -44,7 +44,7 @@ import { fmtClip } from '../lib/media-refs.js'
 import { supersetMeta } from '../lib/superset-meta.js'
 import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.jsx'
 import LeanWorkout from '../components/LeanWorkout.jsx'
-import { cameraOff } from '../lib/app-flavour.js'
+import { cameraOff, isLite } from '../lib/app-flavour.js'
 import { nextExercise, cleanLater } from '../lib/police/lean-workout.js'
 import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.jsx'
 import { SessionMapButton } from '../components/SessionMuscles.jsx'
@@ -1171,7 +1171,7 @@ function ActiveWorkout() {
   const bfUser = useStore(s => s.user)
   const bfGuest = isBadgeFitGuest(useStore(s => s.S), null, bfUser)
   // BadgeFit, and PCT Lite (its Workout tab runs in the same lean screen).
-  const bfOn = useStore(s => !!s.S.police?.level || s.S.police?.lite === true)
+  const bfOn = useStore(s => !!s.S.police?.level) || isLite()
   const bfPlain = bfOn && !bfUser?.admin
   const nav = useNavigate()
   const S = useStore(s => s.S)
