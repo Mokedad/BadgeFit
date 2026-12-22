@@ -14,6 +14,8 @@ import { normalizeServerUrl } from '../lib/remote.js'
 import { BRAND } from '../lib/police/brand.js'
 import BadgeLogo from '../components/BadgeLogo.jsx'
 import '../police.css'
+import FrontDoor from '../components/FrontDoor.jsx'
+import { isLite } from '../lib/app-flavour.js'
 import { loadCfAccess, saveCfAccess } from '../lib/cf-access.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 
@@ -225,6 +227,22 @@ function BadgeFitOnboarding() {
   // account first. The sign-in buttons are one tap away under "I have an account"; signing up
   // later keeps everything done as a guest. Back from inside the app (to sign in), they show.
   const [accounts, setAccounts] = useState(false)
+  // BadgeFit: Hayden at dawn, one gold Start, the accounts as tiles (components/FrontDoor.jsx).
+  const shield = () => setTaps(n => n + 1)
+  if (!isLite()) return !returning && !accounts
+    ? <FrontDoor onShield={shield}>
+      <button type="button" className="wl-go" disabled={busy} onClick={() => chooseLocalMode()} aria-label="Start"><Icon name="play" /></button>
+      <button className="ls-guest" disabled={busy} onClick={() => setAccounts(true)}>I have an account</button>
+    </FrontDoor>
+    : <FrontDoor onShield={shield}>
+      {(appleNative || social.length > 0) && <div className="fd-ways">
+        {(appleNative || social.includes('apple')) && <button className="ls-btn ls-apple" onClick={() => (appleNative ? appleSignIn() : signIn('apple'))} disabled={busy}><svg className="ls-apple-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={APPLE_LOGO} /></svg> Continue with Apple</button>}
+        {social.includes('google') && <button className="ls-btn ls-google" onClick={() => signIn('google')} disabled={busy}><span className="ls-g" aria-hidden="true">G</span> Continue with Google</button>}
+        {social.includes('facebook') && <button className="ls-btn ls-facebook" onClick={() => signIn('facebook')} disabled={busy}><span className="ls-f" aria-hidden="true">f</span> Continue with Facebook</button>}
+      </div>}
+      {((!social.length && !appleNative) || taps >= 5) && <Button variant="primary" onClick={() => signIn()} disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Button>}
+      <button className="ls-guest" disabled={busy} onClick={() => (returning ? useStore.setState({ needsMobileOnboarding: false }) : setAccounts(false))} aria-label={returning ? 'Not now' : 'Back'}>{returning ? 'Not now' : <Icon name="chevronLeft" />}</button>
+    </FrontDoor>
   const wrap = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }
   if (!returning && !accounts) return <div className="narrow" style={wrap}>
     <div style={{ display: 'flex', justifyContent: 'center' }} onClick={() => setTaps(n => n + 1)}><BadgeLogo size={84} /></div>
