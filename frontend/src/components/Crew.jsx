@@ -8,6 +8,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
 import { todayISO } from '../lib/format.js'
+import { mondayOf } from '../lib/police/week-edit.js'
 import { crewCard, crewLine, crewDate, crewDateLong, crewAgo, initialOf, doneToldToday, markDoneTold, crewGoal, className } from '../lib/police/crew.js'
 import { ReactIcon, useTapHold } from './Reactions.jsx'
 import Icon from './Icon.jsx'
@@ -52,11 +53,14 @@ function useCrewSync() {
   return on
 }
 
-/** One crewmate's circle: their letter (or "You"), ringed by how ready they are. On the strip the
- * ring is green for a session today and grey for none; in the sheet it is always their readiness. */
+/** One crewmate's circle: their letter (or "You"), ringed by their week. On the strip the ring
+ * is green for a session today and grey for none; in the sheet it fills with this week's sessions,
+ * three to close it (the crew goal's three each). */
+const WEEK = 3
+const weekOf = c => (c.mon === mondayOf(todayISO()) ? Math.min(c.week || 0, WEEK) : c.today ? 1 : 0)
 function Face({ c, size = 34, you = false, ring = 'today' }) {
-  const green = ring === 'ready' || c.today
-  return <span className={'crew-face' + (green ? ' on' : '')} style={{ width: size, height: size, '--p': (ring === 'ready' ? c.ready || 0 : c.today ? Math.max(c.ready || 0, 60) : 100) + '%' }} aria-hidden="true">
+  const green = ring === 'week' || c.today
+  return <span className={'crew-face' + (green ? ' on' : '')} style={{ width: size, height: size, '--p': (ring === 'week' ? Math.round(weekOf(c) / WEEK * 100) : 100) + '%' }} aria-hidden="true">
     <span className={'crew-face-i' + (you ? ' you' : '')} style={{ fontSize: Math.round(size * (you ? 0.34 : 0.42)) }}>{you ? 'You' : initialOf(c.name)}</span>
   </span>
 }
@@ -91,9 +95,9 @@ function Mate({ c, me }) {
   const hold = useTapHold(() => {}, () => { if (!me) import('../views/Community.jsx').then(m => m.openPerson(c.id)) })
   const say = c.today ? `Trained today${c.title ? ' · ' + c.title.toLowerCase() : ''}` : crewAgo(c.last, todayISO())
   return <div className={'crew-row' + (me ? ' me' : '')} {...(me ? {} : hold)}>
-    <Face c={c} size={50} you={me} ring="ready" />
+    <Face c={c} size={50} you={me} ring="week" />
     <span className="crew-n"><b>{me ? 'You' : c.name}{c.pledge && <i className="crew-pl" aria-label="Pledged" title="Pledged"><Icon name="badge" /></i>}</b><span>{say}</span></span>
-    {me ? <b className="crew-pct">{c.ready ? c.ready + '%' : '–'}</b>
+    {me ? <b className="crew-pct">{weekOf(c)} of {WEEK}</b>
       : <button type="button" className={'crew-rx' + (sent ? ' on' : '')} aria-label={sent ? `Sent to ${c.name}` : `Cheer ${c.name}`} onClick={cheer} onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>
         <ReactIcon id={kind} size={28} /></button>}
   </div>

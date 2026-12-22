@@ -75,6 +75,7 @@ import { reportSheet } from '../components/ReportSheet.jsx'
 import { csvExportSheet } from '../components/CsvExportSheet.jsx'
 import GymReminderPage, { GymEditPage, GymFindPage } from './GymReminder.jsx'
 import { readGymConfig } from '../lib/gym-reminder.js'
+import { isLite } from '../lib/app-flavour.js'
 import { THEMES, inSeason, seasonChoice, activeSeason } from '../lib/seasonal.js'
 import { adventOf, adventOpenable } from '../lib/advent.js'
 import { openSeasonal } from '../components/Seasonal.jsx'
@@ -999,7 +1000,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </Row>
       </Section>
       {/* Halloween and whatever comes after it (lib/seasonal.js), on a page of their own. */}
-      {on('seasonal') && <Section>
+      {on('seasonal') && !(S.police?.level && !isLite()) && <Section>
         <Row icon="pumpkin" iconTint="var(--orange)" title={t('Seasonal themes')} subtitle={t('Little extras for the time of year.')}
           value={activeSeasonTitle(S)} accessory="chevron" onClick={() => open('themes')} />
       </Section>}
@@ -1320,9 +1321,12 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
   const toSignIn = () => goSignIn(nav)
   const groups = ctx.badgefit ? [...ROOT_GROUPS.slice(0, -1), ['apple-health', 'health-connect'], ROOT_GROUPS.at(-1)] : ROOT_GROUPS
   const adminCoach = !MOBILE && !DEMO && !!user?.admin && coachAvailable(config, user) && (!ctx.mod || ctx.mod('coach'))
-  return <div className="narrow">
+  // BadgeFit: tiles to tap (me.css .bf-set), and back is Me, where its gear is.
+  const bf = ctx.badgefit && !isLite()
+  return <div className={'narrow' + (bf ? ' bf-set' : '')}>
     <div className="sp-nav">
-      <button className="sp-back" data-back="/home" onClick={home} aria-label={t('Home')}><Icon name="chevronLeft" /><span>{t('Home')}</span></button>
+      {bf ? <button className="sp-back" data-back="/police?tab=me" onClick={() => nav('/police?tab=me', { replace: true })} aria-label="Me"><Icon name="chevronLeft" /><span>Me</span></button>
+        : <button className="sp-back" data-back="/home" onClick={home} aria-label={t('Home')}><Icon name="chevronLeft" /><span>{t('Home')}</span></button>}
     </div>
     <h1 className="sp-root-title">{t('Settings')}</h1>
     {!guest && <div className="sp-search">

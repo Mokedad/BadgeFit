@@ -221,10 +221,12 @@ const KIND_TIP = { run: 'Chatty pace.', walk: 'Easy legs.', gym: 'Clean reps.' }
 const RUN_TIP = { base: 'Chatty pace.', recovery: 'Easy legs.', walk: 'Easy legs.', vo2: 'Hard means hard.', intervals: 'Fast reps, full rests.', tempo: 'Comfortably hard.', beep: 'Turn fast.' }
 
 /** "22 push-ups. Three to go." for the standard closest to its pass mark, or ''. */
-export function gapLine(P) {
+export function gapLine(P, today = null) {
   const tb = P?.beepTarget || DEFAULT_BEEP_TARGET
   const near = ['pushups', 'bridge', 'jump'].map(id => {
-    const r = latestResult(P?.results || [], id), ev = r && evaluate(id, r.v, tb)
+    const last = latestResult(P?.results || [], id)
+    // A result from months ago is not where they are today: only a recent one is worth a line.
+    const r = last && (!today || daysUntil(today, String(last.at).slice(0, 10)) <= 21) ? last : null, ev = r && evaluate(id, r.v, tb)
     return ev && !ev.pass ? { id, ev } : null
   }).filter(Boolean).sort((a, b) => b.ev.pct - a.ev.pct)[0]
   if (!near) return ''
@@ -256,8 +258,8 @@ export function musterLine(S, today, { crew = [] } = {}) {
   const what = `${d.name}${d.minutes ? `, ${d.minutes} min` : ''}.`
   if (left != null && left > 0 && left <= 7) return `${what} Keep it light for ${weekday(P.testDate)}.`
   const mate = crew.find(c => c.today)
-  if (mate) return `${mate.name} ${mate.title ? `did ${lower(mate.title)}` : 'trained today'}. Your turn.`
-  if (d.kind === 'gym') { const g = gapLine(P); if (g) return g }
+  if (mate) return `${mate.name} trained today. Your turn.`
+  if (d.kind === 'gym') { const g = gapLine(P, today); if (g) return g }
   const tip = (d.kind === 'run' || d.kind === 'walk') && d.runs[0]?.cat ? RUN_TIP[d.runs[0].cat] : KIND_TIP[d.kind]
   return `${what} ${tip || ''}`.trim()
 }

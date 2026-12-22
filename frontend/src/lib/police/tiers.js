@@ -12,6 +12,7 @@
 //           is gated on it while PASS_LIVE is false, and every member keeps everything until the
 //           owner switches payments on, here and with PASSES_LIVE on the server.
 
+import { isLite } from '../app-flavour.js'
 export const TIERS = ['guest', 'member', 'pass']
 
 /** The paid tier is switched off: no screen shows it, no feature needs it. */
@@ -98,6 +99,9 @@ export const TIER_CARDS = [
 
 /** The cards to show: guest and member now, the passes only once they are live. */
 export const shownTiers = (live = PASS_LIVE) => TIER_CARDS.filter(t => !t.id.startsWith('pass') || live)
+  .map(t => (t.id === 'guest' && !isLite() ? { ...t, gets: GUEST_GETS } : t))
+// BadgeFit's own list: the tests are the PCT Lite app's.
+const GUEST_GETS = ['The BadgeFit plan for beginners, ending on your test', 'Every coached run and gym workout', 'Kept on this phone only']
 
 /** One line for a locked feature, naming what unlocks it. */
 export function lockedLine(feature, live = PASS_LIVE) {

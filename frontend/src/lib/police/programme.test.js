@@ -13,10 +13,12 @@ describe('weekPlan', () => {
     expect(w.days.find(d => d.day === 0).kind).toBe('rest')
     expect(w.days.some(d => d.key === 'tempo')).toBe(false)
   })
-  it('re-tests the standards at the end of each phase', () => {
-    expect(weekPlan('beginner', 4).test).toBe(true)
-    expect(weekPlan('beginner', 5).test).toBe(false)
-    expect(weekPlan('beginner', 12).days.some(d => d.kind === 'test')).toBe(true)
+  it('BadgeFit keeps training at the end of each phase: the tests are PCT Lite\'s', () => {
+    for (const n of [4, 8, 12]) {
+      expect(weekPlan('beginner', n).test).toBe(false)
+      expect(weekPlan('beginner', n).days.some(d => d.kind === 'test')).toBe(false)
+      expect(weekPlan('beginner', n).days[5].key).toBe(weekPlan('beginner', n - 1).days[5].key)
+    }
   })
   it('moves through the rep ranges by phase', () => {
     expect(phaseOf('beginner', 1).range).toBe('12-15')
@@ -54,8 +56,8 @@ describe('beep focus', () => {
     expect(w.days.find(d => d.day === 0).key).toBe('walk')
     expect(buildPoliceProgramme('beginner', 1, { beepFocus: true }).routines.map(r => r.police)).toContain('vo2b')
   })
-  it('test weeks still re-test on Saturday', () => {
-    expect(weekPlan('beginner', 8, null, { beepFocus: true }).days.find(d => d.day === 6).kind).toBe('test')
+  it('keeps the second interval day in the last week of a phase', () => {
+    expect(weekPlan('beginner', 8, null, { beepFocus: true }).days.find(d => d.day === 6).key).toBe('vo2b')
   })
 })
 

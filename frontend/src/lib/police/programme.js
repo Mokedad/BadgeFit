@@ -9,6 +9,7 @@
 // buildPoliceProgramme turns a level into ordinary openGym routines (double progression over
 // the phase's rep range) and a 12-week programme over them (lib/programmes.js), so the plan
 // runs in the normal workout screen with history, progression and the watch.
+import { isLite } from '../app-flavour.js'
 import { uid } from '../format.js'
 import { BRAND } from './brand.js'
 import { estimateMinutes } from './meals.js'
@@ -368,13 +369,14 @@ export function weekPlan(level, week, age, opts = {}) {
     const at = days.findIndex(d => d.day === opts.testDow)
     const before = days.findIndex(d => d.day === (opts.testDow + 6) % 7)
     if (before >= 0 && before !== at) days[before] = { day: days[before].day, dayName: days[before].dayName, kind: 'rest', key: null, title: `Easy day before your ${name}`, details: ['Rest, or a 20 min easy walk or jog with a few strides', 'Sleep 8+ hours, carbs at dinner, lay out your gear'], recovery: ['Compression boots: 20 min'] }
-    days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: `${name} day`, details: ['Normal breakfast 3 hours before, water, caffeine only if you trained with it', 'Full warm-up 10-15 min, then trust your training', 'Afterwards: log your results in Tests'], recovery: [] }
+    days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: `${name} day`, details: ['Normal breakfast 3 hours before, water, caffeine only if you trained with it', 'Full warm-up 10-15 min, then trust your training', 'Afterwards: tell Hayden how it went'], recovery: [] }
     return finish(days, { lv, w, n, phase, test: true, final })
   }
-  if (test) {
+  // Re-testing the standards is PCT Lite's: in BadgeFit the Saturday stays the plan's own session.
+  if (test && isLite()) {
     days[5] = { ...days[5], kind: 'test', title: 'Test day: re-test all six standards', details: ['Warm up 10 min, then in this order with 5 min rest between: grip, push-ups, prone bridge, vertical jump, Illinois agility, beep test', 'Test conditions: strict form, and stop the moment it breaks', 'Log every result in the Tests tab'], recovery: ['If you have one: sauna, 15-20 min'] }
   }
-  return finish(days, { lv, w, n, phase, test, final })
+  return finish(days, { lv, w, n, phase, test: test && isLite(), final })
 }
 
 const lengthOf = L => { const x = Math.round(Number(L)); return x >= 1 ? x : WEEKS }
@@ -416,8 +418,8 @@ function academyWeek(lv, n, w, age, opts) {
     days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: 'Academy starts', details: ['Good luck. You trained for this', 'Keep training with BadgeFit around the Academy timetable'] }
     return finish(days, { lv, w, n, phase, test: true, final, track: 'academy' })
   }
-  if (test) days[5] = { ...days[5], kind: 'test', key: null, title: 'Test day: keep all six standards', details: ['Warm up 10 min, then with 5 min rest between: grip, push-ups, prone bridge, vertical jump, Illinois agility, beep test', 'Grip goal for the Academy: 35 kg each hand'] }
-  return finish(days, { lv, w, n, phase, test, final, track: 'academy' })
+  if (test && isLite()) days[5] = { ...days[5], kind: 'test', key: null, title: 'Test day: keep all six standards', details: ['Warm up 10 min, then with 5 min rest between: grip, push-ups, prone bridge, vertical jump, Illinois agility, beep test', 'Grip goal for the Academy: 35 kg each hand'] }
+  return finish(days, { lv, w, n, phase, test: test && isLite(), final, track: 'academy' })
 }
 
 /** A week of the no-gym Academy plan: Monday, Wednesday (from the coach's week 6) and Friday. */

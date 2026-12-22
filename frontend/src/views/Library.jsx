@@ -5,6 +5,8 @@ import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { todayISO } from '../lib/format.js'
 import { dailyShuffle } from '../lib/police/shuffle.js'
 import { RUNS, CATEGORIES, runMinutes } from '../lib/police/runs.js'
+import { isLite } from '../lib/app-flavour.js'
+import { DRAWN } from '../lib/drawn.js'
 import '../police.css'
 import { useUI } from '../store/useUI.js'
 import { useNavigate } from 'react-router-dom'
@@ -96,12 +98,14 @@ export default function Library() {
     </div>
   }
 
+  // BadgeFit: always tiles, as in its exercise picker.
+  const bf = !!S.police?.level && !isLite()
   return <>
-    <div className="hdr lib-hdr">{S.police?.start && <button className="calm-back" data-back="/police?tab=more" onClick={() => nav('/police?tab=more', { replace: true })} aria-label="Back to More"><Icon name="chevronLeft" /></button>}<div><h1>{t('Exercises')}</h1></div>
+    <div className="hdr lib-hdr">{S.police?.start && <button className="calm-back" data-back="/police?tab=me" onClick={() => nav('/police?tab=me', { replace: true })} aria-label="Back to Me"><Icon name="chevronLeft" /></button>}<div><h1>{t('Exercises')}</h1></div>
       <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>{t('By muscle')}</Button>
       <div className="sub lib-count">{ownCount
         ? tn('{1} animated exercises + 1 of your own', '{1} animated exercises + {0} of your own', ownCount, EXDB.length)
-        : t('{0} exercises with animations', EXDB.length)}</div>
+        : DRAWN ? `${EXDB.length} exercises` : t('{0} exercises with animations', EXDB.length)}</div>
     </div>
     {/* BadgeFit: running sits with the exercises. A tap starts that guided run. */}
     {!q.trim() && !bp && <div className="lib-runs">
@@ -113,7 +117,7 @@ export default function Library() {
       <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
       {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
       {q && <button className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
-      <ExerciseViewToggle /></div>
+      {!bf && <ExerciseViewToggle />}</div>
     {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
       <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />
       {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}
@@ -137,7 +141,7 @@ export default function Library() {
       {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on ichip' : '')} aria-pressed={bp === b}
         onClick={() => { setBp(bp === b ? '' : b); setShown(40) }}>{t(b)}{bp === b && <Icon name="xmark" />}</button>)}
     </div>
-    <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
+    <div className={'list' + (bf || S.exerciseView === 'cards' ? ' ex-grid' : '')}>
       <div className="item ex-new" data-tour="lib-new" {...tappable(() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim()))}>
         <div className="thumb thumb-x"><Icon name="plusCircle" /></div>
         <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, and a photo or video if you like')}</div></div><Icon name="plus" className="chev" />

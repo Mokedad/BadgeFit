@@ -2,8 +2,9 @@
 //
 // Kit: each piece of Hayden's gear comes from one real milestone, in the order people reach them.
 // The first comes with the first session, so a new member earns something on day one (an early,
-// certain win); the next within a week (the habit forming); then a standard at the pass mark
-// (competence); a month on plan; all six at the mark; the PCT passed; the Academy. Nothing is
+// certain win); the next within a week (the habit forming); then five runs; a month on plan; two
+// months; the test passed; the Academy. A standard at the pass mark (tested here before the tests
+// moved to PCT Lite, or there on the same account) still earns the bolt, and all of them the badge. Nothing is
 // earned for opening the app, and nothing is ever taken back.
 //
 // Commendations: every real personal best, and the beep test's level clubs (the Level 7 club is
@@ -11,12 +12,14 @@
 import { stripesOf } from './road.js'
 import { readiness, scoreOf, standardById, parseBeep, fmtResult, DEFAULT_BEEP_TARGET } from './standards.js'
 
+export const KIT_RUNS = 5, KIT_WEEKS = 8
+
 export const KIT = [
   { id: 'headband', name: 'Headband', how: 'Your first session' },
   { id: 'whistle', name: 'Whistle', how: 'A full week on plan' },
-  { id: 'bolt', name: 'Bolt', how: 'A standard at the pass mark' },
+  { id: 'bolt', name: 'Bolt', how: 'Five runs done' },
   { id: 'stripes', name: 'Stripes', how: 'Four weeks on plan' },
-  { id: 'badge', name: 'Badge', how: 'All six at the pass mark' },
+  { id: 'badge', name: 'Badge', how: 'Eight weeks on plan' },
   { id: 'cap', name: 'Cap', how: 'You passed' },
   { id: 'medal', name: 'Medal', how: 'Your first Academy week' },
 ]
@@ -32,9 +35,9 @@ export function kitOf(S, today) {
   const got = {
     headband: (S?.workouts || []).length > 0,
     whistle: stripes >= 1,
-    bolt: ready.passed > 0,
+    bolt: ready.passed > 0 || (P.runLog || []).length >= KIT_RUNS,
     stripes: stripes >= 4,
-    badge: ready.passed === ready.total,
+    badge: ready.passed === ready.total || stripes >= KIT_WEEKS,
     cap: passed,
     medal: !!academyWeek || !!P.academy,
   }

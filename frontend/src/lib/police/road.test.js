@@ -131,14 +131,17 @@ describe("Hayden's lines", () => {
     expect(musterLine(s, '2026-12-20')).toBe('PCT today. Warm up ten minutes, then go.')
     for (const d of ['2026-12-01', '2026-12-06', '2026-12-16', '2026-12-19', '2026-12-20']) expect(short(musterLine(s, d))).toBe(true)
   })
-  it('a crewmate who trained today is named, with what they did', () => {
+  it('a crewmate who trained today is named', () => {
     const s = fresh()
     trained(s, '2026-11-27', [])
-    expect(musterLine(s, '2026-12-01', { crew: [{ name: 'Tom', today: true, title: 'Hill repeats' }] })).toBe('Tom did hill repeats. Your turn.')
+    expect(musterLine(s, '2026-12-01', { crew: [{ name: 'Tom', today: true, title: 'Hill repeats' }] })).toBe('Tom trained today. Your turn.')
   })
   it('the gap to the pass mark, in real numbers', () => {
     expect(gapLine({ results: [{ id: 'pushups', v: 22, at: '2026-11-30' }] })).toBe('22 push-ups. Three to go.')
     expect(gapLine({ results: [{ id: 'pushups', v: 30, at: '2026-11-30' }] })).toBe('')
+    // A result from months ago is not where they are now.
+    expect(gapLine({ results: [{ id: 'pushups', v: 22, at: '2026-11-30' }] }, '2026-12-10')).toBe('22 push-ups. Three to go.')
+    expect(gapLine({ results: [{ id: 'pushups', v: 22, at: '2026-08-30' }] }, '2026-12-10')).toBe('')
   })
   it('the Done line says what comes next', () => {
     const s = fresh()

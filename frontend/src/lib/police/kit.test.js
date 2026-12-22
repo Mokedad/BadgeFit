@@ -11,6 +11,11 @@ describe('kit', () => {
     expect(gearOf(after, '2026-11-27')).toEqual(['headband'])
     expect(newKit(S, after, '2026-11-27').map(k => k.id)).toEqual(['headband'])
   })
+  it('five runs earn the bolt, with no test taken', () => {
+    const runs = n => ({ police: { runLog: Array.from({ length: n }, (_, i) => ({ id: 'r' + i, at: '2026-11-0' + (i + 1), min: 20 })) }, workouts: [W('2026-11-01')] })
+    expect(gearOf(runs(4), '2026-11-10')).not.toContain('bolt')
+    expect(gearOf(runs(5), '2026-11-10')).toContain('bolt')
+  })
   it('a standard at the pass mark earns the bolt; all six, the badge; passing, the cap', () => {
     const results = [
       { id: 'grip', v: { left: 34, right: 33 }, at: '2026-11-01' }, { id: 'bridge', v: 95, at: '2026-11-01' }, { id: 'jump', v: 41, at: '2026-11-01' },

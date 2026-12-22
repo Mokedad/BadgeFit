@@ -8,7 +8,7 @@
 import { todayNow } from '../lib/police/today-now.js'
 import { CHIRP_LEVELS, beepVolume, beep } from '../lib/police/bot-voice.js'
 import { iconFor } from '../lib/police/emoji-icon.js'
-import { HaydenMark } from '../components/HaydenBot.jsx'
+import HaydenBot, { HaydenMark } from '../components/HaydenBot.jsx'
 import { exerciseNameFor } from '../lib/i18n-core.js'
 import { EXIDX } from '../lib/exercises.js'
 import { seenPatch, comfort } from '../lib/police/first-steps.js'
@@ -34,7 +34,7 @@ import { LEVELS, PHASES, ACADEMY_PHASES, WEEKS, WARMUP, zone2, startForTest, day
 import { DIETS, PRINCIPLES, RECOVERY, DISCLAIMER, SUPPLEMENTS, macroTargets, proteinFor, proteinTable, creatineFor } from '../lib/police/nutrition.js'
 import { RUN_CARE, RUN_CARE_INTRO, findCare } from '../lib/police/run-care.js'
 import { addMeal, removeMeal, dayTotals, lastDays, quickMeals, bodyProgress } from '../lib/police/meals.js'
-import { bwSheet, startFlow, confirmSheet } from '../sheets.jsx'
+import { bwSheet, startFlow, confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
 import { deleteRoutine } from '../lib/routines.js'
 import { installPlanIn } from '../lib/police/install-plan.js'
 import { briefing, setLine } from '../lib/police/jarvis.js'
@@ -71,6 +71,9 @@ import Welcome from '../components/Welcome.jsx'
 import '../police.css'
 import { isLite, pctNoSave } from '../lib/app-flavour.js'
 import MePage from '../components/MePage.jsx'
+import RunShape from '../components/RunShape.jsx'
+import { Hero, HeroNums, TileGrid, Tile, FoldTile } from '../components/Tiles.jsx'
+import { yourLifts } from '../lib/police/lifts.js'
 
 // The lean hub: the workout of the day, the plan to the test, and in the PCT Lite app the test
 // itself (lib/app-flavour.js isLite; BadgeFit has none of it). The rest is kept under More, one
@@ -122,7 +125,7 @@ function Today({ S, user, P, setTab, startRun, openTest }) {
   const dow = new Date().getDay()
   const plan = P.level && week ? weekPlan(P.level, week, P.age, planOptsOf(P)) : null
   const day = plan?.days.find(d => d.day === dow)
-  const lines = useMemo(() => briefing({ name: P.name || user?.name, hour: new Date().getHours(), week, total: pw.last, final: pw.final, testName, day, ready, after: pw.after, seed: Number(todayISO().replace(/-/g, '')) }),
+  const lines = useMemo(() => briefing({ name: P.name || user?.name, hour: new Date().getHours(), week, total: pw.last, final: pw.final, testName, day, ready: isLite() || (P.results || []).length ? ready : null, after: pw.after, seed: Number(todayISO().replace(/-/g, '')) }),
     [P.name, user?.name, week, pw.last, pw.final, day, pw.after, ready.passed, ready.weakest?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fresh = !P.level || !P.start
@@ -604,6 +607,36 @@ function RunTab({ S, P, startRun }) {
   const shown = cat || todayRun?.cat || CATEGORIES[0].id
   const list = shown === 'all' ? RUNS : RUNS.filter(r => r.cat === shown)
   const catOf = id => CATEGORIES.find(c => c.id === id)
+  const km = Math.round(done.reduce((a, r) => a + (Number(r.km) || 0), 0) * 10) / 10
+  const recent = (P.runLog || []).slice(-8).reverse()
+  const day = iso => new Date(String(iso).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })
+  // BadgeFit: today's run and the week on top, then every run as a tile with its shape.
+  if (!isLite()) return <div className="tl-page">
+    <Hero k={ranToday ? 'Done today' : todayRun ? "Today's run" : 'This week'}
+      title={ranToday ? ranName(ranToday) : todayRun ? todayRun.name : done.length ? 'Runs so far' : 'No run today'}
+      sub={ranToday ? `${ranToday.min} min${ranToday.km ? ` · ${ranToday.km} km` : ''}` : todayRun ? `${runMinutes(todayRun)} min` : 'Pick one below if your legs feel good.'}
+      onGo={todayRun && !ranToday ? () => startRun(todayRun) : null} goLabel={todayRun ? `Start ${todayRun.name}` : 'Start'} done={!!ranToday}>
+      {todayRun && !ranToday && <RunShape run={todayRun} h={40} className="tl-shape" />}
+      <HeroNums items={[{ v: done.length, k: done.length === 1 ? 'run this week' : 'runs this week' }, { v: done.reduce((a, r) => a + (r.min || 0), 0), k: 'minutes' }, { v: km, k: 'km' }]} />
+    </Hero>
+    <PickRow label="Run type">
+      {CATEGORIES.map(c => <RoundPick key={c.id} icon={CAT_ICON[c.id]} label={c.name} on={shown === c.id} onClick={() => setCat(c.id)} />)}
+      <RoundPick icon="grid" label="All" on={shown === 'all'} onClick={() => setCat('all')} />
+    </PickRow>
+    <TileGrid label="Runs">
+      {list.map(r => <button key={r.id} type="button" className="tl tl-run" onClick={() => startRun(r)} aria-label={`${r.name}, ${runMinutes(r)} minutes`}>
+        <span className="tl-t">{r.name}</span>
+        {r.segments.length > 1 ? <RunShape run={r} h={34} className="tl-rs" /> : <span className="tl-rs one" aria-hidden="true"><i /></span>}
+        <span className="tl-v"><b>{runMinutes(r)}</b><small>min{r.km ? ` · ${r.km}` : ''}</small></span>
+      </button>)}
+    </TileGrid>
+    <TileGrid label="More">
+      <FoldTile icon="speaker" title="Music" note="Spotify while you run"><MusicBar /></FoldTile>
+      {recent.length > 0 && <FoldTile icon="history" title="Recent runs" note={day(recent[0].at)}>
+        <TileGrid label="Recent runs">{recent.map(r => <div key={r.id} className="tl still"><span className="tl-t">{ranName(r)}</span><span className="tl-v"><b>{r.min}</b><small>min{r.km ? ` · ${r.km} km` : ''}</small></span><span className="tl-n">{day(r.at)}{r.rpe ? ` · effort ${r.rpe}/10` : ''}</span></div>)}</TileGrid>
+      </FoldTile>}
+    </TileGrid>
+  </div>
   return <>
     {todayRun && <div className="card pf-todayrun">
       <span className="pf-sub">Today's run</span>
@@ -764,6 +797,30 @@ function Strength({ S, P }) {
   const level = guest ? 'beginner' : P.level || 'beginner'
   const pw = planWeekOf(P, todayISO())
   const now = P.start && pw.week ? phaseOf(level, pw.tw || pw.week, P.track) : null
+  const lifts = useMemo(() => yourLifts(S), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
+  const unit = S.unit === 'lb' ? 'lb' : 'kg'
+  const phases = (P.track === 'academy' ? ACADEMY_PHASES : PHASES)[level]
+  const calcStart = now && rangeById(now.range)?.id === now.range ? now.range : null
+  // BadgeFit: the phase on top, the lifts you do most as tiles, then the three things to look up.
+  if (!isLite()) return <div className="tl-page">
+    <Hero k={now ? `Phase ${now.n} of ${phases.length}` : 'Lifting'} title={now ? `${now.range} reps` : 'Pick your range'} sub={now ? now.focus : 'Your plan sets the reps for each phase.'}>
+      {now && <span className="tl-steps3">{phases.map(p => <i key={p.n} className={p.n < now.n ? 'done' : p.n === now.n ? 'on' : ''}><b>{p.range}</b><small>weeks {p.weeks[0]}-{p.weeks[1]}</small></i>)}</span>}
+    </Hero>
+    {lifts.length ? <><h3 className="tl-sec">Your lifts</h3>
+      <TileGrid label="Your lifts">{lifts.map(x => EXIDX[x.id] && <Tile key={x.id} className="lift" pic={<Thumb ex={EXIDX[x.id]} />} title={exerciseNameFor(EXIDX[x.id])} value={x.w} unit={`${unit} × ${x.r}`}
+        note={x.up > 0 ? <span className="tl-up"><Icon name="arrowUp" />{x.up} {unit}</span> : `${x.n} ${x.n === 1 ? 'session' : 'sessions'}`} onClick={() => exerciseDetailSheet(EXIDX[x.id])} />)}</TileGrid></>
+      : <div className="tl-empty"><HaydenBot size={96} act="lift" /><p>Your lifts show here after your first gym session.</p></div>}
+    <h3 className="tl-sec">Look it up</h3>
+    <TileGrid three label="Look it up">
+      <FoldTile icon="calculator" title="Next weight" note="Up, stay or down"><Reps S={S} start={calcStart} /></FoldTile>
+      <FoldTile icon="steps" title="The phases" note={`${phases.length} of them`}>{phases.map(p => <div key={p.n} className={'tl-row' + (now?.n === p.n ? ' on' : '')}><b>{p.range} reps</b><small>Weeks {p.weeks[0]}-{p.weeks[1]}</small><p>{p.focus}</p></div>)}</FoldTile>
+      <FoldTile icon="stretch" title="Warm-up" note="And cool-down">
+        <p>4 rounds, 30 s each, 30 s rest after each round. Same again at the end.</p>
+        <ol className="tl-steps">{WARMUP.map((x, i) => <li key={i}>{x}</li>)}</ol>
+        <p>Can't do an exercise yet? Make it easier, never skip it: push-ups on knees, a smaller box, a lighter dumbbell.</p>
+      </FoldTile>
+    </TileGrid>
+  </div>
   return <>
     {now && <div className="card">
       <div className="row between"><h3>Where you are</h3><span className="pf-chip">Phase {now.n}</span></div>
@@ -959,9 +1016,27 @@ function CareItem({ it, open }) {
   </details>
 }
 
+const CARE_ICON = { 'Overuse and biomechanical stress': 'legs', 'Feet and nails': 'footprints', Chafing: 'cloud', 'Sudden muscle and joint injuries': 'bolt', 'Whole body': 'figureRun' }
+
 function Care() {
   const [q, setQ] = useState('')
   const hits = findCare(q)
+  // BadgeFit: ask in your own words, or tap the kind of ache.
+  if (!isLite()) return <div className="tl-page">
+    <section className="tl-hero care">
+      <div className="tl-hm"><span className="tl-hk">Hayden on aches and pains</span><h2>What is bothering you?</h2></div>
+      <span className="tl-hayden" aria-hidden="true"><HaydenBot size={84} head /></span>
+      <div className="tl-hb"><TextField value={q} placeholder="e.g. my shins hurt after running" aria-label="What is bothering you?" onChange={e => setQ(e.target.value)} />
+        {q && !hits.length && <p>Nothing matched. Try one word: shin, heel, knee, ankle, chafe, stitch, tired.</p>}</div>
+    </section>
+    {hits.length > 0 && <div className="tl-hits">{hits.map(it => <CareItem key={it.id} it={it} open />)}</div>}
+    {!q && <TileGrid label="Aches and pains">
+      {RUN_CARE.map(g => <FoldTile key={g.group} icon={CARE_ICON[g.group] || 'heart'} title={g.group} note={`${g.items.length} covered`}>{g.items.map(it => <CareItem key={it.id} it={it} />)}</FoldTile>)}
+    </TileGrid>}
+    <p className="pf-sub pf-pad">{RUN_CARE_INTRO}</p>
+    <p className="tl-000"><Icon name="warning" /><span>Chest pain, fainting, confusion, or no more sweat in the heat: stop and call <b>000</b>.</span></p>
+    <p className="pf-sub pf-pad">General information, not a diagnosis.</p>
+  </div>
   return <>
     <div className="card pf-jarvis">
       <div className="pf-jarvis-h"><HaydenMark /><b>{BRAND.coach}</b><span className="pf-sub">on aches and pains</span></div>
@@ -998,15 +1073,14 @@ function Food({ S, P }) {
   const [weight, setWeight] = useState(P.weightKg ?? (kg ? Math.round(kg) : 80))
   const [goal, setGoal] = useState(P.goal || 'lose')
   const m = macroTargets({ weightKg: weight, goal, activity: 'high', heightCm: P.heightCm, age: P.age, sex: P.sex })
-  return <>
-    {/* The one rule to start with; the detail and the eating plans fold away underneath. */}
-    <div className="card pf-plate">
+  const cre = creatineFor(weight), meals = mealSettings(P.mealReminders), unitOf = S.unit === 'lb' ? 'lb' : 'kg'
+  const body = bodyProgress(S.bodyweight, { startISO: P.start, startWeight: P.startWeight, goal: S.targetW })
+  const plate = <div className="card pf-plate">
       <h3>Start simple: the plate</h3>
       <div className="pf-plate-row" aria-hidden="true"><span className="p1">Veg<small>half</small></span><span className="p2">Protein<small>a palm</small></span><span className="p3">Carbs<small>a fist</small></span></div>
       <p className="pf-sub">Every main meal: half the plate vegetables, a palm of protein (meat, fish, eggs, tofu), a fist of carbs (rice, potato, pasta). Water with it. Do that most days and you are 80% there.</p>
     </div>
-    <Fold id="body" title="Body" open><BodyCard S={S} P={P} /></Fold>
-    <Fold id="targets" title="Daily targets"><div className="card">
+  const targets = <div className="card">
       <div className="pf-2">
         <label>Body weight (kg)<NumberField value={weight} onChange={x => { setWeight(x); setP({ weightKg: x }) }} /></label>
         <label>Height (cm)<NumberField value={P.heightCm ?? null} nullable decimal={false} onChange={x => setP({ heightCm: x })} /></label>
@@ -1022,27 +1096,59 @@ function Food({ S, P }) {
         <div><i aria-hidden="true"><Icon name="cloud" /></i><b>{m.water} L</b><span>water</span></div>
       </div>}
       <p className="pf-sub">{m?.method === 'mifflin' ? `Maintenance about ${m.maintenance} kcal for 6-7 sessions a week; fat loss is 500 under it.` : 'Add your height and age for a much better estimate.'} Check the weekly average of your weigh-ins and adjust by 100-200 kcal.</p>
-    </div></Fold>
-    <Fold id="remind" title="Meal reminders"><MealReminders S={S} P={P} /></Fold>
-    <Fold id="protein" title="Protein for your weight"><ProteinCard weight={weight} /></Fold>
-    <Fold id="creatine" title="Creatine"><CreatineCard weight={weight} /></Fold>
-    <details className="card pf-diet">
-      <summary><b>Supplements</b> <span className="pf-chip">What actually works</span></summary>
+    </div>
+  const supps = <>
       <p className="pf-sub">Food first: supplements fill gaps. Police applicants are drug tested, so only buy batch-tested products (look for Informed Sport).</p>
       {SUPPLEMENTS.map(x => <div key={x.id} className="pf-supp">
         <div className="row between"><b>{x.name}</b><span className={'pf-chip ev-' + x.evidence}>{x.evidence === 'strong' ? 'Strong evidence' : x.evidence === 'good' ? 'Good evidence' : 'Some evidence'}</span></div>
         <p className="pf-sub"><b>Dose:</b> {x.dose}</p>
         <p className="pf-sub">{x.why}</p>
       </div>)}
-    </details>
-    <Fold id="diets" title={P.diet ? `Eating plans · ${DIETS.find(d => d.id === P.diet)?.name || ''}` : 'Eating plans, if you want more detail'}>{DIETS.map(d => <details key={d.id} className="card pf-diet" open={P.diet === d.id}>
+  </>
+  const diets = <>{DIETS.map(d => <details key={d.id} className="card pf-diet" open={P.diet === d.id}>
       <summary><b>{d.name}</b> <span className="pf-chip">{d.tag}</span></summary>
       <p className="pf-sub">{d.who}</p>
       <h4>How it works</h4><ul>{d.how.map((x, i) => <li key={i}>{x}</li>)}</ul>
       <h4>A day of eating</h4><ul>{d.day.map((x, i) => <li key={i}>{x}</li>)}</ul>
       {d.variants && <><h4>Other options</h4><ul>{d.variants.map((x, i) => <li key={i}>{x}</li>)}</ul></>}
       <Button size="sm" variant={P.diet === d.id ? 'primary' : 'plain'} onClick={() => setP({ diet: d.id })}>{P.diet === d.id ? 'My plan' : 'Follow this plan'}</Button>
-    </details>)}</Fold>
+    </details>)}</>
+  // BadgeFit: the plate on top, then your numbers as tiles; a tap opens the rest.
+  if (!isLite()) return <div className="tl-page">
+    <section className="tl-hero plate">
+      <div className="tl-hm"><span className="tl-hk">Every main meal</span><h2>Build this plate</h2></div>
+      <svg className="tl-plate" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" className="rim" /><path d="M58 12a48 48 0 0 0 0 96z" className="veg" /><path d="M62 12a48 48 0 0 1 48 46H62z" className="pro" /><path d="M62 62h48a48 48 0 0 1-48 46z" className="carb" /></svg>
+      <ul className="tl-key"><li className="veg"><b>Half vegetables</b></li><li className="pro"><b>A palm of protein</b><small>meat, fish, eggs, tofu</small></li><li className="carb"><b>A fist of carbs</b><small>rice, potato, pasta</small></li></ul>
+    </section>
+    <TileGrid label="Your numbers">
+      <FoldTile icon="scale" title="Weight" value={body ? body.now : 'Add'} unit={body ? unitOf : 'your weight'} note={body?.change ? `${body.change > 0 ? '+' : ''}${body.change} since the start` : 'Same time, most mornings'}><BodyCard S={S} P={P} /></FoldTile>
+      <FoldTile icon="target" title="Daily target" value={m ? m.kcal : 'Set'} unit={m ? 'kcal' : 'your numbers'} note={goal === 'lose' ? 'To lose fat' : goal === 'gain' ? 'To gain' : 'To recomp'}>{targets}</FoldTile>
+      <FoldTile icon="arm" title="Protein" value={m ? m.protein : null} unit="g a day" note={`For ${weight} kg`}><ProteinCard weight={weight} /></FoldTile>
+      <FoldTile icon="bell" title="Meal reminders" value={meals.on ? 'On' : 'Off'} note={meals.on ? 'A nudge at each meal' : 'Tap to turn on'}><MealReminders S={S} P={P} /></FoldTile>
+    </TileGrid>
+    <h3 className="tl-sec">Look it up</h3>
+    <TileGrid three label="Look it up">
+      <FoldTile icon="clipboard" title="Eating plans" note={DIETS.find(d => d.id === P.diet)?.name || 'Pick one'}>{diets}</FoldTile>
+      <FoldTile icon="bolt" title="Creatine" note={cre ? `${cre.maintenance} g a day` : null}><CreatineCard weight={weight} /></FoldTile>
+      <FoldTile icon="shield" title="Supplements" note="What works">{supps}</FoldTile>
+      <FoldTile icon="check" title="The rules" note={`${PRINCIPLES.length} of them`}><ol className="tl-steps">{PRINCIPLES.map((x, i) => <li key={i}>{x}</li>)}</ol></FoldTile>
+      <FoldTile icon="moon" title="Recovery" note="Sleep and rest">{RECOVERY.map(r => <div key={r.id} className="tl-row"><b>{r.name}</b><p>{r.how}</p></div>)}</FoldTile>
+    </TileGrid>
+    <p className="pf-sub pf-pad">{DISCLAIMER}</p>
+  </div>
+  return <>
+    {/* The one rule to start with; the detail and the eating plans fold away underneath. */}
+    {plate}
+    <Fold id="body" title="Body" open><BodyCard S={S} P={P} /></Fold>
+    <Fold id="targets" title="Daily targets">{targets}</Fold>
+    <Fold id="remind" title="Meal reminders"><MealReminders S={S} P={P} /></Fold>
+    <Fold id="protein" title="Protein for your weight"><ProteinCard weight={weight} /></Fold>
+    <Fold id="creatine" title="Creatine"><CreatineCard weight={weight} /></Fold>
+    <details className="card pf-diet">
+      <summary><b>Supplements</b> <span className="pf-chip">What actually works</span></summary>
+      {supps}
+    </details>
+    <Fold id="diets" title={P.diet ? `Eating plans · ${DIETS.find(d => d.id === P.diet)?.name || ''}` : 'Eating plans, if you want more detail'}>{diets}</Fold>
     <Fold id="rules" title="The rules every plan follows"><div className="card"><ol>{PRINCIPLES.map((x, i) => <li key={i}>{x}</li>)}</ol></div></Fold>
     <Fold id="recovery" title="Recovery"><div className="card">{RECOVERY.map(r => <p key={r.id} className="pf-sub"><b>{r.name}.</b> {r.how}</p>)}</div></Fold>
     <p className="pf-sub pf-pad">{DISCLAIMER}</p>
@@ -1060,9 +1166,13 @@ export default function PoliceFit() {
   // when the store changes, and a link can open a tab directly.
   const [params, setParams] = useSearchParams()
   // BadgeFit has no tests page: an old link or notification to it opens Me.
-  const asked = params.get('tab') === 'tests' && !isLite() ? 'me' : params.get('tab')
+  // Nor a More list or a separate Today page: with a plan, both are Me.
+  const mine = !isLite() && !!S.police?.start
+  const asked = (params.get('tab') === 'tests' && !isLite()) || (mine && ['more', 'today', null].includes(params.get('tab'))) ? 'me' : params.get('tab')
   const tab = ALL_TABS.some(x => x.value === asked) ? asked : 'today'
   const setTab = v => setParams(v === 'today' ? {} : { tab: v }, { replace: true })
+  // Each of BadgeFit's pages opens at its top, not where the last one was scrolled to.
+  useEffect(() => { if (!isLite()) window.scrollTo(0, 0) }, [tab])
   const setP = usePolice()
   // With a plan set up the hub wears the calm look: one title, the one bar, no tabs of its own.
   const lite = isLite()

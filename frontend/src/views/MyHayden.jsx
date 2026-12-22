@@ -31,7 +31,7 @@ export default function MyHayden() {
   const showOff = () => shareWin(`My Hayden has earned the ${list(earned.map(i => i.name.toLowerCase()))}. Training for the badge.`, 'win', `hayden:${earned.length}`)
   return <div className="narrow mh">
     <div className="mh-top">
-      <button type="button" className="iconbtn" aria-label="Back" data-back="/police?tab=more" onClick={() => nav(-1)}><Icon name="chevronLeft" /></button>
+      <button type="button" className="iconbtn" aria-label="Back" data-back="/police?tab=me" onClick={() => nav(-1)}><Icon name="chevronLeft" /></button>
       <h1>My Hayden</h1>
       {!guest && earned.length > 0 ? <button type="button" className="mh-pill" onClick={showOff}><Icon name="share" /> Show off</button> : <span />}
     </div>
@@ -44,7 +44,7 @@ export default function MyHayden() {
       </div>
       : <div className="mh-cols" role="radiogroup" aria-label="Hayden's colour">
         {LINE_COLOURS.map(c => <button key={c} type="button" role="radio" aria-checked={c === colour} aria-label={COLOUR_NAMES[c] || c}
-          className={'mh-col' + (c === colour ? ' on' : '')} onClick={() => pick(c)}><HaydenBot size={34} head line={c} gear={[]} /></button>)}
+          className={'mh-col' + (c === colour ? ' on' : '')} onClick={() => pick(c)}><HaydenBot size={34} head line={c} gear={['headband']} /></button>)}
       </div>}
     <h2 className="mh-h">Gear <small>{earned.length} of {shelf.length}</small></h2>
     <div className="mh-gear">

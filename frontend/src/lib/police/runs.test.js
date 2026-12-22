@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { RUNS, CATEGORIES, runById, runsIn, runMinutes, hrFor, runForDay, runsThisWeek } from './runs.js'
+import { RUNS, CATEGORIES, runById, runsIn, runMinutes, hrFor, runForDay, runsThisWeek, runParts } from './runs.js'
 import { weekPlan } from './programme.js'
 
 describe('run library', () => {
@@ -71,5 +71,21 @@ describe('walks', () => {
       expect(w.segments.every(s => s.sec > 0)).toBe(true)
       expect(runMinutes(w)).toBeGreaterThanOrEqual(20)
     }
+  })
+})
+
+describe('runParts', () => {
+  const parts = id => runParts(runById(id))
+  it('says a run in a few parts: warm up, the work, cool down', () => {
+    for (const r of RUNS) {
+      const p = runParts(r)
+      expect(p.length, r.id).toBeGreaterThan(0)
+      expect(p.length, r.id).toBeLessThanOrEqual(5)
+      for (const x of p) { expect(x.big, r.id).toBeTruthy(); expect(x.label, r.id).toBeTruthy() }
+    }
+  })
+  it('counts repeats as one part', () => {
+    const p = parts(RUNS.find(r => /4\u00d74|4x4/i.test(r.name)).id)
+    expect(p.some(x => x.kind === 'work' && /^4\u00d7/.test(x.big))).toBe(true)
   })
 })

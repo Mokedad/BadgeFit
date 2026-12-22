@@ -3596,6 +3596,16 @@ export function WorkoutRow({ w, onClick, tour }) {
   const st = useStore(s => s.S)
   const glyph = glyphOf((st.routines.find(r => r.id === w.routineId) || {}).emoji)
   const mediaN = workoutMediaCount(w)
+  // A run (BadgeFit): its minutes and distance; it has no sets and no kilos to show.
+  if (w.runLogId && st.police?.level && !isLite()) {
+    const set = w.entries?.[0]?.sets?.[0] || {}, run = (st.police.runLog || []).find(r => r.id === w.runLogId)
+    const km = Number(run?.km ?? set.km) || 0, min = Number(run?.min ?? set.min) || Math.round((w.end - w.start) / 60000)
+    return <div className="item" data-tour={tour} {...tappable(onClick)}>
+      <span className="lrow-i" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name="figureRun" /></span>
+      <div className="grow"><div className="tt">{w.name}</div><div className="ss">{[fmtDate(w.d, true), `${min} min`, km ? `${fmtNum(km)} km` : null].filter(Boolean).join(' · ')}</div></div>
+      <Icon name="chevronRight" className="chev" />
+    </div>
+  }
   return <div className="item" data-tour={tour} {...tappable(onClick)}>
     <span className="lrow-i" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={glyph} /></span>
     <div className="grow"><div className="tt">{w.name}</div>

@@ -8,6 +8,7 @@ import { MUSCLES, MUSCLE_NAME, musclesOf, loadOfWorkouts, muscleBalanceWindow } 
 import { weekStartOf } from '../lib/format.js'
 import { t, exerciseNameFor, exerciseNameClass, eqName } from '../lib/i18n.js'
 import BodyMap from './BodyMap.jsx'
+import { isLite } from '../lib/app-flavour.js'
 import '../police.css'
 import { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
@@ -27,6 +28,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, pickIcon = 'p
   // Effective work sets per muscle this week (lib/muscles.js), from finished workouts.
   const weekLoad = useMemo(() => loadOfWorkouts(muscleBalanceWindow(S.workouts, 7, Date.now(), undefined, weekStartOf(S))), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
   const trainedCount = MUSCLES.filter(m => (weekLoad[m] || 0) >= 1).length
+  const bf = !!S.police?.level && !isLite() // always tiles, as in the picker
   const [selected, setSelected] = useState(initial)
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
@@ -92,7 +94,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, pickIcon = 'p
         <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
         {narrowed && <span className="search-count" role="status" aria-label={exCount(exercises.length)}>{fmtNum(exercises.length)}</span>}
         {q && <button className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}
-      </div><ExerciseViewToggle /></div>
+      </div>{!bf && <ExerciseViewToggle />}</div>
       {/* Changing body part keeps the equipment filter (issue #71, same rule as Library): the
           eqOn fallback above drops it only for this view if the new body part has nothing under
           it, without forgetting the choice. "All" clears it, since it spans every body part. */}
@@ -105,7 +107,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, pickIcon = 'p
         <button className={'chip nocap' + (!eqOn ? ' on' : '')} onClick={() => { setEq(''); setShown(40) }}>{t('Any equipment')}</button>
         {eqOpts.map(x => <button key={x} className={'chip' + (eqOn === x ? ' on' : '')} onClick={() => { setEq(x); setShown(40) }}>{eqName(x)}</button>)}
       </div>}
-      <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
+      <div className={'list' + (bf || S.exerciseView === 'cards' ? ' ex-grid' : '')}>
         {exercises.slice(0, shown).map(e => {
           const best = bestWeightFor(S, e.id)
           const primary = musclesOf(e)[selected] === 1

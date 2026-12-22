@@ -1,5 +1,7 @@
 import { readiness } from '../lib/police/standards.js'
 import { runsThisWeek } from '../lib/police/runs.js'
+import { weekTally } from '../lib/police/road.js'
+import { isLite } from '../lib/app-flavour.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -873,7 +875,7 @@ export default function Stats() {
   </>
 
   return <>
-    <div className="hdr"><SeasonDeco spot="stats-hdr" />{S.police?.start && <button className="calm-back" data-back="/police?tab=more" onClick={() => nav('/police?tab=more', { replace: true })} aria-label="Back to More"><Icon name="chevronLeft" /></button>}<div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
+    <div className="hdr"><SeasonDeco spot="stats-hdr" />{S.police?.start && <button className="calm-back" data-back="/police?tab=me" onClick={() => nav('/police?tab=me', { replace: true })} aria-label="Back to Me"><Icon name="chevronLeft" /></button>}<div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
       <div className="row" style={{ gap: 8 }}>
         <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>
         <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button>
@@ -883,7 +885,13 @@ export default function Stats() {
         that jumps to them and follows the scroll. It is still one page: every card is where a
         scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
     {/* BadgeFit: what matters for the test comes first, the gym detail after it. */}
-    {S.police?.level && (() => { const rd = readiness(S.police.results, S.police.beepTarget); const wk = runsThisWeek(S.police.runLog, todayISO()); const tested = rd.rows.some(r => r.ev)
+    {S.police?.level && !isLite() && (() => { const wk = runsThisWeek(S.police.runLog, todayISO()), wt = weekTally(S, todayISO())
+      return <button type="button" className="card pf-statpct" onClick={() => nav('/police?tab=run')} aria-label="This week. Open runs">
+        <div><b>{Math.min(wt.done, wt.target)} of {wt.target}</b><span>sessions this week</span></div>
+        <div><b>{wk.length}</b><span>{wk.length === 1 ? 'run' : 'runs'}</span></div>
+        <div><b>{wk.reduce((a, r) => a + (r.min || 0), 0)}</b><span>minutes run</span></div>
+      </button> })()}
+    {S.police?.level && isLite() && (() => { const rd = readiness(S.police.results, S.police.beepTarget); const wk = runsThisWeek(S.police.runLog, todayISO()); const tested = rd.rows.some(r => r.ev)
       return <button type="button" className="card pf-statpct" onClick={() => nav('/police?tab=tests')}>
         <div><b>{tested ? `${rd.passed} of ${rd.rows.length}` : 'Not tested'}</b><span>{tested ? 'standards passing' : 'do Test day first'}</span></div>
         <div><b>{wk.length}</b><span>{wk.length === 1 ? 'run this week' : 'runs this week'}</span></div>

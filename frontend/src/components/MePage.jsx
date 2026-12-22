@@ -113,12 +113,11 @@ export default function MePage({ setTab, openDate, openHaydenSettings }) {
       {tool('flame', 'Food', () => setTab('food'))}
       {tool('heart', 'Care', () => setTab('care'))}
       {tool('magnifier', 'Exercises', () => nav('/library'))}
-      {tool('clipboard', 'Pocket guide', openGuide)}
+      {tool('clipboard', 'Test week', openGuide)}
       {tool('hayden', 'Hayden', openHaydenSettings)}
       {tool('badge', hasPledged(P) ? 'Pledged' : 'Pledge', openPledge)}
-      {v.tested && tool('medal', 'Test scores', () => sheet(SavedScores))}
+      {v.tested ? tool('medal', 'Test scores', () => sheet(SavedScores)) : tool('arm', 'Muscles', () => nav('/muscles'))}
       {hasLiteApp() && tool('target', 'PCT Lite', () => openPctLite())}
-      {tool('gear', 'Settings', () => nav('/settings'))}
     </div>
   </div>
 }

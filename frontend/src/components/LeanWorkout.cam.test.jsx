@@ -22,7 +22,7 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('../lib/exercises.js', () => ({ exOr: id => ({ id, n: m.name }) }))
 vi.mock('../lib/i18n.js', () => ({ exerciseNameFor: ex => ex.n, t: s => s }))
 vi.mock('../lib/history.js', () => ({ lastEntryFor: () => null, modeOf: () => 'reps', isBw: () => true }))
-vi.mock('./Media.jsx', () => ({ Thumb: () => null }))
+vi.mock('./Media.jsx', () => ({ default: () => null, Thumb: () => null }))
 vi.mock('./FormCoach.jsx', () => ({ default: ({ kind, onDone }) => <button data-testid="coach" data-kind={kind} onClick={() => onDone(12)} /> }))
 
 import LeanWorkout from './LeanWorkout.jsx'

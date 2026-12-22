@@ -21,6 +21,7 @@ import { countIn, actForRoutine } from './CountIn.jsx'
 import { reopenPatch } from '../lib/police/reopen.js'
 import { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
+import { isLite } from '../lib/app-flavour.js'
 import { swallowNextClick } from '../lib/swallow-click.js'
 import { useUI } from '../store/useUI.js'
 import { mondayOf, weekDays } from '../lib/police/week-edit.js'
@@ -213,6 +214,7 @@ export default function PlanDays({ first = null }) {
   }, { title: 'Add to ' + r.name }) }
   // A day opened as the big card: its pictures (hold to edit, drag to reorder, + to add), Start
   // today, and the swap button for the whole day. The same card in 3 days and in Week.
+  const startDay = d => () => (S.active ? (window.location.hash = '#/workout') : (d.gym.length ? countIn({ title: d.name, act: actForRoutine(d.gym[0]), onGo: () => startFlow(effectiveRoutineIds(S, today), { auto: true }) }) : startFlow(effectiveRoutineIds(S, today), { auto: true })))
   const card = iso => {
     const d = dayInfo(S, iso)
     const past = iso < today
@@ -228,9 +230,10 @@ export default function PlanDays({ first = null }) {
           ? <button type="button" className="pd-tick" onClick={() => reopen(iso)} aria-label="Done. Tap to train this again"><Icon name="check" /></button>
           : <span className="pd-tick" aria-label="Done"><Icon name="check" /></span>)
           : !past && <button className="calm-swap" onClick={() => dayOverrideSheet(iso)} aria-label="Change this day"><Icon name="swap" /></button>}
+        {iso === today && !d.trained && d.kind !== 'rest' && !isLite() && <button type="button" className="go-round" onClick={startDay(d)} aria-label={S.active ? 'Resume' : 'Start'}><Icon name="play" /></button>}
       </div>
       {/* Today, still to do: start it right here (a run is counted in by Hayden, components/CountIn.jsx). */}
-      {iso === today && !d.trained && d.kind !== 'rest' && <button type="button" className="pf-go pd-go" onClick={() => (S.active ? (window.location.hash = '#/workout') : (d.gym.length ? countIn({ title: d.name, act: actForRoutine(d.gym[0]), onGo: () => startFlow(effectiveRoutineIds(S, today), { auto: true }) }) : startFlow(effectiveRoutineIds(S, today), { auto: true })))}>{S.active ? 'Resume' : 'Start'}</button>}
+      {iso === today && !d.trained && d.kind !== 'rest' && isLite() && <button type="button" className="pf-go pd-go" onClick={startDay(d)}>{S.active ? 'Resume' : 'Start'}</button>}
       {d.gym.length > 0 && d.runs.length > 0 && EXIDX[RUN_PIC] && <div className="pd-run sm"><Thumb ex={EXIDX[RUN_PIC]} /></div>}
       {d.gym.map(r => <div key={r.id} className="pf-pics">
         {r.ex.map((e, i) => { const ex = EXIDX[e.id]; return ex ? <Pic key={e.id + i} idx={i} ex={ex} onHold={() => !past && hold(r, i, ex)} onMove={past ? null : (from, to) => reorder(r, from, to)} /> : null })}

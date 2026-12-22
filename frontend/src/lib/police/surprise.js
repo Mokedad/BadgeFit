@@ -9,8 +9,8 @@ export const GEAR_NAMES = {
   badge: 'Badge', cap: 'Cap', medal: 'Medal',
 }
 export const GEAR_WHY = {
-  headband: 'For your first session.', whistle: 'For a full week on plan.', bolt: 'For a standard at the pass mark.',
-  stripes: 'For four weeks on plan.', badge: 'For all six at the pass mark.', cap: 'For passing.', medal: 'For your first Academy week.',
+  headband: 'For your first session.', whistle: 'For a full week on plan.', bolt: 'For five runs done.',
+  stripes: 'For four weeks on plan.', badge: 'For eight weeks on plan.', cap: 'For passing.', medal: 'For your first Academy week.',
 }
 
 export const MILESTONES = [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500]

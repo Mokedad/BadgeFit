@@ -3,10 +3,13 @@
 // screens between Home, Plan, Stats and Exercises. The screen edges are left to the back swipe
 // (lib/edge-swipe-back.js), and anything that moves sideways itself (a swipe row, a slider, a
 // chart you can scroll, a sheet) keeps its own gesture.
+import { isLite } from './app-flavour.js'
 
 export const APP_TABS = ['/home', '/plan', '/stats', '/library']
 export const HUB_TABS = ['today', 'plan', 'tests', 'more']
-export const CALM_TABS = [{ path: '/home', tab: null }, { path: '/police', tab: 'plan' }, { path: '/community', tab: null }, { path: '/police', tab: 'more' }]
+export const CALM_TABS = [{ path: '/home', tab: null }, { path: '/community', tab: null }, { path: '/police', tab: 'me' }]
+// PCT Lite keeps the bar it had (lib/app-flavour.js).
+const LITE_TABS = [{ path: '/home', tab: null }, { path: '/police', tab: 'plan' }, { path: '/community', tab: null }, { path: '/police', tab: 'more' }]
 
 const EDGE = 28, MIN = 70, MAX_MS = 700
 // BadgeFit: an easier swipe (shorter, slower, less straight will do), from the edges too.
@@ -29,12 +32,14 @@ export function swipeStep({ dx, dy, ms, startX, width, startY = 0, top = null, e
   return dx < 0 ? 1 : -1
 }
 
-// BadgeFit's pages under More, and where a back swipe from each goes: More itself, or the page
+// BadgeFit's pages under Me, and where a back swipe from each goes: Me itself, or the page
 // before (a page further in, such as Measurements from Food).
-const UNDER_MORE = new Set(['/stats', '/library', '/settings', '/community'])
+const UNDER_ME = new Set(['/stats', '/library', '/settings', '/my-hayden'])
 export function backTarget(pathname, search) {
-  if (pathname === '/police') return { path: '/police', search: '?tab=more', back: true }
-  if (UNDER_MORE.has(pathname)) return { path: '/police', search: '?tab=more', back: true }
+  if (isLite() && (pathname === '/police' || UNDER_ME.has(pathname))) return { path: '/police', search: '?tab=more', back: true }
+  // The plan opens from the Road, everything else in the hub from Me.
+  if (pathname === '/police' && /\btab=plan\b/.test(search || '')) return { path: '/home', search: '', back: true }
+  if (pathname === '/police' || UNDER_ME.has(pathname)) return { path: '/police', search: '?tab=me', back: true }
   if (['/measurements', '/progress-photos', '/coach', '/workout', '/admin'].includes(pathname)) return null
   return pathname.startsWith('/settings/') || pathname.startsWith('/exercise/') ? { history: true, back: true } : null
 }
@@ -42,14 +47,15 @@ export function backTarget(pathname, search) {
 /** Where a swipe by `step` lands: { path, search } to go to, or null (no tab that way, not a tab screen). */
 export function swipeTarget(pathname, search, step, calm = false) {
   if (!step) return null
-  // BadgeFit's one bar (components/CalmNav.jsx): Today, Plan, Community, More, in that order.
+  // BadgeFit's one bar (components/CalmNav.jsx): Road, Community, Me, in that order.
   if (calm) {
     const tab = pathname === '/police' ? new URLSearchParams(search || '').get('tab') || 'today' : null
-    const i = pathname === '/home' ? 0 : pathname === '/community' ? CALM_TABS.findIndex(t => t.path === '/community') : tab ? CALM_TABS.findIndex(t => t.path === '/police' && t.tab === tab) : -1
-    // A page opened from More (Runs, Food, Hayden, Exercises, Progress...): a swipe either way
-    // goes back to More, in place of (or as well as) its back button.
+    const tabs = isLite() ? LITE_TABS : CALM_TABS
+    const i = pathname === '/home' ? 0 : pathname === '/community' ? tabs.findIndex(t => t.path === '/community') : tab ? tabs.findIndex(t => t.path === '/police' && t.tab === tab) : -1
+    // A page opened from Me (Runs, Food, Hayden, Exercises, Progress...): a swipe either way
+    // goes back to Me, in place of (or as well as) its back button.
     if (i < 0) return backTarget(pathname, search)
-    const next = CALM_TABS[i + step]
+    const next = tabs[i + step]
     return next ? { path: next.path, search: next.tab ? '?tab=' + next.tab : '' } : null
   }
   if (pathname === '/police') {

@@ -129,8 +129,8 @@ export default function DaySheet({ stop, close }) {
           {(stop.minutes || run) && stop.kind !== 'rest' && <small className="ds-s">{[stop.minutes ? `${stop.minutes} min` : null, run && !run.fitted ? run.km : null].filter(Boolean).join(' · ')}</small>}</span>
         {!done && stop.kind !== 'first' && stop.iso >= today && <button type="button" className="ds-sw" onClick={swapDay} aria-label="Swap this day"><Icon name="swap" /></button>}
         {stop.state === 'missed' && <button type="button" className="ds-sw" onClick={swapDay} aria-label="Log it or change it"><Icon name="pencil" /></button>}
+        {canStart && !editing && <button type="button" className="go-round" onClick={() => { close(); startToday({ first: stop.kind === 'first' ? stop.run : null }) }} aria-label="Start"><Icon name="play" /></button>}
       </div>
-      {canStart && !editing && <button type="button" className="ds-start" onClick={() => { close(); startToday({ first: stop.kind === 'first' ? stop.run : null }) }} aria-label="Start"><Icon name="play" /><span>Start</span></button>}
       {stop.kind === 'rest' ? <div className="ds-rest" aria-hidden="true"><HaydenMood mood="sleepy" size={84} head /></div>
         : canEdit ? d.gym.map(r => <EditPics key={r.id} routine={r} editing={editing} setEditing={setEditing} onPlan={toPlan} />)
           : d?.gym?.length ? <Pictures d={d} /> : run ? <RunShape run={run} h={46} className="ds-shape" /> : null}

@@ -23,22 +23,18 @@ describe('tab swipe', () => {
     expect(swipeTarget('/settings', '', 1)).toBe(null)
     expect(swipeTarget('/home', '', 0)).toBe(null)
   })
-  it('BadgeFit\'s one bar: Today, Plan, Community, More, and no further', () => {
-    expect(swipeTarget('/home', '', 1, true)).toEqual({ path: '/police', search: '?tab=plan' })
-    expect(swipeTarget('/police', '?tab=plan', 1, true)).toEqual({ path: '/community', search: '' })
-    expect(swipeTarget('/community', '', 1, true)).toEqual({ path: '/police', search: '?tab=more' })
-    expect(swipeTarget('/community', '', -1, true)).toEqual({ path: '/police', search: '?tab=plan' })
-    // The test now lives under More.
-    expect(swipeTarget('/police', '?tab=tests', 1, true)).toEqual({ path: '/police', search: '?tab=more', back: true })
-    expect(swipeTarget('/police', '?tab=plan', -1, true)).toEqual({ path: '/home', search: '' })
-    expect(swipeTarget('/police', '?tab=more', 1, true)).toBe(null)
-    // A page under More: a swipe either way goes back to More.
-    const more = { path: '/police', search: '?tab=more', back: true }
-    expect(swipeTarget('/police', '?tab=strength', -1, true)).toEqual(more)
-    expect(swipeTarget('/police', '?tab=today', 1, true)).toEqual(more) // Hayden's page
-    expect(swipeTarget('/stats', '', 1, true)).toEqual(more)
-    expect(swipeTarget('/library', '', -1, true)).toEqual(more)
-    expect(swipeTarget('/workout', '', 1, true)).toBe(null)
+  it('BadgeFit\'s one bar: Road, Community, Me, and no further', () => {
+    const me = { path: '/police', search: '?tab=me' }
+    expect(swipeTarget('/home', '', 1, true)).toEqual({ path: '/community', search: '' })
+    expect(swipeTarget('/home', '', -1, true)).toBe(null)
+    expect(swipeTarget('/community', '', 1, true)).toEqual(me)
+    expect(swipeTarget('/community', '', -1, true)).toEqual({ path: '/home', search: '' })
+    expect(swipeTarget('/police', '?tab=me', 1, true)).toBe(null)
+    // A page opened from Me: a swipe either way goes back to it. The plan goes back to the Road.
+    const back = { ...me, back: true }
+    for (const tab of ['run', 'strength', 'food', 'care']) expect(swipeTarget('/police', '?tab=' + tab, -1, true)).toEqual(back)
+    for (const p of ['/stats', '/library', '/settings', '/my-hayden']) expect(swipeTarget(p, '', 1, true)).toEqual(back)
+    expect(swipeTarget('/police', '?tab=plan', 1, true)).toEqual({ path: '/home', search: '', back: true })
   })
   it('moves between the BadgeFit hub tabs', () => {
     expect(swipeTarget('/police', '', 1)).toEqual({ path: '/police', search: '?tab=plan' })

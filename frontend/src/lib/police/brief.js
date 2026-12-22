@@ -2,6 +2,7 @@
 // "what should I do today?". Built on the device from the BadgeFit data and sent with a question
 // to the AI Coach (lib/coach-api.js askCoach → api/coach/core/payload.js cleanBrief), which
 // answers as Hayden (api/coach/prompts/ask.md). Pure: everything comes in as arguments.
+import { isLite } from '../app-flavour.js'
 import { weekPlan, phaseOf, daysUntil, planOptsOf, planWeekOf } from './programme.js'
 import { readiness, fmtResult, DEFAULT_BEEP_TARGET } from './standards.js'
 import { runForDay, runsThisWeek, runById, runMinutes } from './runs.js'
@@ -55,7 +56,8 @@ export function policeBrief(S, today) {
     today: dayLine(todayDay),
     todayRun: run ? { name: run.name, minutes: runMinutes(run), why: run.why } : null,
     tomorrow: dayLine(tomorrowDay),
-    gaps: gaps.slice(0, 6),
+    // BadgeFit has no tests of its own (they are PCT Lite's): nothing tested is no gap to name.
+    gaps: isLite() || (P.results || []).length ? gaps.slice(0, 6) : [],
     runsThisWeek: { count: weekRuns.length, minutes: weekRuns.reduce((a, r) => a + (r.min || 0), 0), last: weekRuns.slice(-3).map(r => ({ run: runById(r.run)?.name || 'Run', on: r.at, rpe: r.rpe || null })) },
     // Targets only: BadgeFit does not ask anyone to log their food (advice, not a diary).
     foodToday: { kcalTarget: targets?.kcal || null, proteinTarget: targets?.protein || null },
