@@ -4,11 +4,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { useRun } from '../store/useRun.js'
+import { useRun, primeRunSound } from '../store/useRun.js'
 import HaydenBot from './HaydenBot.jsx'
 import { beep, beepVolume } from '../lib/police/bot-voice.js'
 import { exerciseAct } from '../lib/police/bot-emotes.js'
 import { EXIDX } from '../lib/exercises.js'
+import { isLite } from '../lib/app-flavour.js'
+import Icon from './Icon.jsx'
 
 export const COUNT_FROM = 3
 
@@ -27,7 +29,8 @@ function CountInSheet({ close, title, sub, act, onGo }) {
     <b className="count-in-n" key={n} aria-live="assertive">{Math.max(1, n)}</b>
     <h3>{title}</h3>
     {sub && <p className="pf-sub">{sub}</p>}
-    <button className="pf-go" onClick={go}>Start now</button>
+    {isLite() ? <button className="pf-go" onClick={go}>Start now</button>
+      : <button type="button" className="go-round" onClick={go} aria-label="Start now"><Icon name="play" /></button>}
   </div>
 }
 
@@ -38,7 +41,8 @@ export const countIn = ({ title, sub, act, onGo }) => useUI.getState().openSheet
 export function countInRun(run, minutes) {
   if (!run) return
   if (useRun.getState().run) { useRun.getState().open(useRun.getState().run); return }
-  countIn({ title: run.name, sub: minutes ? `${minutes} min` : '', act: 'run', onGo: () => useRun.getState().open(run) })
+  primeRunSound()
+  countIn({ title: run.name, sub: minutes ? `${minutes} min` : '', act: 'run', onGo: () => useRun.getState().open(run, { go: !isLite() }) })
 }
 
 /** What Hayden does for a gym routine: its first exercise's move. */

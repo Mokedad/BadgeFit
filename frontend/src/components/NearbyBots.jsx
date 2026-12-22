@@ -19,6 +19,7 @@ import { showCheers } from './CheerBubble.jsx'
 import { useRun } from '../store/useRun.js'
 import { useLocation } from 'react-router-dom'
 import { nextScene, wander } from '../lib/police/bot-play.js'
+import { isLite } from '../lib/app-flavour.js'
 import Icon from './Icon.jsx'
 import Say from './Say.jsx'
 
@@ -65,7 +66,7 @@ export function BotCardSheet({ b, close, onChange }) {
     <span className="nb-card-bot" style={{ '--line': b.colour }} dangerouslySetInnerHTML={{ __html: botSvg({ line: b.colour, gear: b.gear || [], eyes: 'happy', pose: 'wave' }) }} />
     <h3>{b.name}</h3>
     {b.active === false && <p className="muted small">Not training nearby right now</p>}
-    {b.stats && <div className="nb-tiles">{tile(b.stats.week, 'this week')}{tile(b.stats.ready + '%', 'PCT ready')}{tile(b.stats.streak, b.stats.streak === 1 ? 'week in a row' : 'weeks in a row')}</div>}
+    {b.stats && <div className="nb-tiles">{tile(b.stats.week, 'this week')}{isLite() ? tile(b.stats.ready + '%', 'PCT ready') : null}{tile(b.stats.streak, b.stats.streak === 1 ? 'week in a row' : 'weeks in a row')}</div>}
     <div className="nb-acts">
       <button className="pf-go" onClick={() => { sendCheer(b, 'love'); close() }}><Icon name="heart" /> Love</button>
       <button className="btn" onClick={() => { sendCheer(b, 'like'); close() }}><Icon name="check" /> Like</button>
@@ -151,6 +152,15 @@ function usePresence(on) {
   }, [on, training])
 }
 
+/** Who you follow and is training right now, as small rings (the Road's top row). A tap opens their page. */
+export function LiveFriends() {
+  const on = useNearby(s => s.live).filter(b => b.training).slice(0, 2)
+  if (!on.length) return null
+  return on.map(b => <button key={b.id} type="button" className="rd-live" onClick={() => import('../views/Community.jsx').then(m => m.openPerson(b.id))} aria-label={`${b.name} is training now`}>
+    <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: botSvg({ line: b.colour, head: true, eyes: 'determined' }) }} />
+  </button>)
+}
+
 export default function NearbyBots({ hidden = false }) {
   const member = useStore(s => !!s.user && !!s.S.police?.level)
   usePresence(member)
@@ -189,7 +199,10 @@ export default function NearbyBots({ hidden = false }) {
   // Who shows: bots nearby, and anyone you follow who is training now, wherever they are.
   const live = useNearby(s => s.live)
   const tucked = useNearby(s => s.tucked)
-  const all = [...near, ...live.filter(b => b.training && !near.some(n => n.id === b.id))].map(b => ({ ...b, training: b.training || live.some(l => l.id === b.id && l.training) }))
+  // With a plan, the ones you follow who are training stand in the Road's top row (LiveFriends),
+  // not on top of what you are reading. Bots nearby still wander: meeting them is the point.
+  const calm = useStore(s => !!s.S.police?.start) && !isLite()
+  const all = [...near, ...(calm ? [] : live).filter(b => b.training && !near.some(n => n.id === b.id))].map(b => ({ ...b, training: b.training || live.some(l => l.id === b.id && l.training) }))
   const out = all.filter(b => !tucked.includes(b.id)).slice(0, 3)
   const aside = all.filter(b => tucked.includes(b.id))
   const play = usePlay(out.map(b => b.id).join(','), out.length)

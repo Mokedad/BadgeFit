@@ -71,7 +71,7 @@ function Menu() {
     startToday({ first: stop.kind === 'first' ? stop.run : null })
   }
   useEffect(() => {
-    box.current?.querySelector('.mu-go')?.focus({ preventScroll: true })
+    box.current?.focus({ preventScroll: true })
     const k = e => { if (e.key === 'Escape') close() }
     window.addEventListener('keydown', k)
     document.body.classList.add('mu-on')
@@ -82,7 +82,7 @@ function Menu() {
     <span className="mu-si" aria-hidden="true"><Icon name={icon} /></span><b>{label}</b>{sub && <small>{sub}</small>}
   </button>
   const what = active ? 'Back to your workout' : done ? 'Done for today' : rest ? 'Rest day' : stop.kind === 'test' ? testNameOf(P) : stop.name
-  return <div className="mu" ref={box} role="dialog" aria-modal="true" aria-label="BadgeFit menu" data-noswipe>
+  return <div className="mu" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="BadgeFit menu" data-noswipe>
     <div className="mu-sky" aria-hidden="true"><i className="mu-sun" /><svg className="mu-hills" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 70 Q60 30 120 58 T250 46 T400 62 V120 H0 Z" className="a" /><path d="M0 92 Q90 58 170 84 T320 74 T400 86 V120 H0 Z" className="b" /></svg>
       <svg className="mu-track" viewBox="0 0 400 300" preserveAspectRatio="none"><path d="M150 0 H250 L520 300 H-120 Z" className="t" />{[165, 182, 200, 218, 235].map((x, i) => <path key={x} d={`M${x} 0 L${-60 + i * 130} 300`} className="l" />)}</svg></div>
     <header className="mu-top">

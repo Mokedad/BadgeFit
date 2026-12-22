@@ -42,7 +42,7 @@ import { buildStarterPlan, starterPlanDays, starterPlanOptions } from './lib/sta
 import Media, { Thumb } from './components/Media.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
-import { cameraOff } from './lib/app-flavour.js'
+import { cameraOff, isLite } from './lib/app-flavour.js'
 import { FormVideosSection } from './components/SetVideo.jsx'
 import { workoutSetVideos } from './lib/set-videos.js'
 import { mediaOf, normalizeMediaRef, cleanUrl, workoutMediaOf } from './lib/media-refs.js'
@@ -441,7 +441,7 @@ function BwSheet({ required, onDone, close, initial, edit }) {
         </div>
       : <h3>{editing ? t('Edit weigh-in') : t('Log body weight')}</h3>}
     {required
-      ? <div className="muted small">{t('Slide or tap to set your weight. We ask before every workout so your curve stays honest.')}</div>
+      ? <div className="muted small">{S().police?.level && !isLite() ? 'Slide or tap to set your weight. Hayden asks once a week.' : t('Slide or tap to set your weight. We ask before every workout so your curve stays honest.')}</div>
       : <div className="row bw-when">
           <label className="measure-date">
             <span>{t('Date')}</span>
@@ -3630,7 +3630,10 @@ export function startFlow(routineIds, { auto = false, half = false } = {}) {
   // into the session with no body weight on it, same as "Start without weighing in".
   // Off in Settings → Workout, or with the Body module (Settings → Modules): straight into the session.
   const begin = shape => {
-    if (S().weighIn === false || !isOn(S(), 'body')) { beginWorkout(routineIds, null, { shape }); return }
+    // BadgeFit asks once a week at most: the curve needs no more, and Start should start.
+    const bw = lastBW(S())
+    const fresh = P?.level && !isLite() && bw && (Date.parse(todayISO()) - Date.parse(bw.d)) / 86400000 < 7
+    if (S().weighIn === false || !isOn(S(), 'body') || fresh) { beginWorkout(routineIds, null, { shape }); return }
     bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw, { shape }) })
   }
   // BadgeFit: today's session as pictures, fitted to 45 minutes with rests that suit each

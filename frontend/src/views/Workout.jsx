@@ -2654,6 +2654,7 @@ function ActiveWorkout() {
       onStartTimed={(idx, i, onFocusProgress) => startTimed(idx, i, onFocusProgress)}
       onJump={selectFocusEntry}
       onMenu={openPlainMenu}
+      onAdd={bfGuest ? null : addExercise}
       onLater={(later, next) => update(s => { if (s.active) { s.active.later = later; s.active.cur = next } })}
       onDone={() => update(s => {
         if (!s.active) return
@@ -2782,7 +2783,7 @@ function ActiveWorkout() {
         one inset list of two rows, not two centred text buttons 40px apart, so the finish button
         under them is the one thing that stands out. Wrapping up is when you know how the session
         went, so the note sits here with the finish rather than in the header. */}
-    <div className="sect-b wk-end">
+    <div className={'sect-b wk-end' + (lean && !isLite() ? ' wk-end-lean' : '')}>
       {!bfGuest && <button type="button" className="lrow tap wk-end-row acc" onClick={addExercise}>
         <Icon name="plusCircle" className="wk-end-i" />
         <span className="lrow-m"><span className="lrow-t">{S.police?.level ? t('Add') : t('Add exercise')}</span></span>

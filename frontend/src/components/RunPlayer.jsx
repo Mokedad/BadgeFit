@@ -20,8 +20,11 @@ import { toSignIn } from '../lib/police/guest.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pocketCues, pocketSchedule, pocketClear, pocketHanded, withClips, pocketBeats, pocketBeat, pocketBeatStop } from '../lib/police/pocket.js'
 import { shareSession } from '../lib/police/share-card.js'
-import { ZONES, hrFor, runMinutes, segSeconds, seekRun, runSecondsAt, fitRun, runById } from '../lib/police/runs.js'
+import { ZONES, hrFor, runMinutes, segSeconds, seekRun, runSecondsAt, fitRun, runById, runParts } from '../lib/police/runs.js'
 import { RunLength } from './RunLength.jsx'
+import RunShape from './RunShape.jsx'
+import { takeRunSound } from '../store/useRun.js'
+import { isLite } from '../lib/app-flavour.js'
 import { NumberField } from './ui.jsx'
 import { emptyTrack, addFix, paceOf, fmtPace, kmOf, livePace, thinRoute, routePath } from '../lib/police/gps.js'
 import { say, say as sayAloud, preloadSpeech, clipFor } from '../lib/police/voice.js'
@@ -55,7 +58,7 @@ function cue(audio, text, kind, music = false) {
   if (text) say(text, { music }).catch(() => {})
 }
 
-export default function RunPlayer({ daysLeft = null, run: given, age, onClose, onLog, onUpdate, onUnlog, runLog = [], musicMode = false, onMusic, gps = false, onGps, minimized = false, onMinimize, onRestore }) {
+export default function RunPlayer({ daysLeft = null, run: given, age, onClose, onLog, onUpdate, onUnlog, runLog = [], musicMode = false, onMusic, gps = false, onGps, minimized = false, onMinimize, onRestore, autoStart = false }) {
   // The time, yours to set before Start (components/RunLength.jsx): minutes, 'open' (the clock
   // counts up until Finish), or 'plan' (the plan's own). Nothing picked: the run as it came, with
   // any time chosen for the day on Plan already in it.
@@ -78,6 +81,7 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
   const musicRef = useRef(musicMode)
   musicRef.current = musicMode
   const segs = run.segments
+  const parts = useMemo(() => runParts(run).slice(0, 5), [run])
   const [idx, setIdx] = useState(0)
   const [started, setStarted] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -165,13 +169,15 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
     if (lift) setBubble({ text: lift.trim(), at: Date.now() })
   }
   const start = () => {
-    try { audio.current = new (window.AudioContext || window.webkitAudioContext)() } catch { audio.current = null }
+    try { audio.current = takeRunSound() || new (window.AudioContext || window.webkitAudioContext)() } catch { audio.current = null }
     try { navigator.wakeLock?.request('screen').then(w => { wake.current = w }).catch(() => {}) } catch { /* not offered */ } screenOn('run', true);
     runStart.current = Date.now(); setStarted(true); go(0)
     // Hayden's voice for the steps ahead, fetched now, one after another: said without a wait
     // when each is due, and handed to the phone for when it is locked (lib/police/pocket.js).
     ;(async () => { for (const text of new Set(pocketCues(run, 0, 0, say).map(c => c.text))) await preloadSpeech(text).catch(() => {}) })()
   }
+  // Counted in already (components/CountIn.jsx): it goes by itself.
+  useEffect(() => { if (autoStart) start() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const togglePause = () => {
     if (paused) { const gap = Date.now() - pausedAt.current; segStart.current += gap; runStart.current += gap; if (over) overAt.current += gap; setPaused(false) }
     else { pausedAt.current = Date.now(); setPaused(true) }
@@ -393,6 +399,7 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
       <HaydenToggle className="rp-hb" />
     </div>
     {/* The runner crosses the track as the run goes, start to finish; drag him to move the time. */}
+    {started && !isLite() && <RunShape run={run} h={30} at={atSec} className="rp-live-shape" />}
     <div className={'rp-track' + (started ? ' live' : '')} ref={track}
       onPointerDown={started ? e => { e.currentTarget.setPointerCapture?.(e.pointerId); dragTo(e) } : undefined}
       onPointerMove={started ? e => { if (e.buttons || e.pointerType === 'touch') dragTo(e) } : undefined}
@@ -402,7 +409,14 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
       <span className="rp-runner" style={{ left: pct + '%' }} aria-hidden="true"><RunnerIcon size={30} /></span>
       <span className="rp-flag" aria-hidden="true"><FinishFlag /></span>
     </div>
-    {!started ? <div className="rp-body">
+    {!started && !isLite() ? <div className="rp-body rp-ready">
+      <div className="rp-bot"><HaydenBot size={200} act="run" /></div>
+      <h2>{run.name}</h2>
+      <p className="rp-sub">{run.open ? 'As long as you like' : `${runMinutes(run)} min`}{run.km ? ` · ${run.km}` : ''}</p>
+      <RunShape run={run} h={54} className="rp-shape" />
+      <ol className="rp-parts">{parts.map((x, i) => <li key={i} className={x.kind}><b>{x.big}</b><span>{x.label}</span></li>)}</ol>
+      <button className="go-round big" onClick={start} aria-label="Start"><Icon name="play" /></button>
+    </div> : !started ? <div className="rp-body">
       <div className="rp-emoji"><RunnerIcon size={84} lines /></div>
       <h2>{run.name}</h2>
       {/* The pep talk shows for 10 seconds, fades, and Start moves up into its place. */}

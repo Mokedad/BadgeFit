@@ -14,11 +14,11 @@ import { lastEntryFor, modeOf, isBw } from '../lib/history.js'
 import { lastRowFor } from '../lib/typo-check.js'
 import { isWarmupRow, isSideSet } from '../lib/workout-model.js'
 import { nextSetIdx, lastDoneIdx, dotStates, stripStates, putOff, isLastSet, stepValue, dragSteps, buttonLabel, clock, laterKey } from '../lib/police/lean-workout.js'
-import { Thumb } from './Media.jsx'
+import Media, { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
 import FormCoach from './FormCoach.jsx'
 import { formKind } from '../lib/police/form-coach.js'
-import { cameraOff } from '../lib/app-flavour.js'
+import { cameraOff, isLite } from '../lib/app-flavour.js'
 
 const sideOf = row => (isSideSet(row) ? (row.sides?.L?.done ? 'R' : 'L') : null)
 const valOf = (row, side, f) => (side ? row?.sides?.[side]?.[f] : row?.[f])
@@ -68,7 +68,7 @@ function Num({ value, suffix, onStep, label }) {
   </span>
 }
 
-export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStartTimed, onJump, onMenu, onLater, onDone, onSkipSet }) {
+export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStartTimed, onJump, onMenu, onLater, onDone, onSkipSet, onAdd = null }) {
   // One in-session look: the gym session in BadgeFit navy, like the run (road.css, body.bf-session).
   useEffect(() => { document.body.classList.add('bf-session'); return () => document.body.classList.remove('bf-session') }, [])
   const S = useStore(s => s.S)
@@ -177,13 +177,15 @@ export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStart
         aria-label={exerciseNameFor(exOr(x.id)) + (strip[k] === 'done' ? ', done' : strip[k] === 'later' ? ', later' : '')}>
         <Thumb ex={exOr(x.id)} />{strip[k] === 'done' && <i aria-hidden="true">✓</i>}
       </button>)}
+      {onAdd && !isLite() && <button type="button" className="lean-tile add" onClick={onAdd} aria-label="Add an exercise"><Icon name="plus" /></button>}
     </div>
 
     <div className="lean-card" style={dx ? { transform: `translateX(${dx}px)`, opacity: 1 + dx / 400 } : undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <button type="button" className="lean-more" aria-label="Exercise options" onClick={onMenu}>⋯</button>
       {camKind && <button type="button" className="lean-cam" aria-label="Check my form with the camera" onClick={() => setCam(true)}><Icon name="camera" />Form check</button>}
-      <div className="lean-pic"><Thumb ex={ex} /></div>
+      {/* BadgeFit shows the move moving; a tap holds it still. */}
+      <div className="lean-pic">{isLite() ? <Thumb ex={ex} /> : <Media ex={ex} key={e.id} big />}</div>
       <h2 className="lean-name">{exerciseNameFor(ex)}{later.includes(laterKey(e)) && <small> · from later</small>}</h2>
       {row ? <div className="lean-vals">
         {mode === 'time' && <Num label="seconds" value={fmtNum(valOf(row, side, 'sec') || e.target?.sec || 0)} suffix=" s" onStep={d => step('sec', d)} />}

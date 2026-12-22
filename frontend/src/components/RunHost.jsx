@@ -57,7 +57,7 @@ export default function RunHost() {
     }
   })
   return <Suspense fallback={null}><div className="pf">
-    <RunPlayer key={run.id} run={run} age={P.age} runLog={P.runLog || []} gps={!!P.gpsRuns} onGps={on => useStore.getState().update(s => { s.police = { ...(s.police || {}), gpsRuns: on } })}
+    <RunPlayer key={run.id} run={run} autoStart={useRun.getState().go} age={P.age} runLog={P.runLog || []} gps={!!P.gpsRuns} onGps={on => useStore.getState().update(s => { s.police = { ...(s.police || {}), gpsRuns: on } })}
       musicMode={!!P.musicMode} onMusic={on => useStore.getState().update(s => { s.police = { ...(s.police || {}), musicMode: on } })}
       daysLeft={P.testDate ? daysUntil(P.testDate, todayISO()) : null}
       minimized={minimized} onMinimize={() => useRun.getState().minimize()} onRestore={() => useRun.getState().restore()}

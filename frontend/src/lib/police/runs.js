@@ -92,6 +92,34 @@ export const RUNS = [
   { id: 'walk-pickups', cat: 'walk', name: 'Walk with pick-ups, 30 min', km: 'about 3 km', why: 'Easy walking with short brisk bursts. Recovery that still wakes the legs up.', segments: [work(m(5), 'Easy walk', 'z1'), ...rounds(5, [work(60, 'Brisk walk, quick feet', 'z2'), work(m(3), 'Easy walk', 'z1')]), work(m(5), 'Easy walk to finish', 'z1')] },
 ]
 
+/**
+ * A run in a few parts, for the screen before it starts: the warm-up, each block of repeats once
+ * ("10×", "Sprint 30 s"), any single effort, the cool-down. [{ kind, big, label }]
+ */
+export function runParts(run) {
+  const mins = s => { const x = segSeconds(s); return x >= 60 ? `${Math.round(x / 60)} min` : `${Math.round(x)} s` }
+  const out = []
+  let open = null   // the block of repeats being read: one line for the lot
+  for (const s of run?.segments || []) {
+    if (s.of) {
+      if (s.kind !== 'work' && !open) continue
+      if (s.kind === 'work' && (!open || (s.round === 1 && open.seen > 0 && open.label !== s.label && open.round !== 1))) { open = { label: s.label, seen: 0 }; out.push({ kind: 'work', big: `${s.of}×`, label: s.label }) }
+      open.seen++; open.round = s.round
+      continue
+    }
+    open = null
+    if (s.kind === 'rest') continue
+    const label = s.kind === 'warm' ? 'Warm-up' : s.kind === 'cool' ? 'Cool-down' : s.label
+    out.push({ kind: s.kind, big: s.open ? 'Open' : mins(s), label })
+  }
+  // A ladder is a dozen single efforts: said as one.
+  if (out.length > 5) {
+    const mid = out.filter(x => x.kind === 'work')
+    return [...out.filter(x => x.kind === 'warm'), { kind: 'work', big: `${mid.length}×`, label: 'Efforts, each a new length' }, ...out.filter(x => x.kind === 'cool')]
+  }
+  return out
+}
+
 export const runById = id => RUNS.find(r => r.id === id) || null
 export const runsIn = cat => RUNS.filter(r => r.cat === cat)
 

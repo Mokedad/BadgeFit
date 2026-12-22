@@ -169,6 +169,9 @@ function Shell() {
   // Hayden speaks only when the member has switched his voice on (lib/police/voice.js).
   useEffect(() => { allowVoice(S.police?.voice === true) }, [S.police?.voice])
   useEffect(() => guardPickers(), [])
+  // BadgeFit's own look on shared screens (me.css, body.bf-app): never in the PCT Lite app.
+  const bfLook = !isLite() && !!S.police?.level
+  useEffect(() => { document.body.classList.toggle('bf-app', bfLook) }, [bfLook])
   // The PCT Lite app (lib/app-flavour.js) opens in PCT Lite and stays there.
   useEffect(() => { if (pctAppPatch(S.police)) useStore.getState().update(s => { s.police = pctAppPatch(s.police) || s.police }) }, [S.police?.lite])
   // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the

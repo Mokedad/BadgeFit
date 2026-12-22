@@ -20,7 +20,9 @@ const modOf = id => (mods[id] ||= {
 
 // The app tour pauses the theme while it runs: nothing crawls across a spotlight.
 const useSeason = () => {
-  const id = useStore(s => activeSeason(s.S))
+  // Never in BadgeFit: the theme's layer (and its styles) is not drawn there, so its pieces in the
+  // views came out as plain black shapes over the numbers.
+  const id = useStore(s => (s.S?.police?.level ? null : activeSeason(s.S)))
   return useTourRunning() ? null : id
 }
 

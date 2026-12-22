@@ -22,6 +22,7 @@ import { HaydenMood } from './HaydenBot.jsx'
 import { HaydenAsk } from './HaydenCards.jsx'
 import { openHayden, openTestDate } from './CalmNav.jsx'
 import { openMuster } from './Muster.jsx'
+import { LiveFriends } from './NearbyBots.jsx'
 import BadgeLogo from './BadgeLogo.jsx'
 import AfterTest, { PassMoment } from './AfterTest.jsx'
 import DaySheet from './DaySheet.jsx'
@@ -214,6 +215,7 @@ export default function Road() {
       <button type="button" className="rd-badge" onClick={openMuster} aria-label="Menu"><BadgeLogo size={40} /></button>
       <button type="button" className="rd-chip" onClick={() => useUI.getState().openSheet(close => <StripeSheet close={close} S={useStore.getState().S} today={today} />)} aria-label={`${stripes} ${stripes === 1 ? 'stripe' : 'stripes'}: weeks on plan`}>
         <Icon name="stripes" />{stripes}</button>
+      {!guest && <LiveFriends />}
       </div>
       <div className="rd-right">
         {guest ? <button type="button" className="calm-pill" onClick={() => toSignIn(nav)}>Sign in</button>

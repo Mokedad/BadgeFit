@@ -57,6 +57,8 @@
 .mu{position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;color:#fff;background:#0d1b33;overflow:hidden;padding:calc(var(--sat,0px) + 10px) 18px calc(var(--sab,0px) + 14px);animation:mu-in .35s ease both;touch-action:manipulation;overscroll-behavior:contain}
 @keyframes mu-in{from{opacity:0}}
 body.mu-on{overflow:hidden}
+.mu:focus{outline:none}
+.mu-go:focus-visible,.go-round:focus-visible,.rd-live:focus-visible,.mu-x:focus-visible{border-radius:50%}
 .mu-sky{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,#0b1730 0,#17325f 30%,#4a5f93 47%,#e79a63 58%,#ffc87a 63%,#24406d 63.2%)}
 .mu-sun{position:absolute;left:50%;top:59%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,#fff3cf 0,#ffd97a 38%,rgba(255,201,100,0) 70%)}
 .mu-hills{position:absolute;left:0;right:0;top:53%;width:100%;height:12%}
@@ -115,3 +117,61 @@ body.mu-on{overflow:hidden}
 .mv-mus .bodymap{gap:0;justify-content:center;margin:0}
 .mv-thumb .mv-mus .bm-v{max-height:100%;flex:1}
 .exmedia.drawn .mv-mus .bm-v{max-height:300px}
+
+/* ---- BadgeFit's look on the screens it shares (body.bf-app; never in PCT Lite) ---- */
+/* Start: one round gold button, everywhere something starts. */
+.go-round{flex:none;width:64px;height:64px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;font-size:27px;color:#3d2900;background:radial-gradient(circle at 36% 28%,#ffe48f,#ffc629 58%,#f2ac00);box-shadow:0 8px 20px rgba(5,11,24,.28),inset 0 -4px 0 rgba(150,92,0,.22);transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+.go-round:active{transform:scale(.93)}
+.go-round svg{margin-inline-start:3px}
+.go-round.big{width:92px;height:92px;font-size:40px;margin:4px auto 0}
+.go-round.small{width:50px;height:50px;font-size:21px}
+.go-round[disabled]{opacity:.45}
+
+/* Before a run: Hayden, the shape of it, its parts, one gold button. */
+.rp-body.rp-ready{justify-content:space-evenly;gap:8px;padding:0 0 calc(var(--sab) + 18px)}
+.rp-ready h2{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:clamp(32px,9vw,42px);line-height:1.05}
+.rp-ready .rp-sub{font-size:17px}
+.rp-bot{line-height:0;height:clamp(120px,26vh,220px)}
+.rp-bot .hb,.rp-bot svg{height:100%!important;width:auto!important}
+.rp-shape{width:100%;max-width:420px}
+.rp .rs-b{fill:rgba(255,255,255,.28)}.rp .rs-b.work{fill:#ffc629}.rp .rs-f{fill:#fff}
+.rp .rp-live-shape .rs-b{fill:rgba(255,255,255,.2)}.rp .rp-live-shape .rs-b.work{fill:rgba(255,198,41,.42)}.rp .rp-live-shape .rs-f{fill:#ffc629}
+.rp-live-shape{display:block;width:calc(100% - 12px);margin:2px 6px 0}
+.rp-parts{list-style:none;margin:0;padding:0;width:100%;max-width:440px;display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+.rp-parts li{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;padding:10px 6px;border-radius:18px;background:rgba(255,255,255,.1)}
+.rp-parts li.work{background:rgba(255,198,41,.2)}
+.rp-parts b{font-size:22px;line-height:1.05;font-variant-numeric:tabular-nums}
+.rp-parts li.work b{color:#ffc629}
+.rp-parts span{font-size:13px;line-height:1.2;color:rgba(255,255,255,.82)}
+body.bf-app .rp-ctl button{display:grid;place-items:center;padding:0}
+@media (orientation:landscape) and (max-height:560px){
+  .rp-body.rp-ready{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) auto;grid-template-rows:auto auto 1fr;align-items:center;column-gap:18px}
+  .rp-ready .rp-bot{grid-row:1/4;height:min(56vh,210px);justify-self:center}
+  .rp-ready h2{grid-column:2;font-size:30px}.rp-ready .rp-sub{grid-column:2}.rp-ready .rp-shape{display:none}
+  .rp-ready .rp-parts{grid-column:2}.rp-ready .go-round{grid-column:3;grid-row:1/4}
+}
+
+/* In a gym workout: the move fills the card, the top row is navy like the rest. */
+body.bf-app.bf-session .whdr.stick{-webkit-backdrop-filter:none;backdrop-filter:none;background:#183463!important}
+body.bf-app.bf-session .wprog{background:rgba(255,255,255,.18)}
+body.bf-app.bf-session .wprog i{background:#ffc629}
+body.bf-app.bf-session .wvol{color:rgba(255,255,255,.8)}
+body.bf-app .lean-pic .exmedia{height:100%;margin:0;border-radius:0}
+body.bf-app .lean-pic .exmedia img,body.bf-app .lean-pic .exmedia video,body.bf-app .lean-pic .exmedia .mv-pic,body.bf-app .lean-pic .exmedia-x{width:100%;height:100%;object-fit:contain}
+body.bf-app .lean-pic .exmedia .mv-mus,body.bf-app .lean-pic .exmedia .mv-mus .bodymap{height:100%}
+body.bf-app .lean-tile.add{border-style:dashed;display:grid;place-items:center;font-size:20px;color:var(--label-2)}
+body.bf-app.bf-session .lean-tile.add{color:rgba(255,255,255,.85)}
+body.bf-app .wk-end-lean{display:none}
+body.bf-app.bf-session .hb-heard{width:max-content;max-width:100%;margin:2px auto 8px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);font-size:13px}
+body.bf-app.bf-session .hb-heard.got{background:rgba(47,211,154,.24);color:#fff}
+
+/* Nothing reads through the menu bar: the page fades out under it. */
+body.bf-app:has(.calm-nav)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--sab,0px) + 104px);z-index:4;pointer-events:none;background:linear-gradient(to top,var(--bg) 46%,transparent)}
+
+/* Friends who are training now: rings in the Road's top row. */
+.rd-live{position:relative;width:46px;height:46px;border:0;border-radius:50%;padding:0;background:var(--surface);box-shadow:0 0 0 2.5px #23a35d,0 2px 10px rgba(11,26,54,.12);display:grid;place-items:center}
+.rd-live span{display:block;width:38px;height:38px;border-radius:50%;overflow:hidden}
+.rd-live svg{width:100%;height:100%;display:block}
+.rd-live::after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#23a35d;border:2px solid var(--surface);animation:rd-live 1.8s ease-in-out infinite}
+@keyframes rd-live{50%{transform:scale(1.35)}}
+@media (prefers-reduced-motion:reduce){.rd-live::after{animation:none}}
