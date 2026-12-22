@@ -44,6 +44,9 @@ jobs:
           for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID; do [ -n "${!v}" ] || { echo "::error::the $v secret is missing"; exit 1; }; done
       - run: npm ci
         working-directory: frontend
+      # No camera in PCT Lite: the QR scanner plugin stays out of this build.
+      - name: Leave the camera out
+        run: node scripts/ios/pctlite-no-camera.mjs
       # The phone build, copied into ios/App/App/public (pod install retried, as in ios.yml).
       - name: Phone build
         env:

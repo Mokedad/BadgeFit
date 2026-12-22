@@ -37,7 +37,7 @@ import { startWidgetSync } from './lib/widgets.js'
 import { startWidgetLinks } from './lib/widget-links.js'
 import { startVoice, todayRoutineIds } from './lib/voice.js'
 import { allowVoice } from './lib/police/voice.js'
-import { pctAppPatch } from './lib/app-flavour.js'
+import { guardPickers, pctAppPatch } from './lib/app-flavour.js'
 import { isBadgeFit } from './lib/police/guest.js'
 import { startLiveActivitySync } from './lib/live-activity.js'
 import { useWakeLock } from './lib/wakelock.js'
@@ -167,6 +167,7 @@ function Shell() {
   useEffect(() => { setVibrate(S.vibrate !== false) }, [S.vibrate])
   // Hayden speaks only when the member has switched his voice on (lib/police/voice.js).
   useEffect(() => { allowVoice(S.police?.voice === true) }, [S.police?.voice])
+  useEffect(() => guardPickers(), [])
   // The PCT Lite app (lib/app-flavour.js) opens in PCT Lite and stays there.
   useEffect(() => { if (pctAppPatch(S.police)) useStore.getState().update(s => { s.police = pctAppPatch(s.police) || s.police }) }, [S.police?.lite])
   // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the

@@ -26,6 +26,7 @@ import FormCoach from './FormCoach.jsx'
 import TestPhoto from './TestPhoto.jsx'
 import { testLine, stepLabel, shortName } from '../lib/police/test-screen.js'
 import AgilityTimer from './AgilityTimer.jsx'
+import { PCT_APP } from '../lib/app-flavour.js'
 import '../police.css'
 
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
@@ -88,7 +89,7 @@ function HoldTimer({ goal = 90, onStop, onBegin }) {
  * score; it also ends by itself after 8 s with no rep. Where there is no such sensor (the web,
  * Android, an iPad) each tap on the circle is one rep, by you or a partner, and the set ends
  * itself 8 s after the last tap. 25 is a pass. */
-function PushupRing({ goal = 25, value, onChange, onBegin }) {
+function PushupRing({ goal = 25, value, onChange, onBegin, camera = true }) {
   const [phase, setPhase] = useState('idle') // idle | cd | go
   const [cd, setCd] = useState(null), [reps, setReps] = useState(0), [taps, setTaps] = useState(false), [cam, setCam] = useState(false)
   const counter = useRef(repCounter()), watch = useRef(null), timers = useRef([]), idleT = useRef(null), tones = useRef(null)
@@ -126,7 +127,7 @@ function PushupRing({ goal = 25, value, onChange, onBegin }) {
         ? <span className="rp-time td-time" aria-live="assertive">{cd ?? COUNTDOWN[0]}<small>Get ready</small></span>
         : <span className="rp-time td-time">{n}<small>{phase === 'idle' ? <Icon name="play" /> : !taps && <Icon name="check" />}/ {goal}</small></span>}</button>
     {phase === 'go' && taps && <p className="rp-hint">Tap the circle for each rep</p>}
-    {phase === 'idle' && <button type="button" className="td-cam" onClick={() => setCam(true)}><Icon name="camera" />Check my form</button>}
+    {camera && phase === 'idle' && <button type="button" className="td-cam" onClick={() => setCam(true)}><Icon name="camera" />Check my form</button>}
     {cam && <FormCoach kind="pushup" name="Push-ups" onClose={() => setCam(false)} onDone={r => { setCam(false); if (r > 0) set.current(r) }} />}
   </div>
 }
@@ -182,7 +183,7 @@ function JumpMeter({ value, onResult, onBegin }) {
   </div>
 }
 
-function ScoreInput({ id, value, onChange, onBeep, onBegin, ghost = null }) {
+function ScoreInput({ id, value, onChange, onBeep, onBegin, ghost = null, camera = true }) {
   if (id === 'grip') {
     const pick = k => onChange(GRIP_SELF[k])
     const on = k => value?.self && value.left === GRIP_SELF[k].left
@@ -198,9 +199,9 @@ function ScoreInput({ id, value, onChange, onBeep, onBegin, ghost = null }) {
     <button type="button" className="td-ring td-press idle" style={{ '--p': '0%' }} onClick={onBeep} aria-label="Run the beep test">
       <span className="rp-time td-time">{value != null && value !== '' ? value : 0}<small><Icon name="play" />level</small></span></button>
   </div>
-  if (id === 'pushups') return <PushupRing value={value} onChange={onChange} onBegin={onBegin} />
+  if (id === 'pushups') return <PushupRing value={value} onChange={onChange} onBegin={onBegin} camera={camera} />
   if (id === 'bridge') return <HoldTimer onStop={onChange} onBegin={onBegin} />
-  if (id === 'illinois') return <AgilityTimer mark={standardById('illinois').min} ghost={ghost} onStart={onBegin} onStop={onChange} />
+  if (id === 'illinois') return <AgilityTimer mark={standardById('illinois').min} ghost={ghost} onStart={onBegin} onStop={onChange} camera={camera} />
   return <JumpMeter value={value} onResult={onChange} onBegin={onBegin} />
 }
 
@@ -219,7 +220,7 @@ const thumbName = x => THUMB[x] || shortName(standardById(x).name)
 
 export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, testName = 'PCT', onClose, onSave, only = null, lite = false, bests = {} }) {
   // `only`: one standard picked from PCT Lite's board, straight in, no intro and no saved draft.
-  // `lite`: PCT Lite's run of the standards, without handgrip. `bests`: best score per standard
+  // `lite`: PCT Lite's run of the standards, without handgrip and without the camera (lib/app-flavour.js). `bests`: best score per standard
   // (lib/police/lite-game.js), so the agility run can race your best time.
   const order = only ? [only] : lite ? TEST_ORDER.filter(x => x !== 'grip') : TEST_ORDER
   const draft = useRef(only ? null : readDraft())
@@ -369,7 +370,7 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
         <TestPhoto id={id} />
         <h2 className="tf-name">{shortName(std.name)}</h2>
         <p className="tf-line">{testLine(id)}</p>
-        <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => { markStart(); setBeep(true) }} onBegin={markStart} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} /></div>
+        <div className="td-in pf"><ScoreInput id={id} value={v} onChange={setV} onBeep={() => { markStart(); setBeep(true) }} onBegin={markStart} ghost={id === 'illinois' ? (bests.illinois ?? null) : null} camera={!lite && !PCT_APP} /></div>
         {ev && <p className={'td-ev ' + (ev.pass ? 'pass' : 'fail')}>{ev.pass ? 'Pass' : `${ev.pct}% of the mark`}</p>}
         {(scored || step > 0) && <p className="tw-swipe" aria-hidden="true">{scored ? <><Icon name="chevronLeft" />{lastOne ? 'Swipe left to finish' : 'Swipe left for the next test'}</> : 'Swipe right to go back'}</p>}
       </div>

@@ -17,10 +17,11 @@ import { useRemote } from './useRemote.js'
 const GET_SET_SEC = 10 // walk to the start line and lie down
 const W = 48, H = 64 // the size each frame is shrunk to before it is read
 
-// `ghost`: the best time so far, to race (null before the first run).
-export default function AgilityTimer({ mark = 20, ghost = null, onStart, onStop }) {
+// `ghost`: the best time so far, to race (null before the first run). `camera`: false in PCT Lite,
+// where a tap stops the clock (lib/app-flavour.js cameraOff).
+export default function AgilityTimer({ mark = 20, ghost = null, onStart, onStop, camera = true }) {
   const [phase, setPhase] = useState('setup') // setup | getset | count | run | done
-  const [useCam, setUseCam] = useState(() => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia)
+  const [useCam, setUseCam] = useState(() => camera && typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia)
   const [camErr, setCamErr] = useState(null)
   const [shown, setShown] = useState({ n: null, el: 0, last: null, over: false })
   const video = useRef(null), stream = useRef(null), canvas = useRef(null)
@@ -133,6 +134,6 @@ export default function AgilityTimer({ mark = 20, ghost = null, onStart, onStop 
     {phase === 'done' && shown.by != null && <p className="ag-beat">You beat your best by {shown.by.toFixed(1)} s</p>}
     <div className="td-mark" aria-hidden="true"><span style={{ width: `${Math.min(100, (shown.el / mark) * 100)}%` }} /><i>{mark} s</i>
       {ghost != null && ghost < mark && <b className={'ag-ghost' + (phase === 'run' && shown.el > ghost ? ' past' : '')} style={{ left: `${(ghost / mark) * 100}%` }} />}</div>
-    {phase === 'setup' && <label className="ag-toggle"><input type="checkbox" checked={useCam} onChange={e => setUseCam(e.target.checked)} /> Stop the clock with the camera</label>}
+    {camera && phase === 'setup' && <label className="ag-toggle"><input type="checkbox" checked={useCam} onChange={e => setUseCam(e.target.checked)} /> Stop the clock with the camera</label>}
   </div>
 }

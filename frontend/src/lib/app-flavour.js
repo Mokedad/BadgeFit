@@ -21,3 +21,19 @@ export const pctNoSave = (pct = PCT_APP, store = globalThis.localStorage) => {
   if (!pct) return false
   try { return !store?.getItem('gym_user') } catch { return true }
 }
+
+/** No camera in PCT Lite (Ronald, 22 Dec 2026: the camera form check is "not in the PCT, only in
+ * the BadgeFit", during the exercise): no form check, no camera finish line, no filming. True in
+ * the PCT Lite app, and in BadgeFit while it is showing PCT Lite. */
+export const cameraOff = (police, pct = PCT_APP) => pct || police?.lite === true
+
+/** The PCT Lite app never asks for the camera, so its iPhone build has no camera permission text
+ * (scripts/ios/pctlite-brand.sh). A photo or video picker would offer "Take Photo" and iOS closes
+ * an app that opens the camera without that text, so in that build those pickers stay shut. */
+export const blocksPicker = (el, pct = PCT_APP) => !!pct && el?.tagName === 'INPUT' && el.type === 'file' && /image|video/.test(el.accept || '')
+export const guardPickers = (doc = globalThis.document, pct = PCT_APP) => {
+  if (!pct || !doc) return () => {}
+  const stop = e => { if (blocksPicker(e.target, pct)) e.preventDefault() }
+  doc.addEventListener('click', stop, true)
+  return () => doc.removeEventListener('click', stop, true)
+}

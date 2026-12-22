@@ -1166,6 +1166,8 @@ body.lean-wk.resting #app{padding-bottom:calc(24px + var(--sab))}
 .lean-tile i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:900;color:var(--green);font-size:18px}
 .lean-card{position:relative;overflow:hidden;background:var(--surface);border-radius:22px;padding:0 16px 14px;text-align:center;touch-action:pan-y;transition:transform .18s ease,opacity .18s ease;box-shadow:0 2px 12px rgba(0,0,0,.06)}
 .lean-more{position:absolute;z-index:1;top:8px;right:10px;border:0;border-radius:999px;background:rgba(255,255,255,.8);color:#333;font-size:22px;line-height:1;padding:4px 6px}
+.lean-cam{position:absolute;z-index:1;top:10px;left:10px;display:inline-flex;align-items:center;gap:6px;min-height:44px;border:0;border-radius:999px;background:#0d1b33;color:#fff;font-size:14px;font-weight:800;padding:8px 14px 8px 12px;box-shadow:0 4px 12px rgba(13,27,51,.3)}
+.lean-cam svg{width:20px;height:20px;color:#ffc629}
 .lean-pic{height:46vh;max-height:100vw;margin:0 -16px 10px;overflow:hidden;background:#fff}
 .lean-pic .thumb{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
 .lean-name{font-size:19px;margin:0 0 6px;text-transform:capitalize}

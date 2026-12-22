@@ -13,7 +13,8 @@ APP="$ROOT/frontend/ios/App"
 BF_ID='au.com.badgefit.app'
 NEW_ID='au.com.badgefit.pct'
 
-bash "$ROOT/scripts/ios/badgefit-brand.sh" "$BUILD"
+# No camera in PCT Lite: its form coach plugin (BodyPosePlugin) stays out of the app.
+BF_SKIP_PLUGINS=BodyPosePlugin bash "$ROOT/scripts/ios/badgefit-brand.sh" "$BUILD"
 
 # Its own bundle id, and everything named after it (Pods and build output left alone).
 grep -rIl --exclude-dir=Pods --exclude-dir=build --exclude-dir=public "$BF_ID" "$APP" | while read -r f; do
@@ -29,8 +30,11 @@ ENT="$APP/App/App.entitlements"
 /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes:0:CFBundleURLSchemes" "$PLIST" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string pctlite" "$PLIST"
-# What the camera and microphone are for, in PCT Lite's words.
-/usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription Used to watch the finish line when you time your agility run, and to check your form and count your reps. Pictures stay on the phone and are not kept." "$PLIST"
+# No camera in PCT Lite (Ronald, 22 Dec 2026), so no camera permission text either. The QR scanner
+# plugin is left out before the sync (scripts/ios/pctlite-no-camera.mjs), so nothing in the app asks.
+/usr/libexec/PlistBuddy -c "Delete :NSCameraUsageDescription" "$PLIST"
+if grep -q 'BarcodeScanning' "$APP/Podfile"; then echo "the QR scanner is still in the PCT Lite build" >&2; exit 1; fi
+# What the microphone is for, in PCT Lite's words.
 /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription Used if you speak to the app. Nothing is recorded or kept." "$PLIST"
 # The BadgeFit website's app links stay BadgeFit's.
 /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.associated-domains" "$ENT" 2>/dev/null || true

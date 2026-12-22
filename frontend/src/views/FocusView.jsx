@@ -29,6 +29,7 @@ import { openExternal } from '../components/CustomMedia.jsx'
 import { isOn } from '../lib/modules.js'
 import FormCoach from '../components/FormCoach.jsx'
 import { formKind } from '../lib/police/form-coach.js'
+import { cameraOff } from '../lib/app-flavour.js'
 
 const firstIncomplete = entry => {
   const index = entry.sets.findIndex(set => !set.done)
@@ -132,7 +133,7 @@ export default function FocusView({
   const guidance = progressionGuidance(entry.plan)
   // BadgeFit: the camera form coach (components/FormCoach.jsx) for push-ups, squats and the main
   // lifts: lines on your body, a score for each rep and one thing to fix.
-  const camKind = live.police ? formKind(ex) : null
+  const camKind = live.police && !cameraOff(live.police) ? formKind(ex) : null
   const [repCam, setRepCam] = useState(false)
   // Exercise operations use indexes, so their local-only epoch discards stale pointers instead
   // of letting a moved, removed, or newly inserted entry inherit one.

@@ -42,6 +42,7 @@ import { buildStarterPlan, starterPlanDays, starterPlanOptions } from './lib/sta
 import Media, { Thumb } from './components/Media.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
+import { cameraOff } from './lib/app-flavour.js'
 import { FormVideosSection } from './components/SetVideo.jsx'
 import { workoutSetVideos } from './lib/set-videos.js'
 import { mediaOf, normalizeMediaRef, cleanUrl, workoutMediaOf } from './lib/media-refs.js'
@@ -1878,7 +1879,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups }) {
       <input ref={searchRef} className="input" placeholder={bf ? t('Search') : t('Search {0} exercises…', all.length)} value={q} onFocus={onSearchFocus} onChange={e => { setQ(e.target.value); setShown(50) }} />
       {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
       {q && <button className="clear" onClick={() => { setQ(''); setShown(50) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
-      {bf ? (member && <><button type="button" className="iconbtn pick-cam" aria-label="Take a photo of the machine" onClick={() => camRef.current?.click()}><Icon name="camera" /></button>
+      {bf ? (member && !cameraOff(st.police) && <><button type="button" className="iconbtn pick-cam" aria-label="Take a photo of the machine" onClick={() => camRef.current?.click()}><Icon name="camera" /></button>
         <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onCamera} /></>) : <ExerciseViewToggle />}</div></div>
     {look && <section className="pick-look" aria-live="polite">
       {look.busy && <p className="small dim"><Icon name="camera" /> Hayden is looking at the machine…</p>}
@@ -3445,7 +3446,7 @@ function WorkoutDetail({ w, close }) {
       </div>
     }) : entryRows(groups[0]?.units || [])}
     {/* Progress photos and form-check videos: added and removed right here, on the saved record. */}
-    {!S().police?.level && <WorkoutMediaSection w={w} />}
+    {!S().police?.level && !cameraOff(S().police) && <WorkoutMediaSection w={w} />}
     <div className="small muted" style={{ margin: '4px 0 6px' }}>{t('Session note')}</div>
     <textarea ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note} data-tour="wd-note"
       placeholder={t('How the session went as a whole.')}
@@ -4267,7 +4268,7 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close, surprise = n
     {/* The moment for a progress photo or the clip of a set: the workout is already saved, so
         what is added here goes straight onto its record. */}
     {/* BadgeFit takes no photos or clips: nothing uploaded that nobody can check. */}
-    {!st.police?.level && <div style={{ textAlign: 'start' }}><WorkoutMediaSection w={w} hint /></div>}
+    {!st.police?.level && !cameraOff(st.police) && <div style={{ textAlign: 'start' }}><WorkoutMediaSection w={w} hint /></div>}
   </div>
 }
 export function finishWorkout() {
