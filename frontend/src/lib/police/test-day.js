@@ -38,6 +38,22 @@ export function testDaySummary(values, beepTarget = DEFAULT_BEEP_TARGET) {
   return { rows, passed: tested.filter(r => r.ev.pass).length, tested: tested.length, total: rows.length, weakest: fails[0] || null }
 }
 
+/**
+ * PCT Lite's result in one line (Ronald, 22 Dec 2026: the Test day tile "is the result mainly"):
+ * how many are done and at the mark, a plain verdict, and what stands between them and ready.
+ * `rows` are readiness's: { std, latest, ev }.
+ */
+export function resultTally(rows) {
+  const total = rows.length
+  const done = rows.filter(r => r.ev).length
+  const passed = rows.filter(r => r.ev?.pass).length
+  const ready = total > 0 && passed === total
+  const under = done - passed
+  const left = total - done
+  const more = ready ? 'All at the mark' : [under ? `${under} under` : '', left ? `${left} to do` : ''].filter(Boolean).join(', ')
+  return { done, passed, total, ready, word: !done ? 'No tests yet' : ready ? 'Ready' : 'Not ready yet', more }
+}
+
 /** What Hayden says at the end. */
 export function testDayLine(sum, testName = 'PCT') {
   if (!sum.tested) return 'Nothing logged this time. Run it when you are ready.'

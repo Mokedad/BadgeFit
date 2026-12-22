@@ -45,6 +45,7 @@ import { runForRoutine } from '../lib/police/run-routines.js'
 import BeepTrainer from '../components/BeepTrainer.jsx'
 import BadgeMark from '../components/BadgeMark.jsx'
 import TestPic from '../components/TestPic.jsx'
+import { ResultTile, PctResults } from '../components/PctResults.jsx'
 import { buildPushPlan, nudgeSettings } from '../lib/police/push-plan.js'
 import { voiceCheck } from '../lib/police/voice.js'
 import TestDay from '../components/TestDay.jsx'
@@ -762,9 +763,9 @@ function StdSheet({ id, openBeep, openTest, close }) {
 // No XP, ranks, streaks or missions: only what gets you through the test.
 const LITE_UNIT = { kg: 'kg', s: 's', cm: 'cm', reps: '', level: '' }
 const liteShort = name => name.replace(/ \(.*\)$/, '').replace(' agility run', '')
-function LitePct({ P, openBeep, openTest, openOne }) {
+function LitePct({ P, openBeep, openTest, openOne, openResults }) {
   // Cut to what matters (Ronald, 12 and 14 Dec 2026), in BadgeFit's own look: the badge, PCT and days to go, the five tests to tap (BadgeFit's
-  // exercise drawings), then Test day and the beep test. Nothing else.
+  // exercise drawings), then your result. Nothing else.
   // No XP, streaks, missions, sharing or "what to work on": the Workout tab has the plan.
   const ready = readiness(P.results, P.beepTarget)
   const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
@@ -774,13 +775,14 @@ function LitePct({ P, openBeep, openTest, openOne }) {
   return <div className="lp lp3">
     <div className="lp3-top">
       <BadgeMark size={48} />
-      <div><b className="lp3-title">PCT</b><span className="lp3-sub">{ready.passed} of {ready.total} at the mark</span></div>
+      <div><b className="lp3-title">PCT</b></div>
       <button type="button" className="lp3-days" onClick={setDate} aria-label={days != null ? `${days} ${days === 1 ? 'day' : 'days'} to your test. Change the date` : 'Set your test date'}>
         <Icon name="calendar" />{days != null ? `${days} ${days === 1 ? 'day' : 'days'}` : 'Set date'}</button>
     </div>
     <h2 className="lp3-h">Tap a test to do it</h2>
     {/* Tiles, not a list (Ronald, 22 Dec 2026: "I don't like lists ... so it's easy just to touch"):
-        the five tests with their drawings, and Test day as the sixth tile. */}
+        the five tests with their drawings. The sixth is your result, with doing all five in a row
+        as its small button (Ronald, 22 Dec 2026: "the result mainly. but option to do the test"). */}
     <div className="lp3-grid" aria-label="Your tests">
       {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'lp3-tile' + (ev?.pass ? ' at' : '')} onClick={() => (std.id === 'beep' ? openBeep() : openOne(std.id))}
         aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}, pass mark ${mark(std)}${ev?.pass ? ', reached' : ''}`}>
@@ -790,9 +792,7 @@ function LitePct({ P, openBeep, openTest, openOne }) {
         <span className="lp-bar" aria-hidden="true"><span style={{ width: (ev?.pct || 0) + '%' }} /></span>
         {ev?.pass && <i className="lp3-ok" aria-hidden="true"><Icon name="check" /></i>}
       </button>)}
-      <button type="button" className="lp3-tile lp3-all" onClick={openTest} aria-label="Test day, all five in a row">
-        <span className="lp3-gi"><Icon name="play" /></span><span className="lp3-n">Test day</span><small>All 5 in a row</small>
-      </button>
+      <ResultTile rows={ready.rows} openResults={openResults} openTest={openTest} />
     </div>
     {pctNoSave() && <p className="lp3-fresh">Not signed in: nothing is saved between visits.</p>}
   </div>
@@ -1343,6 +1343,7 @@ export default function PoliceFit() {
       if (best) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       if (ev?.pass || best) shareWin(winText({ kind: 'result', name: 'Beep test', value: fmtResult('beep', v), pass: ev?.pass, best }))
     }} />}
+    {overlay === 'result' && <PctResults rows={readiness(P.results, P.beepTarget).rows} target={P.beepTarget || DEFAULT_BEEP_TARGET} onClose={() => setOverlay(null)} openTest={() => setOverlay('test')} openOne={id => setOverlay(id === 'beep' ? 'beep' : 'test:' + id)} />}
     {overlay?.startsWith('test') && <TestDay only={overlay.split(':')[1] || null} lite={P.lite === true} bests={P.lite === true ? liteGame(P.results, todayISO(), P.beepTarget).bests : {}} target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
       const add = testDayResults(vals, todayISO(), P.beepTarget || DEFAULT_BEEP_TARGET)
       setP(p => ({ results: [...(p.results || []), ...add] }))
@@ -1366,7 +1367,7 @@ export default function PoliceFit() {
     </>}
     {tab === 'today' && <Today S={S} user={user} P={P} setTab={setTab} startRun={setRunning} openTest={() => setOverlay('test')} />}
     {tab === 'run' && <RunTab S={S} P={P} startRun={setRunning} />}
-    {tab === 'tests' && (calm ? (P.lite === true ? <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} openOne={id => setOverlay('test:' + id)} /> : <MyPct S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)
+    {tab === 'tests' && (calm ? (P.lite === true ? <LitePct P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} openOne={id => setOverlay('test:' + id)} openResults={() => setOverlay('result')} /> : <MyPct S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)
       : <Tests S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)}
     {tab === 'plan' && <Plan S={S} P={P} />}
     {tab === 'strength' && <Strength S={S} P={P} />}

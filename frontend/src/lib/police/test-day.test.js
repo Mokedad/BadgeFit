@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { TEST_ORDER, testDaySummary, testDayLine, testDayResults, retestDue, GRIP_SELF, restsBefore, markOf, resultsText } from './test-day.js'
+import { TEST_ORDER, testDaySummary, testDayLine, testDayResults, retestDue, GRIP_SELF, restsBefore, markOf, resultsText, resultTally } from './test-day.js'
 import { evaluate, fmtResult, standardById } from './standards.js'
 
 describe('test day', () => {
@@ -51,5 +51,14 @@ describe('test day results to pass on', () => {
       'Prone bridge: 95 s (mark 90 s) at the mark',
       'Push-ups: 20 reps (mark 25 reps) not yet',
     ])
+  })
+})
+
+describe('the result tile', () => {
+  const row = pass => ({ ev: pass == null ? null : { pass } })
+  it('says so before any test, then a plain verdict with what is left', () => {
+    expect(resultTally([row(), row()])).toMatchObject({ done: 0, passed: 0, total: 2, word: 'No tests yet' })
+    expect(resultTally([row(true), row(false), row()])).toMatchObject({ done: 2, passed: 1, word: 'Not ready yet', more: '1 under, 1 to do' })
+    expect(resultTally([row(true), row(true)])).toMatchObject({ ready: true, word: 'Ready' })
   })
 })
