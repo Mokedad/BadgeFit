@@ -794,7 +794,7 @@ function LitePct({ P, openBeep, openTest, openOne }) {
         <span className="lp3-gi"><Icon name="play" /></span><span className="lp3-n">Test day</span><small>All 5 in a row</small>
       </button>
     </div>
-    {pctNoSave() && <p className="lp3-fresh">Not signed in: nothing is saved. PCT Lite starts fresh each time it opens.</p>}
+    {pctNoSave() && <p className="lp3-fresh">Not signed in: nothing is saved between visits.</p>}
   </div>
 }
 
