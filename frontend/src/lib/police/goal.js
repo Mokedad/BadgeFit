@@ -1,4 +1,4 @@
-// What the road leads to. In BadgeFit that is the Academy (Ronald, 22 Dec 2026: "no pct", with the
+// What the road leads to. In BadgeFit that is the Academy (22 Dec 2026: "no pct", with the
 // academy road plan as before); the PCT itself is the PCT Lite app's. A name the member typed for
 // their date always wins, except the old default. Pure.
 import { isLite } from '../app-flavour.js'

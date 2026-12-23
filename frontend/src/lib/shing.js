@@ -1,4 +1,4 @@
-// The star's "shing" at the end of the MOKE Apps intro (Ronald, 22 Dec 2026: every app's intro
+// The star's "shing" at the end of the MOKE Apps intro (22 Dec 2026: every app's intro
 // star gets one). The same little bell as the MOKE kit's: a breath of air, then glassy notes that
 // ring and shimmer away. The intro is CSS in index.html and lights its star 2.5 s in.
 export const STAR_MS = 2500
