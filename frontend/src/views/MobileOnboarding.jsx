@@ -148,6 +148,15 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
 // Apple's logo, as on the website's sign-in (views/Login.jsx).
 const APPLE_LOGO = 'M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C5.9 6.8 4.2 7.8 3.3 9.5c-1.9 3.3-.5 8.1 1.4 10.8.9 1.3 2 2.8 3.4 2.7 1.4-.1 1.9-.9 3.5-.9s2.1.9 3.5.9c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.5-3 1.5-3-.1 0-2.9-1.1-3-4.8ZM13.8 4.9c.7-.9 1.3-2.2 1.1-3.4-1.1 0-2.4.7-3.2 1.6-.7.8-1.3 2.1-1.1 3.3 1.2.1 2.5-.6 3.2-1.5Z'
 
+// Why a Google/Apple sign-in came back to the app without a code (api/server.js socialFinish).
+const SIGN_IN_FAIL = {
+  expired: 'That sign-in took too long. Please try again.',
+  invite: 'BadgeFit is invite-only right now.',
+  disabled: 'This account has been disabled.',
+  off: 'That sign-in option is not set up yet.',
+  failed: 'Sign-in did not work. Please try again.',
+}
+
 function BadgeFitOnboarding() {
   const { chooseLocalMode, connectToServer } = useStore()
   const [busy, setBusy] = useState(false)
@@ -157,8 +166,13 @@ function BadgeFitOnboarding() {
   // badgefit://pair?code=... link (views/LinkApp.jsx): nothing to type.
   const gone = useRef(false)
   const got = async url => {
+    if (gone.current) return
+    // The server's own return from Google or Apple (api/server.js socialFinish, ?app=1) when the
+    // sign-in did not work: said here, in the app, not on a website page inside the sheet.
+    const bad = /^badgefit:\/\/pair\/?\?(?:.*&)?error=([a-z-]+)/.exec(String(url || ''))
+    if (bad) { if (bad[1] !== 'cancelled') useUI.getState().toast(SIGN_IN_FAIL[bad[1]] || SIGN_IN_FAIL.failed); return }
     const m = /^badgefit:\/\/pair\/?\?(?:.*&)?code=([A-Za-z0-9]+)/.exec(String(url || ''))
-    if (!m || gone.current) return
+    if (!m) return
     setBusy(true)
     try { await connectToServer(BRAND.server, m[1].toUpperCase(), askAddDeviceData); useUI.getState().toast('Signed in') }
     catch (e) { useUI.getState().toast(e?.message || 'Could not link the app. Try again.') }
@@ -169,6 +183,9 @@ function BadgeFitOnboarding() {
   // and the link comes back through appUrlOpen below.
   // Which one-tap sign-ins the BadgeFit server offers (Google, Apple): asked once, here.
   const [social, setSocial] = useState([])
+  // The server sends Google/Apple straight back to the app (badgefit://pair), so the sheet opens
+  // on the provider and closes by itself. An older server: the website's link page, as before.
+  const [socialApp, setSocialApp] = useState(false)
   // Apple's own sheet (Face ID) on the iPhone, when the server takes its token (AppleSignInPlugin).
   const [appleNative, setAppleNative] = useState(false)
   useEffect(() => {
@@ -176,6 +193,7 @@ function BadgeFitOnboarding() {
     fetch(`https://${BRAND.server}/api/config`).then(r => r.json()).then(async c => {
       if (!live) return
       if (Array.isArray(c?.social)) setSocial(c.social)
+      if (c?.socialApp) setSocialApp(true)
       if (c?.appleNative) {
         const { Capacitor } = await import('@capacitor/core')
         if (live && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('AppleSignIn')) setAppleNative(true)
@@ -201,7 +219,10 @@ function BadgeFitOnboarding() {
     } finally { if (!gone.current) setBusy(false) }
   }
   const signIn = async via => {
-    const link = `https://${BRAND.server}/#/link-app` + (typeof via === 'string' ? '?with=' + via : '')
+    const provider = via === 'google' || via === 'apple' ? via : null
+    const link = provider && socialApp
+      ? `https://${BRAND.server}/api/auth/${provider}?app=1`
+      : `https://${BRAND.server}/#/link-app` + (provider ? '?with=' + provider : '')
     try {
       const { registerPlugin } = await import('@capacitor/core')
       const r = await registerPlugin('WebAuth').start({ url: link, scheme: 'badgefit' })

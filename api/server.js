@@ -2144,10 +2144,19 @@ const cookieValue = (req, name) => {
 };
 const redirect = (res, to, cookies = []) => { res.writeHead(302, { Location: to, 'Cache-Control': 'no-store', ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(); };
 const appHome = (q = '') => ORIGIN.replace(/\/$/, '') + '/' + q;
+// The BadgeFit phone app opens /api/auth/<p>?app=1 in the iPhone's own sign-in sheet
+// (scripts/ios/badgefit/WebAuthPlugin.swift). Its sign-in ends with a plain redirect to
+// badgefit://pair?code=… (or ?error=…), which closes the sheet by itself and hands the app its
+// pairing code. Without it the sheet loaded the whole website after Google, waited for it to start,
+// made the code in the page and opened the badgefit:// link from a timer, which the sheet does not
+// always follow: the person was left signed in on the website inside the sheet, not in the app.
+const APP_RETURN = 'badgefit://pair';
+const appReturn = q => APP_RETURN + '?' + new URLSearchParams(q);
 function socialStart(p) {
   return async (req, res) => {
     if (!social.configured().includes(p)) return json(res, 404, { error: 'not set up on this server' });
-    const { st, cookie } = social.makeState(p, SECRET);
+    const fromApp = new URL(req.url, 'http://x').searchParams.get('app') === '1';
+    const { st, cookie } = social.makeState(p, SECRET, Date.now(), fromApp ? { a: 1 } : {});
     const url = social.authorizeUrl(p, { clientId: social.clientIdOf(p), redirect: social.redirectUri(p, ORIGIN), state: st.s, nonce: st.n });
     redirect(res, url, [oauthCookie(cookie, 600)]);
   };
@@ -2161,10 +2170,15 @@ const readForm = req => new Promise((resolve, reject) => {
 });
 async function socialFinish(p, req, res, { code, state, user: appleUser, error }) {
   const clear = oauthCookie('', 0);
-  const fail = why => { audit(req, 'auth.social.fail', { ok: false, msg: p + ' · ' + why }); redirect(res, appHome('?login=' + encodeURIComponent(why)), [clear]); };
+  // Read first, so a sign-in the app started goes back to the app even when it failed.
+  const st = social.readState(cookieValue(req, OAUTH_COOKIE), SECRET);
+  const fromApp = !!(st && st.p === p && st.a === 1);
+  const fail = why => {
+    audit(req, 'auth.social.fail', { ok: false, msg: p + ' · ' + why });
+    redirect(res, fromApp ? appReturn({ error: why }) : appHome('?login=' + encodeURIComponent(why)), [clear]);
+  };
   if (!social.configured().includes(p)) return fail('off');
   if (error) return fail('cancelled');
-  const st = social.readState(cookieValue(req, OAUTH_COOKIE), SECRET);
   if (!st || st.p !== p || st.s !== state || !code) return fail('expired');
   let claims;
   try {
@@ -2175,6 +2189,14 @@ async function socialFinish(p, req, res, { code, state, user: appleUser, error }
   try { parsed = appleUser ? JSON.parse(String(appleUser).slice(0, 2000)) : null; } catch { parsed = null; }
   const got = socialUser(req, p, claims, parsed);
   if (got.fail) return fail(got.fail);
+  if (fromApp) {
+    // The same one-shot, five-minute code Settings → Pair the mobile app makes; the app redeems it
+    // (POST /api/pair/redeem) as every linked phone does. A fresh Google/Apple sign-in is the proof.
+    for (const [k, v] of pairings) if (v.uid === got.user.id) pairings.delete(k);
+    const pair = makePairCode();
+    pairings.set(pair, { uid: got.user.id, exp: Date.now() + 5 * 60000 });
+    return redirect(res, appReturn({ code: pair, ...(got.isNew ? { new: '1' } : {}) }), [clear]);
+  }
   redirect(res, appHome(got.isNew ? '?welcome=1#/police' : '#/police'), [...sessionCookie(got.user), clear]);
 }
 // The profile a provider's sign-in stands for, made the first time: { user, isNew } or { fail }.
@@ -2392,6 +2414,9 @@ const routes = {
       ...(social.configured().length ? { social: social.configured() } : {}),
       // The BadgeFit iPhone app's own Sign in with Apple sheet (POST /api/auth/apple/native) needs no keys.
       ...(PASSKEYS_OFF ? { appleNative: true } : {}),
+      // The phone app may start Google/Apple with ?app=1 and get badgefit://pair back (socialStart).
+      // An older server lacks this and the app keeps to the website's link page.
+      ...(social.configured().length ? { socialApp: true } : {}),
       // Only when on, so an instance without passwords answers exactly as it did before (#118).
       ...(PASSWORD_LOGIN ? { password_login: true } : {}),
       // Public: the sign-in screen is the first thing that reads it.
