@@ -3,8 +3,8 @@
 // The week is the app owner's own split: gym for chest and shoulders, VO2 max intervals, an
 // easy run, squats for push power, arms and shoulders, a hard steady run and a recovery
 // treadmill walk, with sauna and compression boots for recovery. Three 4-week phases, each with
-// its own rep range (lib/police/set-advice.js REP_RANGES), and a re-test of the standards at
-// the end of every phase.
+// its own rep range (lib/police/set-advice.js REP_RANGES). In PCT Lite every phase ends with a
+// re-test of the standards; in BadgeFit it keeps training.
 //
 // buildPoliceProgramme turns a level into ordinary openGym routines (double progression over
 // the phase's rep range) and a 12-week programme over them (lib/programmes.js), so the plan
@@ -13,6 +13,10 @@ import { uid } from '../format.js'
 import { BRAND } from './brand.js'
 import { estimateMinutes } from './meals.js'
 import { runById, runMinutes } from './runs.js'
+import { goalOf, isAcademy, toGoal } from './goal.js'
+import { isLite } from '../app-flavour.js'
+
+const ACADEMY_DAY = ['Good luck. You trained for this', 'Keep training with BadgeFit around the Academy timetable']
 
 export const LEVELS = [
   { id: 'beginner', name: 'Beginner', blurb: 'New to the gym or to running. Six sessions, one full rest day, lighter volume.' },
@@ -28,24 +32,24 @@ export const PHASES = {
   beginner: [
     { n: 1, weeks: [1, 4], range: '12-15', focus: 'Technique and habit. Learn every lift, build the running base.' },
     { n: 2, weeks: [5, 8], range: '10-12', focus: 'Build muscle, burn fat. Weights go up, intervals get longer.' },
-    { n: 3, weeks: [9, 12], range: '6-8', focus: 'Get strong for test day. Heavier sets, sharper speed work.' },
+    { n: 3, weeks: [9, 12], range: '6-8', focus: `Get strong for ${isLite() ? 'test day' : 'the Academy'}. Heavier sets, sharper speed work.` },
   ],
   intermediate: [
     { n: 1, weeks: [1, 4], range: '10-12', focus: 'Volume block. Build work capacity and lock in form.' },
     { n: 2, weeks: [5, 8], range: '6-8', focus: 'Strength block. Heavier, fewer reps, harder intervals.' },
-    { n: 3, weeks: [9, 12], range: '4-6', focus: 'Peak block. Heavy and explosive. Peak for your test.' },
+    { n: 3, weeks: [9, 12], range: '4-6', focus: `Peak block. Heavy and explosive. Peak for ${isLite() ? 'your test' : 'the Academy'}.` },
   ],
 }
 
-// The Academy prep plan (after the PCT is passed): heavier, more running, the same three blocks.
+// The Academy prep plan (for someone going in): heavier, more running, the same three blocks.
 export const ACADEMY_PHASES = {
   beginner: [
-    { n: 1, weeks: [1, 4], range: '10-12', focus: 'Base. More running and more volume than the PCT plan.' },
+    { n: 1, weeks: [1, 4], range: '10-12', focus: 'Base. More running and more volume than the plan before.' },
     { n: 2, weeks: [5, 8], range: '6-8', focus: 'Strength. Heavier lifts, longer runs, harder circuits.' },
     { n: 3, weeks: [9, 12], range: '6-8', focus: 'Academy ready. Hold the volume, sharpen up, arrive fresh.' },
   ],
   intermediate: [
-    { n: 1, weeks: [1, 4], range: '10-12', focus: 'Base. More running and more volume than the PCT plan.' },
+    { n: 1, weeks: [1, 4], range: '10-12', focus: 'Base. More running and more volume than the plan before.' },
     { n: 2, weeks: [5, 8], range: '6-8', focus: 'Strength. Heavier lifts, longer runs, harder circuits.' },
     { n: 3, weeks: [9, 12], range: '4-6', focus: 'Academy ready. Heavy and fit, then arrive fresh.' },
   ],
@@ -323,7 +327,7 @@ export function weekPlan(level, week, age, opts = {}) {
   const z2 = zone2(age)
   const zoneText = z2 ? `Zone 2: keep your heart rate about ${z2.target} bpm (${z2.lo}-${z2.hi})` : 'Zone 2: about 75% of max heart rate (220 minus your age). Add your age to get your number'
   const days = [
-    { day: 1, kind: 'gym', key: 'chest', title: GYM.chest.name, details: [`Main lifts in the ${rng} range`, 'Push-ups and plank are test practice: log them honestly'] },
+    { day: 1, kind: 'gym', key: 'chest', title: GYM.chest.name, details: [`Main lifts in the ${rng} range`, isLite() ? 'Push-ups and plank are test practice: log them honestly' : 'Push-ups and plank count too: log them honestly'] },
     { day: 2, kind: 'run', key: 'vo2', title: `VO2 max: ${vo2.name}`, details: [vo2.how, `About ${lv === 'intermediate' ? 5 : 4} km all up with warm-up and cool-down`, 'Hard means heart rate around 90% of max: watch it on your smartwatch'] },
     { day: 3, kind: 'gym', key: 'legs', title: GYM.legs.name, details: [`Squats and leg press in the ${rng} range`, 'Jump squats: land soft, explode up. This is your vertical jump'] },
     { day: 4, kind: 'run', key: 'easy', title: `Easy run, ${easy} km`, details: ['Conversation pace: you can just hold a conversation. Any harder and you could not talk', zoneText] },
@@ -364,26 +368,26 @@ export function weekPlan(level, week, age, opts = {}) {
   // With a test date, the test sits on its real weekday in the final week and the day before is
   // kept easy; the usual end-of-phase re-test does not happen on top of it.
   if (final && opts.testDow != null) {
-    const name = opts.testName || 'PCT'
+    const name = goalOf(opts), academy = isAcademy(opts)
     const at = days.findIndex(d => d.day === opts.testDow)
     const before = days.findIndex(d => d.day === (opts.testDow + 6) % 7)
-    if (before >= 0 && before !== at) days[before] = { day: days[before].day, dayName: days[before].dayName, kind: 'rest', key: null, title: `Easy day before your ${name}`, details: ['Rest, or a 20 min easy walk or jog with a few strides', 'Sleep 8+ hours, carbs at dinner, lay out your gear'], recovery: ['Compression boots: 20 min'] }
-    days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: `${name} day`, details: ['Normal breakfast 3 hours before, water, caffeine only if you trained with it', 'Full warm-up 10-15 min, then trust your training', 'Afterwards: log your results in Tests'], recovery: [] }
+    if (before >= 0 && before !== at) days[before] = { day: days[before].day, dayName: days[before].dayName, kind: 'rest', key: null, title: `Easy day before ${toGoal(opts)}`, details: ['Rest, or a 20 min easy walk or jog with a few strides', 'Sleep 8+ hours, carbs at dinner, lay out your gear'], recovery: ['Compression boots: 20 min'] }
+    days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: academy ? 'Academy starts' : `${name} day`, details: academy ? ACADEMY_DAY : ['Normal breakfast 3 hours before, water, caffeine only if you trained with it', 'Full warm-up 10-15 min, then trust your training', isLite() ? 'Afterwards: log your results in Tests' : 'Afterwards: tell Hayden how it went'], recovery: [] }
     return finish(days, { lv, w, n, phase, test: true, final })
   }
-  if (test) {
+  // Re-testing the standards is PCT Lite's: in BadgeFit the Saturday stays the plan's own session.
+  if (test && isLite()) {
     days[5] = { ...days[5], kind: 'test', title: 'Test day: re-test all six standards', details: ['Warm up 10 min, then in this order with 5 min rest between: grip, push-ups, prone bridge, vertical jump, Illinois agility, beep test', 'Test conditions: strict form, and stop the moment it breaks', 'Log every result in the Tests tab'], recovery: ['If you have one: sauna, 15-20 min'] }
   }
-  return finish(days, { lv, w, n, phase, test, final })
+  return finish(days, { lv, w, n, phase, test: test && isLite(), final })
 }
 
 const lengthOf = L => { const x = Math.round(Number(L)); return x >= 1 ? x : WEEKS }
 
 /**
- * A week of the Academy prep plan (after the PCT is passed): more running and more lifting.
+ * A week of the Academy prep plan (for someone going in): more running and more lifting.
  * Strength A, a steady run at formation pace, the circuit, intervals, Strength B, a long run and a
- * rest day. The six standards are re-tested at the end of each block, so the PCT fitness holds,
- * and the last week ends on the Academy's start day when a date is set.
+ * rest day. In PCT Lite the six standards are re-tested at the end of each block. The last week ends on the Academy's start day when a date is set.
  */
 function academyWeek(lv, n, w, age, opts) {
   const phase = phaseOf(lv, w, 'academy')
@@ -397,7 +401,7 @@ function academyWeek(lv, n, w, age, opts) {
     { day: 1, kind: 'gym', key: 'acadA', title: GYM.acadA.name, details: [`Squat and push press in the ${rng} range`, 'Pull-ups: as many clean ones as you can each set. A band helps if you need one'] },
     { day: 2, kind: 'run', key: 'steady', title: `Steady run, ${steadyKm(lv, w)} km`, details: ['Formation pace: one even pace the whole way, no stopping', 'You can say a sentence, but not sing: zone 3'] },
     { day: 3, kind: 'gym', key: 'circuit', title: GYM.circuit.name, details: [`${rounds} rounds: one set of each, straight into the next, 1 min rest after each round`, 'Keep moving. This is what Academy PT feels like'] },
-    { day: 4, kind: 'run', key: 'vo2', title: `Intervals: ${vo2.name}`, details: [vo2.how, 'Warm up 10 min easy first', 'Keeps your beep test sharp'] },
+    { day: 4, kind: 'run', key: 'vo2', title: `Intervals: ${vo2.name}`, details: [vo2.how, 'Warm up 10 min easy first', isLite() ? 'Keeps your beep test sharp' : 'Keeps your top speed sharp'] },
     { day: 5, kind: 'gym', key: 'acadB', title: GYM.acadB.name, details: [`Deadlift, bench and rows in the ${rng} range`, 'Grip: farmers walks and hammer curls. The Academy asks for 35 kg each hand'] },
     { day: 6, kind: 'run', key: 'long', title: `Long run, ${longKm(lv, w)} km`, details: ['Easy pace: you can hold a conversation', 'Builds the engine for long days on your feet', zoneText] },
     { day: 0, kind: 'rest', key: null, title: 'Rest and recover', details: ['Mobility 15 min: hips, ankles, shoulders', 'Sleep 8 hours'] },
@@ -413,11 +417,11 @@ function academyWeek(lv, n, w, age, opts) {
     const at = days.findIndex(d => d.day === opts.testDow)
     const before = days.findIndex(d => d.day === (opts.testDow + 6) % 7)
     if (before >= 0 && before !== at) days[before] = { day: days[before].day, dayName: days[before].dayName, kind: 'rest', key: null, title: 'Easy day before the Academy', details: ['Rest, or a 20 min easy walk', 'Pack your gear, sleep 8+ hours'] }
-    days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: 'Academy starts', details: ['Good luck. You trained for this', 'Keep training with BadgeFit around the Academy timetable'] }
+    days[at] = { day: days[at].day, dayName: days[at].dayName, kind: 'test', key: null, title: 'Academy starts', details: ACADEMY_DAY }
     return finish(days, { lv, w, n, phase, test: true, final, track: 'academy' })
   }
-  if (test) days[5] = { ...days[5], kind: 'test', key: null, title: 'Test day: keep all six standards', details: ['Warm up 10 min, then with 5 min rest between: grip, push-ups, prone bridge, vertical jump, Illinois agility, beep test', 'Grip goal for the Academy: 35 kg each hand'] }
-  return finish(days, { lv, w, n, phase, test, final, track: 'academy' })
+  if (test && isLite()) days[5] = { ...days[5], kind: 'test', key: null, title: 'Test day: keep all six standards', details: ['Warm up 10 min, then with 5 min rest between: grip, push-ups, prone bridge, vertical jump, Illinois agility, beep test', 'Grip goal for the Academy: 35 kg each hand'] }
+  return finish(days, { lv, w, n, phase, test: test && isLite(), final, track: 'academy' })
 }
 
 /** A week of the no-gym Academy plan: Monday, Wednesday (from the coach's week 6) and Friday. */
@@ -568,9 +572,9 @@ export function planOptsOf(P) {
     runWalk: !!P?.runWalk,
     runFocus: P?.planChoice === 'run',
     testDow: Number.isFinite(t) ? new Date(t).getUTCDay() : null,
-    testName: (P?.testName || 'PCT').slice(0, 24),
+    testName: goalOf(P).slice(0, 24),
     planWeeks: planLengthOf(P),
-    // After "I passed" (lib/police/after-test.js): the Academy prep plan.
+    // Going in (setup, or picked under Your plan): the Academy prep plan.
     ...(P?.track === 'academy' ? { track: 'academy', ...(P.academyStyle === 'nogym' ? { noGym: true } : {}) } : {}),
   }
 }
@@ -623,4 +627,4 @@ export function planWeekOf(P, today) {
 }
 
 /** Plain words for a phase, for people new to training plans. */
-export const PHASE_WORDS = { 1: 'Build: learn the moves, build your base', 2: 'Strength: heavier, harder intervals', 3: 'Peak: sharpen up for test day' }
+export const PHASE_WORDS = { 1: 'Build: learn the moves, build your base', 2: 'Strength: heavier, harder intervals', 3: `Peak: sharpen up for ${isLite() ? 'test day' : 'the Academy'}` }

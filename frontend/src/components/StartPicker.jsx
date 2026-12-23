@@ -12,6 +12,7 @@ import { todayISO } from '../lib/format.js'
 import { countIn, countInRun, actForRoutine } from './CountIn.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { useStore } from '../store/useStore.js'
+import { isLite } from '../lib/app-flavour.js'
 
 /** One round button: a big circle with an icon, the name under it. `lit` is today's suggestion. */
 export function RoundPick({ icon, label, lit = false, on = false, onClick }) {
@@ -91,7 +92,7 @@ export default function StartPicker({ close, today, guest, startToday, startRout
     <div className="menu-sec">{todo ? 'Or something else' : 'Pick one'}</div>
     <TrainList types={types} onPick={pick} />
     <div className="sp-foot">
-      <button type="button" onClick={() => { close(); go('/police?tab=tests&beep=1') }}><Icon name="speaker" /> Beep test</button>
+      {isLite() && <button type="button" onClick={() => { close(); go('/police?tab=tests&beep=1') }}><Icon name="speaker" /> Beep test</button>}
       {todo && restToday && <button type="button" onClick={() => { close(); restToday() }}><Icon name="moon" /> Rest today</button>}
     </div>
   </div>

@@ -17,6 +17,7 @@ import { winText } from '../lib/police/cheer-text.js'
 import { HaydenMood, botSvg } from './HaydenBot.jsx'
 import Icon from './Icon.jsx'
 import { openGuide } from './PocketGuide.jsx'
+import { isLite } from '../lib/app-flavour.js'
 import { askForReview } from '../lib/police/review-ask.js'
 import '../road.css'
 
@@ -83,8 +84,8 @@ export default function DonePanel({ title, minutes, km = null, onClose, shareKey
       {tally.earned && <span className="dn-stripe" aria-hidden="true"><Icon name="stripes" /></span>}
     </div>
     <Cheers since={since} />
-    {/* Give first: on the first Done screen, the pocket guide, free, nothing asked in return. */}
-    {first && <button type="button" className="dn-card dn-gift" onClick={openGuide}>
+    {/* Give first: on PCT Lite's first Done screen, the pocket guide, free, nothing asked in return. */}
+    {first && isLite() && <button type="button" className="dn-card dn-gift" onClick={openGuide}>
       <span className="dn-join-i" aria-hidden="true"><Icon name="clipboard" /></span>
       <span className="t"><b>Your PCT pocket guide</b><span>Free, and always in My PCT</span></span>
       <Icon name="chevronRight" className="dn-chev" />
@@ -96,7 +97,7 @@ export default function DonePanel({ title, minutes, km = null, onClose, shareKey
     </div>}
     {guest && <button type="button" className="dn-card dn-join" onClick={() => { onClose(); toSignIn() }}>
       <span className="dn-join-i" aria-hidden="true"><Icon name="crew" /></span>
-      <span className="t"><b>Join your crew</b><span>The people testing on your date</span></span>
+      <span className="t"><b>Join your crew</b><span>The people starting on your date</span></span>
       <Icon name="chevronRight" className="dn-chev" />
     </button>}
     {next && <button type="button" className="dn-card dn-next" onClick={onClose}>

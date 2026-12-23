@@ -33,8 +33,8 @@ describe('the no-gym Academy plan (a coach\'s 3-day plan)', () => {
     expect(r.ex[0]).toMatchObject({ sets: 3, reps: 25 })
   })
 
-  it('re-tests in weeks 4 and 8, on the Saturday', () => {
-    expect(weekPlan('beginner', 4, 30, NG).days[5]).toMatchObject({ kind: 'test', key: null })
+  it('keeps its Saturday in weeks 4 and 8 (the tests are PCT Lite\'s)', () => {
+    for (const n of [4, 8]) expect(weekPlan('beginner', n, 30, NG).days[5].kind).toBe(weekPlan('beginner', n - 1, 30, NG).days[5].kind)
   })
 
   it('installs as its own programme and moves the push-ups on with the week', () => {

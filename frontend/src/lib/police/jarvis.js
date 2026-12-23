@@ -4,6 +4,7 @@
 // set they just logged), so it works offline and on every device, and the view can read it out
 // with the browser's speech synthesis. Tone: a motivational trainer who believes in you, and who
 // ties every rep to the life you are building. `pick` takes a seed so a test can pin a line.
+import { goalOf, isAcademy } from './goal.js'
 
 const LINES = {
   open: [
@@ -21,7 +22,7 @@ const LINES = {
   ],
   run: [
     'Your lungs will complain. Let them. Your legs will want to stop. Do not let them decide.',
-    'Every interval is a level on the beep test you are banking right now.',
+    'Every interval is fitness you are banking right now.',
     'Run like the radio just called you.',
   ],
   rest: [
@@ -30,7 +31,7 @@ const LINES = {
   ],
   close: [
     'Finish strong. Then log it, so next week you beat it.',
-    'Show up today and the test takes care of itself.',
+    'Show up today and the big day takes care of itself.',
     'One more rep is one step closer to that badge.',
   ],
 }
@@ -43,7 +44,7 @@ const greeting = hour => (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afterno
  * The day's briefing as a list of sentences.
  * `day` is one entry of weekPlan().days; `ready` is readiness() from standards.js.
  */
-export function briefing({ name, hour = 9, week, total = 12, final = false, testName = 'PCT', day, ready, after = false, seed = Date.now() } = {}) {
+export function briefing({ name, hour = 9, week, total = 12, final = false, testName = null, day, ready, after = false, seed = Date.now() } = {}) {
   const who = name ? `, ${name}` : ''
   const out = [`${greeting(hour)}${who}.`]
   out.push(pick(LINES.open, seed))
@@ -51,7 +52,7 @@ export function briefing({ name, hour = 9, week, total = 12, final = false, test
     out.push(after
       ? `Your 12 weeks are done. We keep you sharp until the next date: today is ${day.title}.`
       : final
-        ? `This is your final week. Your ${testName} is this week, so we train light and recover well. Today is ${day.title}.`
+        ? `This is your final week. ${isAcademy({ testName }) ? 'The Academy starts' : `Your ${goalOf({ testName })} is`} this week, so we train light and recover well. Today is ${day.title}.`
         : `You are in week ${week} of your ${total}-week plan. Today is ${day.title}.`)
     if (day.details?.[0]) out.push(day.details[0] + '.')
     const kind = day.kind === 'gym' ? 'gym' : day.kind === 'run' || day.kind === 'test' ? 'run' : 'rest'

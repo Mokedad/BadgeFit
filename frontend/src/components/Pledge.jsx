@@ -1,6 +1,6 @@
-// The pledge (BadgeFit, lib/police/pledge.js): the card that says when you sit the test and when
-// you train, signed by holding the button for a second. The last step of the welcome, and in
-// My PCT, where it can be taken down at any time. Your crew sees that you pledged, nothing more.
+// The pledge (BadgeFit, lib/police/pledge.js): the card that says when you start the Academy and when
+// you train, signed by holding the button for a second. The last step of the welcome, and on
+// the Academy page, where it can be taken down at any time. Your crew sees that you pledged, nothing more.
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -34,7 +34,7 @@ export function PledgeCard({ P, fresh = false, signed = false, onSigned }) {
   </div>
 }
 
-/** My PCT: your pledge, signed or not; signed, it can be taken down. */
+/** The Academy page: your pledge, signed or not; signed, it can be taken down. */
 function PledgeSheet({ close }) {
   const P = useStore(s => s.S.police) || {}
   const setP = patch => useStore.getState().update(s => { s.police = { ...(s.police || {}), ...patch } })

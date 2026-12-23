@@ -26,14 +26,14 @@ describe('the Academy prep plan', () => {
     expect([km('beginner', 1, 5), km('beginner', 11, 5)]).toEqual([6, 9])
     expect([km('intermediate', 1, 1), km('intermediate', 12, 1)]).toEqual([5, 7])
     expect([km('intermediate', 1, 5), km('intermediate', 11, 5)]).toEqual([7, 10])
-    // Never more than a kilometre more than the long run before (weeks 4 and 8 re-test instead).
+    // Never more than a kilometre more than the long run before (every fourth week eases off).
     const weeks = [1, 2, 3, 5, 6, 7, 9, 10, 11]
     for (let i = 1; i < weeks.length; i++) expect(km('intermediate', weeks[i], 5) - km('intermediate', weeks[i - 1], 5)).toBeLessThanOrEqual(1)
     for (let w = 2; w <= 12; w++) expect(km('intermediate', w, 1) - km('intermediate', w - 1, 1)).toBeLessThanOrEqual(1)
   })
 
-  it('re-tests the six standards at the end of each block', () => {
-    for (const w of [4, 8]) expect(weekPlan('beginner', w, 30, A).days[5]).toMatchObject({ kind: 'test', title: 'Test day: keep all six standards' })
+  it('runs long on the Saturday that ends a block (the tests are PCT Lite\'s)', () => {
+    for (const w of [4, 8]) expect(weekPlan('beginner', w, 30, A).days[5]).toMatchObject({ kind: 'run', key: 'long' })
     expect(weekPlan('beginner', 5, 30, A).days[5].kind).toBe('run')
   })
 

@@ -3,6 +3,8 @@
 // test, what today is, where the gap is. A handful of ways to say each part, picked by `seed`,
 // so he does not open with the same sentence every day. Pure.
 
+import { isLite } from '../app-flavour.js'
+
 const pick = (list, seed) => list[Math.abs(seed | 0) % list.length]
 
 const hello = (hour, name) => {
@@ -16,23 +18,24 @@ export function openingLine(brief, { name = '', hour = 9, seed = 0, done = false
   const out = [hello(hour, String(name || '').trim().split(/\s+/)[0] || '')]
   const d = b.daysToTest
   if (b.afterTest) {
-    out.push(pick([
+    if (!isLite()) out.push('Your date has been and gone. We keep building: same days, same discipline.')
+    else out.push(pick([
       'The test is behind you. Now we build for the academy: harder sessions, same discipline.',
       'You got through test day. The academy asks for more, so we keep going.',
     ], seed))
-  } else if (d === 0) out.push('Test day. You have done the work. Warm up well, stay calm, and go and get it.')
+  } else if (d === 0) out.push(isLite() ? 'Test day. You have done the work. Warm up well, stay calm, and go and get it.' : 'This is the day. You have done the work. Stay calm, and go and get it.')
   else if (d != null && d <= 7) out.push(pick([
     `${d} ${d === 1 ? 'day' : 'days'} to go. This week is about staying sharp and arriving fresh.`,
     `${d} ${d === 1 ? 'day' : 'days'} left. Nothing heroic now: clean sessions, good sleep.`,
   ], seed))
   else if (d != null) out.push(pick([
-    `${d} days to your test. Every session from here counts, and I am with you for all of them.`,
+    `${d} days to ${isLite() ? 'your test' : 'your date'}. Every session from here counts, and I am with you for all of them.`,
     `${d} days out. I want you walking in there knowing you have already done harder.`,
-    `${d} days to go. We do today properly, then tomorrow. That is how you pass.`,
+    `${d} days to go. We do today properly, then tomorrow. That is how ${isLite() ? 'you pass' : 'it gets done'}.`,
   ], seed))
   else out.push(pick([
-    'No test date booked yet, so we build the base. Book it when you are ready and I will count it down.',
-    'We are building. Give me consistent weeks and the test takes care of itself.',
+    isLite() ? 'No test date booked yet, so we build the base. Book it when you are ready and I will count it down.' : 'No date set yet, so we build the base. Set it when you know it and I will count it down.',
+    'We are building. Give me consistent weeks and the rest takes care of itself.',
   ], seed))
 
   const t = b.today

@@ -1,8 +1,8 @@
-// Your crew (BadgeFit): the people testing on your date, a day either side (api/crew.js,
+// Your crew (BadgeFit): the people starting on your date, a day either side (api/crew.js,
 // lib/police/crew.js). On Home, one line under Start: their faces with a small ring each (green
 // when they trained today) and who trained today. Tap it for the crew sheet: everyone's ring,
 // what they did today, 🔥 to cheer with one tap, hold a name for their page. Leaving the crew is
-// at the bottom of the sheet. Members with a test date only; a guest or no date sees nothing.
+// at the bottom of the sheet. Members with a date only; a guest or no date sees nothing.
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -11,10 +11,12 @@ import { todayISO } from '../lib/format.js'
 import { crewCard, crewLine, crewDate, crewDateLong, crewAgo, initialOf, doneToldToday, markDoneTold, crewGoal, className } from '../lib/police/crew.js'
 import { ReactIcon, useTapHold } from './Reactions.jsx'
 import Icon from './Icon.jsx'
+import { isLite } from '../lib/app-flavour.js'
+import { mondayOf } from '../lib/police/week-edit.js'
 import { create } from 'zustand'
 
 const EVERY_MS = 120000
-// `intake`: everyone testing in the same month and how many trained today (api/crew.js), or null below 20.
+// `intake`: everyone starting in the same month and how many trained today (api/crew.js), or null below 20.
 export const useCrew = create(() => ({ test: null, kind: 'pct', off: false, crew: [], intake: null, at: 0 }))
 // The words for a crew: a PCT crew tests on the date, an Academy intake starts on it.
 const verbOf = kind => (kind === 'academy' ? 'Starting' : 'Testing')
@@ -52,11 +54,17 @@ function useCrewSync() {
   return on
 }
 
-/** One crewmate's circle: their letter (or "You"), ringed by how ready they are. On the strip the
- * ring is green for a session today and grey for none; in the sheet it is always their readiness. */
+// How full a crewmate's ring is: this week's sessions, three to close it (the crew goal's three
+// each). In PCT Lite, how ready they are for the test.
+const WEEK = 3
+const weekOf = c => (c.mon === mondayOf(todayISO()) ? Math.min(c.week || 0, WEEK) : c.today ? 1 : 0)
+const fillOf = c => (isLite() ? c.ready || 0 : Math.round(weekOf(c) / WEEK * 100))
+
+/** One crewmate's circle: their letter (or "You"), ringed by their week. On the strip the ring is
+ * green for a session today and grey for none; in the sheet it always shows their week. */
 function Face({ c, size = 34, you = false, ring = 'today' }) {
-  const green = ring === 'ready' || c.today
-  return <span className={'crew-face' + (green ? ' on' : '')} style={{ width: size, height: size, '--p': (ring === 'ready' ? c.ready || 0 : c.today ? Math.max(c.ready || 0, 60) : 100) + '%' }} aria-hidden="true">
+  const green = ring === 'full' || c.today
+  return <span className={'crew-face' + (green ? ' on' : '')} style={{ width: size, height: size, '--p': (ring === 'full' ? fillOf(c) : c.today ? Math.max(fillOf(c), 60) : 100) + '%' }} aria-hidden="true">
     <span className={'crew-face-i' + (you ? ' you' : '')} style={{ fontSize: Math.round(size * (you ? 0.34 : 0.42)) }}>{you ? 'You' : initialOf(c.name)}</span>
   </span>
 }
@@ -91,9 +99,9 @@ function Mate({ c, me }) {
   const hold = useTapHold(() => {}, () => { if (!me) import('../views/Community.jsx').then(m => m.openPerson(c.id)) })
   const say = c.today ? `Trained today${c.title ? ' · ' + c.title.toLowerCase() : ''}` : crewAgo(c.last, todayISO())
   return <div className={'crew-row' + (me ? ' me' : '')} {...(me ? {} : hold)}>
-    <Face c={c} size={50} you={me} ring="ready" />
+    <Face c={c} size={50} you={me} ring="full" />
     <span className="crew-n"><b>{me ? 'You' : c.name}{c.pledge && <i className="crew-pl" aria-label="Pledged" title="Pledged"><Icon name="badge" /></i>}</b><span>{say}</span></span>
-    {me ? <b className="crew-pct">{c.ready ? c.ready + '%' : '–'}</b>
+    {me ? <b className="crew-pct">{isLite() ? (c.ready ? c.ready + '%' : '–') : `${weekOf(c)} of ${WEEK}`}</b>
       : <button type="button" className={'crew-rx' + (sent ? ' on' : '')} aria-label={sent ? `Sent to ${c.name}` : `Cheer ${c.name}`} onClick={cheer} onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>
         <ReactIcon id={kind} size={28} /></button>}
   </div>
@@ -105,7 +113,7 @@ function CrewSheet({ close }) {
   const me = crewCard(S, user)
   const mine = me ? { ...me, id: 'me', today: me.last === todayISO() } : null
   const leave = async () => {
-    try { await api('/api/crew/leave', { method: 'POST', body: JSON.stringify({ on: true }) }); useCrew.setState({ off: true, crew: [] }); close(); useUI.getState().toast('You left your crew. Come back in My PCT, under Hayden\'s settings') } catch { /* quiet */ }
+    try { await api('/api/crew/leave', { method: 'POST', body: JSON.stringify({ on: true }) }); useCrew.setState({ off: true, crew: [] }); close(); useUI.getState().toast('You left your crew. Come back under More, Academy, in Hayden\'s settings') } catch { /* quiet */ }
   }
   return <div className="crew-sheet">
     <h3>{className(test, kind)}</h3>

@@ -8,6 +8,7 @@ import { runForDay, runsThisWeek, runById, runMinutes } from './runs.js'
 import { bodyProgress } from './meals.js'
 import { macroTargets } from './nutrition.js'
 import { checkinCall } from './checkin.js'
+import { isLite } from '../app-flavour.js'
 
 // Which body area and what training moves each standard.
 export const AREAS = {
@@ -55,7 +56,8 @@ export function policeBrief(S, today) {
     today: dayLine(todayDay),
     todayRun: run ? { name: run.name, minutes: runMinutes(run), why: run.why } : null,
     tomorrow: dayLine(tomorrowDay),
-    gaps: gaps.slice(0, 6),
+    // BadgeFit has no tests of its own (they are PCT Lite's): nothing tested is no gap to name.
+    gaps: isLite() || (P.results || []).length ? gaps.slice(0, 6) : [],
     runsThisWeek: { count: weekRuns.length, minutes: weekRuns.reduce((a, r) => a + (r.min || 0), 0), last: weekRuns.slice(-3).map(r => ({ run: runById(r.run)?.name || 'Run', on: r.at, rpe: r.rpe || null })) },
     // Targets only: BadgeFit does not ask anyone to log their food (advice, not a diary).
     foodToday: { kcalTarget: targets?.kcal || null, proteinTarget: targets?.protein || null },

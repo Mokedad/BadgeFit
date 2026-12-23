@@ -4,6 +4,7 @@
 // as a web push (api/badgefit-plan-push.js), the phone app schedules them locally (lib/mobile.js).
 // Pure.
 import { weekPlan, planOptsOf, planWeekOf, daysUntil } from './programme.js'
+import { toGoal } from './goal.js'
 
 export const PLAN_DAYS = 10
 export const PLAN_ID_BASE = 3500
@@ -20,9 +21,8 @@ export function nudgeBody(P, iso) {
   const pw = planWeekOf(P, iso)
   const day = P.level && pw.week ? weekPlan(P.level, pw.week, P.age, planOptsOf(P)).days.find(d => d.day === dowOf(iso)) : null
   const left = P.testDate ? daysUntil(P.testDate, iso) : null
-  const name = (P.testName || '').trim() || 'PCT'
   const what = !day ? 'Train smart today.' : day.kind === 'rest' ? 'Rest day. Walk, stretch, sleep 8 hours.' : `${day.title}${day.minutes ? `, about ${day.minutes} min` : ''}.`
-  const count = left > 0 ? ` ${left} ${left === 1 ? 'day' : 'days'} to your ${name}.` : ''
+  const count = left > 0 ? ` ${left} ${left === 1 ? 'day' : 'days'} to ${toGoal(P)}.` : ''
   return `${what}${count}`
 }
 

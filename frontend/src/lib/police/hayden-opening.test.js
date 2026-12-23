@@ -13,12 +13,12 @@ describe('Hayden\'s opening', () => {
     expect(openingLine(b, { seed: 1 })).toContain('fix is beep test')
     expect(openingLine(b, { seed: 1 })).not.toBe(openingLine(b, { seed: 2 }))
   })
-  it('test week, test day, no date, rest day, done and after the test each have their own words', () => {
+  it('the last week, the day, no date, rest day, done and after the date each have their own words', () => {
     expect(openingLine({ daysToTest: 3 }, {})).toMatch(/3 days/)
-    expect(openingLine({ daysToTest: 0 }, {})).toContain('Test day')
+    expect(openingLine({ daysToTest: 0 }, {})).toContain('This is the day')
     expect(openingLine({}, {})).toMatch(/build/i)
     expect(openingLine({ daysToTest: 20, today: { kind: 'rest' } }, {})).toContain('rest day')
     expect(openingLine({ daysToTest: 20, today: { kind: 'gym', title: 'Squats' } }, { done: true })).not.toContain('Squats')
-    expect(openingLine({ afterTest: true }, { hour: 19 })).toMatch(/^Evening\..*academy/)
+    expect(openingLine({ afterTest: true }, { hour: 19 })).toMatch(/^Evening\..*keep building/)
   })
 })

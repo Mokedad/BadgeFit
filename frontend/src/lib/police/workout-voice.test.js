@@ -29,7 +29,7 @@ describe('Hayden in the workout', () => {
   it('says which set is next after the rest, and sums up the session', () => {
     expect(restLine(A([{ done: true }, { done: false }]))).toBe('Rest is up. Set 2. Let us go.')
     const w = { start: 0, end: 45 * 60000, entries: [{ sets: [{}, {}, {}] }] }
-    expect(finishLine(w, { days: 26 })).toBe('Session done. 3 sets in 45 minutes. Good work. 26 days to your PCT. Every session counts.')
+    expect(finishLine(w, { days: 26 })).toBe('Session done. 3 sets in 45 minutes. Good work. 26 days to the Academy. Every session counts.')
   })
 })
 
@@ -55,7 +55,7 @@ describe('rest coaching and the wrap-up', () => {
     expect(previousOf(now, [prev, now])).toBe(prev)
     const lose = wrapUpLine(now, { workouts: [prev, now], goal: 'lose', weightKg: 114, days: 27 })
     expect(lose).toMatch(/^Solid session\. 2 sets in 50 minutes\. Total volume up 4\.2 percent on last time\. And you set a PR\. That burned roughly 480 calories\./)
-    expect(lose).toMatch(/27 days to your PCT/)
+    expect(lose).toMatch(/27 days to the Academy/)
     expect(wrapUpLine(now, { workouts: [prev, now], goal: 'strength', nameOf: () => 'Bench press' })).toMatch(/Stronger on Bench press/)
   })
 })

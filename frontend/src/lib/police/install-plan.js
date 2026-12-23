@@ -1,6 +1,6 @@
 // Puts a BadgeFit plan on Home: its routines (gym days and runs), its weekly schedule as the
 // running programme, and the lifts in the current phase's rep range. Used by the plan picker
-// (views/PoliceFit.jsx) and by "I passed" on Home, which moves a member onto the Academy prep plan.
+// (views/PoliceFit.jsx) and at setup.
 // A mutator for useStore's update(s => ...). A plan already running keeps its start, so switching
 // does not restart the weeks; the routines of the plan it replaces are removed, your own are kept.
 import { buildPoliceProgramme, applyPhaseRange, phaseOf, planStart, planWeekOf } from './programme.js'
@@ -13,7 +13,8 @@ export const onBadgeFitPlan = P => !['upload', 'own'].includes(P?.planChoice)
 
 /**
  * `choice`: 'badgefit' or 'run' (running focus). `track`: 'academy' for the Academy prep plan,
- * else the PCT plan; `noGym` (Academy only) the 3-day body-weight version. `date`: the test (or Academy start) date, kept on the profile.
+ * else the 12-week BadgeFit plan; `noGym` (Academy only) the 3-day body-weight version. `date`: the
+ * Academy's first day, kept on the profile.
  */
 export function installPlanIn(s, { level, choice = 'badgefit', date, kg = null, track, noGym = false, now = Date.now(), today = todayISO() } = {}) {
   const P = s.police || {}

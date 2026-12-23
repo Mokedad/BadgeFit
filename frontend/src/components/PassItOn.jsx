@@ -64,7 +64,7 @@ export function PassedOn() {
     <p className="tips-h"><Icon name="chat" /> Passed on by people who passed</p>
     {tips.map(t => <div key={t.id} className="tips-i">
       <span className="tips-bot" aria-hidden="true" dangerouslySetInnerHTML={{ __html: botSvg({ line: t.colour || '#f2b81a', eyes: 'happy', head: true, gear: ['cap'] }) }} />
-      <p>"{t.text}"<cite>{t.name} · {stageLabel(t.stage) || 'Passed PCT'}</cite></p>
+      <p>"{t.text}"<cite>{t.name} · {stageLabel(t.stage) || 'Passed'}</cite></p>
     </div>)}
   </div>
 }

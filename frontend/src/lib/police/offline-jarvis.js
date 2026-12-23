@@ -2,6 +2,8 @@
 // AI service down, no signal), he still answers from what the app knows: the trainer brief
 // (brief.js policeBrief). Plain rules over the question's words, never a made-up number. Pure.
 
+import { isLite } from '../app-flavour.js'
+
 const has = (q, re) => re.test(q)
 
 function dayWords(d, run) {
@@ -17,7 +19,7 @@ function dayWords(d, run) {
 export function answerOffline(question, brief) {
   const q = ` ${String(question || '').toLowerCase()} `
   const b = brief || {}
-  const name = 'your test'
+  const name = isLite() ? 'your test' : 'your date'
   const gap = (b.gaps || []).find(g => !g.pass)
   const days = b.daysToTest != null ? `${b.daysToTest} ${b.daysToTest === 1 ? 'day' : 'days'} to ${name}.` : ''
 
@@ -41,9 +43,11 @@ export function answerOffline(question, brief) {
   }
   if (has(q, /\b(weak|improve|focus|work on|gap|behind|worst)\b/)) {
     if (gap) return `Your biggest gap is ${gap.standard}: ${gap.latest}, ${gap.pct} percent of the mark. Train ${gap.area.toLowerCase()}: ${gap.train}. ${days}`.trim()
+    if (!isLite()) return `${(b.gaps || []).length ? 'You are passing every standard you have tested. Keep the margin.' : 'The hard runs. Most people drop off there, so never miss your interval day, and do your push-ups every gym day.'} ${days}`.trim()
     return (b.gaps || []).length ? `You are passing every standard you have tested. Keep the margin, and test the rest on Test day. ${days}`.trim() : 'Run a Test day first, from the PCT tab, so I know where your gaps are.'
   }
-  if (has(q, /\b(pct|test|ready|days left|how long|countdown|pass)\b/)) {
+  if (has(q, /\b(pct|test|academy|ready|days left|how long|countdown|pass)\b/)) {
+    if (!(b.gaps || []).length) return `${days || 'No date set yet.'} Every session from here counts. Train the plan, sleep well, and you walk in ready.`
     const passed = (b.gaps || []).filter(g => g.pass).length
     return `${days} You are passing ${passed} of ${(b.gaps || []).length || 6} standards.${gap ? ` The one to fix is ${gap.standard}.` : ''}`.trim()
   }
@@ -51,7 +55,7 @@ export function answerOffline(question, brief) {
     return b.today ? `Today: ${dayWords(b.today, b.todayRun)} ${days}`.trim() : `Nothing planned today. A 30 minute easy run or a walk keeps the engine ticking. ${days}`.trim()
   }
   if (has(q, /\b(motivat|tired|can't|cannot|give up|hard|struggl|lazy)\b/)) {
-    return 'Tired is normal this close to a test. Do the warm-up, then decide. Nine times out of ten you will finish the session, and that is what gets you the badge.'
+    return 'Tired is normal when you train this much. Do the warm-up, then decide. Nine times out of ten you will finish the session, and that is what gets you the badge.'
   }
   return b.today ? `I cannot get to my full brain right now, so here is the plan. Today: ${dayWords(b.today, b.todayRun)} ${days}`.trim() : `I cannot get to my full brain right now. Ask me again in a bit. ${days}`.trim()
 }

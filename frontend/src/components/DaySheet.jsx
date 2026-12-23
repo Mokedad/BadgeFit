@@ -2,7 +2,7 @@
 // shape), and what you can do with it, as symbols: ▶ start (today), the shift arrow (on shift:
 // today and the rest of the week move a day later) and swap (something else for the day). A
 // brand-new member's first session also has the dumbbell: chest today, the ten-minute run
-// tomorrow (lib/police/chest-first.js), and the runner takes that back. The test opens its test-week checklist; the Academy shows when it opens.
+// tomorrow (lib/police/chest-first.js), and the runner takes that back. The road's last stop opens the date, and in its last week a checklist.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -26,9 +26,10 @@ import { whyFor } from '../lib/police/why.js'
 import { daysUntil } from '../lib/police/programme.js'
 import EditPics from './EditPics.jsx'
 
-// Test week: what people who passed say they wish they had done (lib/police/test-week.js).
+// The last week: what to have ready for the first day (lib/police/test-week.js).
 export { TEST_WEEK } from '../lib/police/test-week.js'
-import { TEST_WEEK } from '../lib/police/test-week.js'
+import { ACADEMY_WEEK, TEST_WEEK } from '../lib/police/test-week.js'
+import { isAcademy } from '../lib/police/goal.js'
 
 /** Chest first on (a gym day today, the ten-minute run tomorrow) or off again. */
 export function chestSwap(on) {
@@ -64,7 +65,7 @@ function TestWeek({ P, close }) {
     s.police = { ...p, testPrep: { [key]: [...have] } }
   })
   return <>
-    <ul className="ds-check">{TEST_WEEK.map(([icon, text], i) => <li key={i}>
+    <ul className="ds-check">{(isAcademy(P) ? ACADEMY_WEEK : TEST_WEEK).map(([icon, text], i) => <li key={i}>
       <button type="button" className={ticked.has(i) ? 'on' : ''} aria-pressed={ticked.has(i)} onClick={() => tick(i)}>
         <span className="ds-ci" aria-hidden="true"><Icon name={ticked.has(i) ? 'check' : icon} /></span><span>{text}</span>
       </button></li>)}</ul>
@@ -88,15 +89,7 @@ export default function DaySheet({ stop, close }) {
       <h3 className="ds-t">{testNameOf(P)}</h3>
       <p className="ds-s">{stop.iso ? `${crewDateLong(stop.iso)}${stop.left > 0 ? ` · ${stop.left} ${stop.left === 1 ? 'day' : 'days'}` : ''}` : 'No date yet'}</p>
       {near ? <TestWeek P={P} close={close} />
-        : <button type="button" className="ds-go wide" onClick={() => { close(); window.location.hash = '#/police?tab=tests' }} aria-label={stop.iso ? 'Your standards and date' : 'Set your test date'}><Icon name={stop.iso ? 'target' : 'calendar'} /></button>}
-    </div>
-  }
-  if (stop.kind === 'next') {
-    return <div className="ds">
-      <div className="ds-hay"><HaydenMood mood="cap" size={72} head /></div>
-      <h3 className="ds-t">Academy prep</h3>
-      <p className="ds-s">{stop.state === 'open' ? 'Your road now: more running, more lifting.' : 'Opens the day you pass.'}</p>
-      {stop.state !== 'open' && <div className="ds-lock" aria-hidden="true"><Icon name="lock" /></div>}
+        : <button type="button" className="ds-go wide" onClick={() => { close(); window.location.hash = '#/police?tab=tests' }} aria-label={stop.iso ? 'Your date' : 'Set your date'}><Icon name={stop.iso ? 'target' : 'calendar'} /></button>}
     </div>
   }
 

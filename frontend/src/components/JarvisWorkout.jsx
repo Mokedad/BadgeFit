@@ -107,7 +107,7 @@ export default function JarvisWorkout() {
         const w = (S.workouts || []).find(x => x.start === B.start)
         if (w) {
           const days = S.police?.testDate ? daysUntil(S.police.testDate, todayISO()) : null
-          speak(nameOf => wrapUpLine(w, { workouts: S.workouts, goal: S.police?.goal || 'lose', weightKg: S.police?.weightKg || null, days: days != null && days >= 0 ? days : null, testName: (S.police?.testName || '').trim() || 'PCT', nameOf }))
+          speak(nameOf => wrapUpLine(w, { workouts: S.workouts, goal: S.police?.goal || 'lose', weightKg: S.police?.weightKg || null, days: days != null && days >= 0 ? days : null, testName: S.police?.testName || null, nameOf }))
         }
       }
     })

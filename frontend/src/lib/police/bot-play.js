@@ -37,7 +37,7 @@ export function nextScene(n, rand = Math.random) {
   const pair = (a, b) => [a, b, ...Array(n - 2).fill(null)]
   if (roll < 0.6) return { kind: 'highfive', places, steps: [pair(null, null), pair({ pose: 'cheer', eyes: 'happy', say: '✋' }, { pose: 'cheer', eyes: 'happy', say: '✋' }), pair({ pose: 'fist', eyes: 'happy' }, { pose: 'fist', eyes: 'happy' })] }
   if (roll < 0.8) {
-    const lines = [['Hi!', 'Hey!'], ['Training?', 'Always!'], ['Beep test?', 'Level 8!'], ['Nice one', 'You too']]
+    const lines = [['Hi!', 'Hey!'], ['Training?', 'Always!'], ['Shuttles?', 'Ten more!'], ['Nice one', 'You too']]
     const [a, b] = lines[Math.floor(rand() * lines.length)]
     return { kind: 'chat', places, steps: [pair(null, null), pair({ pose: 'wave', eyes: 'happy', say: a }, null), pair(null, { pose: 'wave', eyes: 'happy', say: b }), pair({ pose: 'cheer', eyes: 'happy', say: '😄' }, { pose: 'cheer', eyes: 'happy', say: '😄' })] }
   }

@@ -19,6 +19,7 @@ import { showCheers } from './CheerBubble.jsx'
 import { useRun } from '../store/useRun.js'
 import { useLocation } from 'react-router-dom'
 import { nextScene, wander } from '../lib/police/bot-play.js'
+import { isLite } from '../lib/app-flavour.js'
 
 const EVERY_MS = 30000
 export const useNearby = create(() => ({ near: [], said: {}, live: [], tucked: [] }))
@@ -63,7 +64,7 @@ export function BotCardSheet({ b, close, onChange }) {
     <span className="nb-card-bot" style={{ '--line': b.colour }} dangerouslySetInnerHTML={{ __html: botSvg({ line: b.colour, gear: b.gear || [], eyes: 'happy', pose: 'wave' }) }} />
     <h3>{b.name}</h3>
     {b.active === false && <p className="muted small">Not training nearby right now</p>}
-    {b.stats && <div className="nb-tiles">{tile(b.stats.week, 'this week')}{tile(b.stats.ready + '%', 'PCT ready')}{tile(b.stats.streak, b.stats.streak === 1 ? 'week in a row' : 'weeks in a row')}</div>}
+    {b.stats && <div className="nb-tiles">{tile(b.stats.week, 'this week')}{isLite() && tile(b.stats.ready + '%', 'PCT ready')}{tile(b.stats.streak, b.stats.streak === 1 ? 'week in a row' : 'weeks in a row')}</div>}
     <div className="nb-acts">
       <button className="pf-go" onClick={() => { sendCheer(b, 'love'); close() }}>❤️ Love</button>
       <button className="btn" onClick={() => { sendCheer(b, 'like'); close() }}>👍 Like</button>

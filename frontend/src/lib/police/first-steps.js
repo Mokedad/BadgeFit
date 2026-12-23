@@ -3,11 +3,14 @@
 // first time the place is opened (or the first session is done); when all four are ticked the
 // strip goes away for good. Kept in the profile (police.seen), so it follows the account. Pure.
 
+import { isLite } from '../app-flavour.js'
+
 export const STEPS = [
   { id: 'session', icon: 'play', word: 'Train', label: 'Do your first session', hint: 'Tap Start. Hayden talks you through it.', to: null },
   { id: 'hayden', icon: 'sparkles', word: 'Hayden', label: 'Meet Hayden', hint: 'Tap the ball. He is your coach.', to: 'hayden' },
   { id: 'plan', icon: 'calendar', word: 'Week', label: 'See your week', hint: 'What is coming, one day at a time.', to: '/police?tab=plan' },
-  { id: 'tests', icon: 'target', word: 'Test', label: 'Look at the test', hint: 'The six things you will be tested on.', to: '/police?tab=tests' },
+  isLite() ? { id: 'tests', icon: 'target', word: 'Test', label: 'Look at the test', hint: 'The six things you will be tested on.', to: '/police?tab=tests' }
+    : { id: 'tests', icon: 'target', word: 'Date', label: 'Set your date', hint: 'Your plan and your crew start from it.', to: '/police?tab=tests' },
 ]
 
 /** Each step with `done`, from the profile. `S` is the whole state. */
@@ -50,7 +53,7 @@ export function comfort(S, { guest = false } = {}) {
 // One plain line under each page's title: what this page is, in words for someone new to it.
 export const PAGE_INTRO = {
   plan: 'Your week, one day at a time. Tap a day to see what to do.',
-  tests: 'The six things the test checks. Try one, write your number in, and watch the ring fill.',
+  tests: isLite() ? 'The six things the test checks. Try one, write your number in, and watch the ring fill.' : 'Your date, your stripes and your pledge.',
   more: 'Everything else, when you want it. None of it is homework.',
   run: 'Pick a run and tap Start. Hayden tells you when to run and when to walk.',
   strength: 'How heavy to lift, in one rule. You do not need to remember it: Hayden does.',

@@ -1,4 +1,4 @@
-// The one bar (BadgeFit, once a plan is set up): Road, Community and My PCT. It replaces the app's
+// The one bar (BadgeFit, once a plan is set up): Road, Community and More. It replaces the app's
 // tab bar and the hub's own row of tabs, so there is one way to move about and it never changes.
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -12,6 +12,7 @@ import Icon from './Icon.jsx'
 import HaydenQuick from './HaydenQuick.jsx'
 import ProgramUpload from './ProgramUpload.jsx'
 import { DEMO } from '../lib/demo.js'
+import { isLite } from '../lib/app-flavour.js'
 
 /** Hayden's "upload my own program": a member's own plan from a file or pasted text. */
 export function uploadProgram() {
@@ -37,7 +38,7 @@ export function openHayden(nav) {
   }} />)
 }
 
-/** Which of the bar's three places a screen belongs to: the Road, Community, or My PCT. */
+/** Which of the bar's three places a screen belongs to: the Road, Community, or More. */
 export function navKey(pathname) {
   if (pathname === '/home' || pathname === '/plan') return 'road'
   if (pathname === '/community') return 'community'
@@ -45,20 +46,18 @@ export function navKey(pathname) {
 }
 
 /**
- * The one bar (BadgeFit, once a plan is set up): the Road, Community and My PCT, on every screen
- * that has a bar. Hayden lives on the Road; settings, food, care and the rest are filed under
- * My PCT, so there are three places and they never change.
+ * The one bar (BadgeFit, once a plan is set up): the Road, Community and More, on every screen
+ * that has a bar. Hayden lives on the Road; your date, runs, food, care, settings and the rest are
+ * filed under More, so there are three places and they never change.
  */
 export default function CalmNav() {
   const nav = useNavigate()
   const loc = useLocation()
   const key = navKey(loc.pathname)
-  const name = useStore(s => (s.S.police?.testName || '').trim() || 'PCT')
   const go = to => () => nav(to, { replace: true })
   const tab = (k, icon, label, to) => <button className={key === k ? 'on' : ''} aria-current={key === k ? 'page' : undefined} aria-label={label} onClick={go(to)}><Icon name={icon} /></button>
-  // PCT Lite: Beep test (left), PCT (middle), and the link to the full BadgeFit app (right).
-  const lite = useStore(s => s.S.police?.lite === true)
-  if (lite) {
+  // The PCT Lite app: Beep test (left), PCT (middle), and the link to BadgeFit (right).
+  if (isLite()) {
     const lab = (k, icon, text, to) => <button className={'lite-tab' + (key === k ? ' on' : '')} aria-current={key === k ? 'page' : undefined} onClick={go(to)}><Icon name={icon} /><span>{text}</span></button>
     return <nav className="calm-nav three lite" aria-label="PCT Lite">
       {lab('road', 'timer', 'Beep test', '/home')}
@@ -69,6 +68,6 @@ export default function CalmNav() {
   return <nav className="calm-nav three" aria-label="BadgeFit">
     {tab('road', 'road', 'Road', '/home')}
     {tab('community', 'crew', 'Community', '/community')}
-    <button className={key === 'pct' ? 'on' : ''} aria-current={key === 'pct' ? 'page' : undefined} aria-label={'My ' + name + ' (PCT Lite)'} onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: true } }); nav('/home', { replace: true }) }}><Icon name="target" /></button>
+    {tab('pct', 'target', 'More', '/police?tab=more')}
   </nav>
 }

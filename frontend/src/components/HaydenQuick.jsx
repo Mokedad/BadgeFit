@@ -24,14 +24,14 @@ const Recognition = pickRecognition()
 export const QUICK = [
   { q: 'What is today?', ask: 'what do i do today' },
   { q: 'What is tomorrow?', ask: 'tomorrow' },
-  { q: 'Am I on track?', ask: 'am i ready for the pct' },
+  { q: 'Am I on track?', ask: 'am i ready for the academy' },
   { q: 'What should I work on?', ask: 'what should i work on, my weak spot' },
   { q: 'What should I eat?', ask: 'what should i eat, protein' },
   { q: 'When do I go heavier?', ask: 'when do i go up, rep range' },
   { q: 'Something hurts', ask: 'pain' },
   { q: 'I am tired today', ask: 'tired, motivate me' },
 ]
-const HELP = 'I did not catch that one. Ask me about today, tomorrow, your test, food, when to go heavier, something that hurts, or if you are tired.'
+const HELP = 'I did not catch that one. Ask me about today, tomorrow, your date, food, when to go heavier, something that hurts, or if you are tired.'
 
 /** Hayden's answer to a question in the person's own words, from the plan (no AI). */
 export function quickAnswer(question, brief) {
@@ -53,7 +53,7 @@ export default function HaydenQuick({ close, today = null, done = null, onComman
   const [heard, setHeard] = useState('')
   const [note, setNote] = useState('')
   const rec = useRef(null), gone = useRef(false), turn = useRef(0), quietRetries = useRef(0)
-  // Hayden talks in text; out loud only when his voice is switched on (My PCT, his settings), and
+  // Hayden talks in text; out loud only when his voice is switched on (the Academy page, his settings), and
   // then he listens after he speaks, like a call. The microphone is otherwise one tap away.
   const voice = useStore(s => s.S.police?.voice === true)
   const mood = useStore(s => moodOf(s.S, todayISO()))

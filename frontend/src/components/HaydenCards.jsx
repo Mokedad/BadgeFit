@@ -9,6 +9,7 @@ import { todayISO } from '../lib/format.js'
 import { showComeback, showCheckin, missedInARow, visitPatch, CHECKIN_Q } from '../lib/police/comeback.js'
 import { botSvg } from './HaydenBot.jsx'
 import SwipeAway from './SwipeAway.jsx'
+import { toGoal } from '../lib/police/goal.js'
 import Icon from './Icon.jsx'
 
 const Face = () => <span className="hc-bot" aria-hidden="true" dangerouslySetInnerHTML={{ __html: botSvg({ eyes: 'happy', head: true }) }} />
@@ -22,7 +23,7 @@ export function HaydenCards({ S, left, testName, onStart }) {
       <Face />
       <div className="hc-m">
         <b>Missed {n} days. That happens.</b>
-        <p>{left != null && left > 0 ? `${left} days to your ${testName}. ` : ''}Even 20 minutes today gets you back on track.</p>
+        <p>{left != null && left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} to ${toGoal({ testName })}. ` : ''}Even 20 minutes today gets you back on track.</p>
         <div className="hc-a">
           <button type="button" className="hc-go" onClick={onStart}>Start today</button>
         </div>

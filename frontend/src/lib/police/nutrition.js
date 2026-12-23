@@ -34,7 +34,7 @@ export const DIETS = [
   },
   {
     id: 'recruit-cut', name: "The coach's recruit cut", tag: 'Real results',
-    who: 'The exact day the BadgeFit coach eats while training for the PCT: 114 kg down to 110 kg, stronger in every session. High protein, about 500 kcal under maintenance, carbs timed around runs.',
+    who: 'The exact day the BadgeFit coach eats while training for the Academy: 114 kg down to 110 kg, stronger in every session. High protein, about 500 kcal under maintenance, carbs timed around runs.',
     how: [
       '30-45 g protein at each main meal keeps muscle building while you lose fat.',
       'Fast carbs (rice cakes) 30-45 min before running: fuel without a heavy stomach.',
@@ -79,7 +79,7 @@ export const DIETS = [
     id: 'carb-cycling', name: 'Carb cycling', tag: 'Performance',
     who: 'For intermediate trainees who want fuel for hard sessions and a faster cut on easy days.',
     how: [
-      'High-carb days: VO2 intervals, squat day, test day (about 4-5 g carbs per kg).',
+      'High-carb days: VO2 intervals, squat day, a big day (about 4-5 g carbs per kg).',
       'Medium days: other gym days and easy runs (about 2-3 g per kg).',
       'Low days: rest and recovery-walk days (about 1-1.5 g per kg), more vegetables and fats.',
       'Protein stays high every day (2 g per kg).',
@@ -195,7 +195,7 @@ export const SUPPLEMENTS = [
   { id: 'whey', name: 'Whey protein', evidence: 'strong', dose: '1 scoop (25-30 g protein) when meals fall short', why: 'An easy way to reach your protein target. Food first: a shake after a steak dinner is wasted calories.' },
   { id: 'creatine', name: 'Creatine monohydrate', evidence: 'strong', dose: 'See your numbers above: load, then 3-5 g every day', why: 'More strength and power on short hard efforts: push-ups, sprints, jumps. Expect 1-2 kg of water weight on the scale, which is muscle water, not fat.' },
   { id: 'electrolytes', name: 'Electrolytes', evidence: 'good', dose: 'After sauna, long or hot runs: 500-1000 ml with sodium', why: 'Replaces the sodium you sweat out, so your next run does not suffer. Plain water alone after heavy sweating can dilute your blood sodium.' },
-  { id: 'caffeine', name: 'Caffeine', evidence: 'strong', dose: '3 mg per kg, 45-60 min before hard sessions or test day', why: 'Faster and stronger on intervals and the beep test. Try it in training first, never new on test day. None after 2 pm, sleep matters more.' },
+  { id: 'caffeine', name: 'Caffeine', evidence: 'strong', dose: '3 mg per kg, 45-60 min before hard sessions', why: 'Faster and stronger on intervals and shuttles. Try it on a normal day first, never new on a big day. None after 2 pm, sleep matters more.' },
   { id: 'magnesium', name: 'Magnesium (glycinate)', evidence: 'some', dose: '200-400 mg in the evening', why: 'Helps sleep and muscle relaxation, especially when you sweat a lot.' },
   { id: 'vitd', name: 'Vitamin D3 (+ K2)', evidence: 'good', dose: '1000-2000 IU a day, with a meal containing fat', why: 'Bone health under running impact and immune support, if you are low (get a blood test). K2 helps put calcium into bone.' },
   { id: 'omega3', name: 'Omega-3 (fish oil)', evidence: 'some', dose: '1-2 g EPA+DHA a day, or oily fish twice a week', why: 'Joint comfort and recovery. Not needed if you eat salmon or sardines regularly.' },

@@ -1,6 +1,8 @@
-// Why this session (BadgeFit, the day sheet): one line on what the session does for the test,
+// Why this session (BadgeFit, the day sheet): one line on what the session does for you,
 // and where that comes from, so the plan's reasons can be checked. Pure. The sources are real
 // papers, named the way a coach would cite them; the lines say what each one found, in plain words.
+
+import { isLite } from '../app-flavour.js'
 
 const SRC = {
   base: 'Seiler, 2010: how the best endurance athletes split easy and hard training',
@@ -14,11 +16,11 @@ const SRC = {
 }
 
 const RUN = {
-  base: 'Easy running builds the aerobic base the beep test sits on. Most of your running should feel this easy.',
-  vo2: 'Hard minutes near your max raise VO2 max: the engine the beep test measures.',
-  intervals: 'Fast repeats with rest teach speed and the ability to go again, like each new beep level.',
+  base: isLite() ? 'Easy running builds the aerobic base the beep test sits on. Most of your running should feel this easy.' : 'Easy running builds the aerobic base everything harder sits on. Most of your running should feel this easy.',
+  vo2: `Hard minutes near your max raise VO2 max: the engine ${isLite() ? 'the beep test measures' : 'behind every hard run'}.`,
+  intervals: `Fast repeats with rest teach speed and the ability to go again${isLite() ? ', like each new beep level' : ''}.`,
   tempo: 'Comfortably hard running pushes back the point where you start to fade.',
-  beep: 'Practising the turns and the pace of the test itself makes test day feel familiar.',
+  beep: isLite() ? 'Practising the turns and the pace of the test itself makes test day feel familiar.' : 'Shuttles teach the stop, the turn and the go again: speed you can repeat when you are tired.',
   recovery: 'Very easy movement between hard days helps you recover, and adds training without the tiredness.',
   walk: 'A walk keeps the legs moving and adds easy minutes on a lighter day.',
 }

@@ -18,8 +18,8 @@ describe('My Hayden', () => {
     const shelf = gearShelf(S, { today: TODAY })
     expect(shelf.find(i => i.id === 'headband').earned).toBe(true)
     expect(shelf.find(i => i.next).id).toBe('whistle')
-    expect(shelf.find(i => i.id === 'bolt').progress.text).toMatch(/^Closest: beep \d+%$/)
-    expect(shelf.find(i => i.id === 'badge').progress.text).toBe('0 of 5 at the mark')
+    expect(shelf.find(i => i.id === 'bolt').progress.text).toBe('0 of 5 runs')
+    expect(shelf.find(i => i.id === 'badge').progress.text).toBe('0 of 8 weeks')
   })
 
   it('keeps the colour a member picked, and grey for a guest', () => {

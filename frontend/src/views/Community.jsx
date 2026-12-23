@@ -527,7 +527,7 @@ export default function Community() {
           {tab === 'crew' && <CrewStrip />}
           {error && <p className="pf-warn pf-pad">Could not load the feed: {error}</p>}
           {posts === null && !error && <p className="pf-sub pf-pad">Loading</p>}
-          {posts?.length === 0 && <div className="card"><h3>{q ? 'Nothing found' : tab === 'following' ? 'Nobody you follow has posted yet' : tab === 'crew' ? 'Your crew is quiet' : 'Be the first'}</h3><p className="pf-sub">{tab === 'following' && !q ? 'Tap a name in Everyone to follow someone.' : tab === 'crew' ? 'Same test date, same goal. Tap + to say hi.' : 'Tap + Post to share where you are starting from.'}</p></div>}
+          {posts?.length === 0 && <div className="card"><h3>{q ? 'Nothing found' : tab === 'following' ? 'Nobody you follow has posted yet' : tab === 'crew' ? 'Your crew is quiet' : 'Be the first'}</h3><p className="pf-sub">{tab === 'following' && !q ? 'Tap a name in Everyone to follow someone.' : tab === 'crew' ? 'Same date, same goal. Tap + to say hi.' : 'Tap + Post to share where you are starting from.'}</p></div>}
           {posts?.map(p => <Post key={p.id} p={p} me={me} admin={!!user?.admin} openPerson={openPerson} onChange={next => update(p.id, next)} />)}
           {posts?.length > 0 && more && <Button onClick={() => load(posts.at(-1).at)}>Older posts</Button>}
         </>}

@@ -3,8 +3,9 @@ import { pledgeText, pledgeSub, signPatch, unsignPatch, hasPledged } from './ple
 
 describe('the pledge', () => {
   it('says the test and the day in full, or the start of training without a date', () => {
-    expect(pledgeText({ testDate: '2026-12-20' })).toBe("I'm sitting the PCT on Sunday 20 December")
-    expect(pledgeText({})).toBe("I'm training for the PCT, starting today")
+    expect(pledgeText({ testDate: '2026-12-20' })).toBe('I start the Academy on Sunday 20 December')
+    expect(pledgeText({ testDate: '2026-12-20', testName: 'AFP test' })).toBe("I'm sitting the AFP test on Sunday 20 December")
+    expect(pledgeText({})).toBe("I'm getting ready for the Academy")
     expect(pledgeText({ track: 'academy', testDate: '2027-02-15' })).toBe('I start the Academy on Monday 15 February')
   })
   it('adds when they train, and ten minutes today for someone new', () => {

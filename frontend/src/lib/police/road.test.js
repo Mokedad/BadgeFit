@@ -24,9 +24,8 @@ describe('roadStops', () => {
     // The days till the plan's first Monday are free.
     expect(stops[1]).toMatchObject({ iso: '2026-11-28', kind: 'rest' })
     expect(stops.some(x => x.state === 'missed')).toBe(false)
-    // The test is later than this week: one stop for it, then the Academy, locked.
-    expect(stops.at(-2)).toMatchObject({ kind: 'test', iso: '2026-12-20', state: 'far' })
-    expect(stops.at(-1)).toMatchObject({ kind: 'next', state: 'locked' })
+    // The date is later than this week: the road ends on it, at the Academy, with nothing after.
+    expect(stops.at(-1)).toMatchObject({ kind: 'test', name: 'Academy', iso: '2026-12-20', state: 'far' })
   })
   it('is the plan as it stands once you have trained: done, missed, today and ahead', () => {
     const s = fresh()
@@ -44,13 +43,28 @@ describe('roadStops', () => {
     const s = fresh()
     trained(s, '2026-11-27', [])
     const stops = roadStops(s, '2026-12-16')
-    expect(stops.at(-2)).toMatchObject({ kind: 'test', iso: '2026-12-20', state: 'test', left: 4 })
+    expect(stops.at(-1)).toMatchObject({ kind: 'test', iso: '2026-12-20', state: 'test', left: 4 })
     expect(stops.filter(x => x.iso > '2026-12-20')).toHaveLength(0)
   })
   it('asks for a date when there is none', () => {
     const s = fresh({ date: undefined })
     delete s.police.testDate
-    expect(roadStops(s, '2026-11-27').find(x => x.kind === 'test').state).toBe('unset')
+    expect(roadStops(s, '2026-11-27').at(-1)).toMatchObject({ kind: 'test', name: 'Academy', state: 'unset' })
+  })
+  it('is the same road on the Academy prep plan, and for someone saved with the old PCT name', () => {
+    for (const extra of [{ track: 'academy' }, { testName: 'PCT' }, { lite: true }]) {
+      const s = fresh()
+      Object.assign(s.police, extra)
+      const stops = roadStops(s, '2026-12-02')
+      expect(stops.at(-1)).toMatchObject({ kind: 'test', name: 'Academy' })
+      expect(stops.every(x => x.id === 'test' || x.iso)).toBe(true)
+    }
+  })
+  it('once in at the Academy there is no date left to ask for', () => {
+    const s = fresh()
+    Object.assign(s.police, { testDate: undefined, afterTest: 'passed', inAcademy: '2026-12-20' })
+    expect(roadStops(s, '2026-12-23').some(x => x.kind === 'test')).toBe(false)
+    expect(musterLine(s, '2026-12-23')).not.toMatch(/Recruit now/)
   })
 })
 
@@ -127,8 +141,9 @@ describe("Hayden's lines", () => {
     expect(line).toMatch(/4×4 intervals, 40 min\. Hard means hard\./)
     expect(musterLine(s, '2026-12-06')).toBe('Rest day. Legs up, water in.')
     expect(musterLine(s, '2026-12-16')).toMatch(/Keep it light for Sunday\./)
-    expect(musterLine(s, '2026-12-19')).toBe('PCT tomorrow. Easy legs, early night.')
-    expect(musterLine(s, '2026-12-20')).toBe('PCT today. Warm up ten minutes, then go.')
+    expect(musterLine(s, '2026-12-19')).toBe('Academy tomorrow. Easy legs, early night.')
+    expect(musterLine(s, '2026-12-20')).toBe('First day at the Academy. You trained for this.')
+    expect(musterLine({ ...s, police: { ...s.police, testName: 'AFP day' } }, '2026-12-20')).toBe('AFP day today. Warm up ten minutes, then go.')
     for (const d of ['2026-12-01', '2026-12-06', '2026-12-16', '2026-12-19', '2026-12-20']) expect(short(musterLine(s, d))).toBe(true)
   })
   it('a crewmate who trained today is named, with what they did', () => {
@@ -145,7 +160,7 @@ describe("Hayden's lines", () => {
     trained(s, '2026-11-30')
     expect(doneLine(s, '2026-11-30')).toBe('One down. 4×4 intervals tomorrow.')
     expect(doneLine(s, '2026-11-27', { first: true })).toBe("First one done. That's how it starts.")
-    expect(doneLine(s, '2026-12-19')).toBe('Done. PCT tomorrow. Sleep well.')
+    expect(doneLine(s, '2026-12-19')).toBe('Done. Academy tomorrow. Sleep well.')
     for (const d of ['2026-12-01', '2026-12-02']) trained(s, d)
     trained(s, '2026-12-03')
     expect(doneLine(s, '2026-12-03')).toBe("That's the week. Stripe earned.")
@@ -177,6 +192,6 @@ describe('nextStop', () => {
     const s = fresh()
     expect(nextStop(s, '2026-11-30')).toMatchObject({ iso: '2026-12-01', test: false })
     expect(nextStop(s, '2026-12-05').iso).toBe('2026-12-07')
-    expect(nextStop(s, '2026-12-19')).toMatchObject({ iso: '2026-12-20', test: true, name: 'PCT' })
+    expect(nextStop(s, '2026-12-19')).toMatchObject({ iso: '2026-12-20', test: true, name: 'Academy' })
   })
 })

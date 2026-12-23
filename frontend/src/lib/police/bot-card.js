@@ -1,10 +1,11 @@
 // What a member's bot shares with bots nearby and followers (api/nearby.js cleans it again on the
-// server): first name, line colour, earned gear and three numbers. Nothing else of theirs.
+// server): first name, line colour, earned gear, sessions this week and weeks in a row (and in PCT Lite how ready). Nothing else.
 import { myColour, earnedGear } from './bot-look.js'
 import { readiness } from './standards.js'
 import { stageOf } from './community.js'
 import { todayNow } from './today-now.js'
 import { isoOf } from '../format.js'
+import { isLite } from '../app-flavour.js'
 
 const monday = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10) }
 
@@ -32,6 +33,6 @@ export function botCard(S, user, now = new Date(), training = !!S?.active) {
     name: String(user?.name || 'Recruit').trim().split(/\s+/)[0],
     colour: myColour(P, user?.id),
     gear: earnedGear(S),
-    stats: { week: sessionsThisWeek(S, now), ready: readiness(P.results || [], P.beepTarget).pct || 0, streak: weeksInARow(S, now) },
+    stats: { week: sessionsThisWeek(S, now), ready: isLite() ? readiness(P.results || [], P.beepTarget).pct || 0 : 0, streak: weeksInARow(S, now) },
   }
 }

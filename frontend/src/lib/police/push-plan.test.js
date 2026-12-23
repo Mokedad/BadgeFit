@@ -14,7 +14,7 @@ describe('planned reminders', () => {
     expect(plan).toMatchObject({ on: true, tz: 'Australia/Sydney', built: '2026-11-09' })
     expect(plan.items).toHaveLength(10)
     expect(plan.items[0]).toMatchObject({ at: '2026-11-09 06:45', tag: 'bf-nudge' })
-    expect(plan.items[0].body).toMatch(/27 days to your PCT\.$/)
+    expect(plan.items[0].body).toMatch(/27 days to the Academy\.$/)
     expect(nudgeBody(P, '2026-11-09')).toMatch(/^Chest/)
   })
   it('a nudge up to the test day, nothing after it', () => {

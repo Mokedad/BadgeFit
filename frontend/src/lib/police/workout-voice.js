@@ -4,9 +4,12 @@
 //   start  - the session opens: what it is and the first exercise with its range
 //   set    - a work set was ticked: the rep-range call (set-advice.js), or the exercise is done
 //   rest   - the rest ran out: which set is next
-//   finish - the session was saved: sets, minutes, days to the test
+//   finish - the session was saved: sets, minutes, days to the Academy
 import { liveAdvice } from './set-advice.js'
 import { setLine as adviceLine, pick } from './jarvis.js'
+import { goalOf, isAcademy, toGoal } from './goal.js'
+
+const todayIs = testName => (isAcademy({ testName }) ? 'The Academy starts today.' : `Your ${goalOf({ testName })} is today.`) + ' You are ready.'
 
 /**
  * The rep range an entry trains in, or null. Its own range when it has one; otherwise (a plain
@@ -66,10 +69,10 @@ export function restLine(A) {
   return clean(`Rest is up. Set ${left + 1}. Let us go.`)
 }
 
-export function finishLine(workout, { days = null, testName = 'PCT' } = {}) {
+export function finishLine(workout, { days = null, testName = null } = {}) {
   const sets = (workout?.entries || []).reduce((n, e) => n + (e.sets || []).filter(s => s.done !== false).length, 0)
   const min = Number.isFinite(workout?.start) && Number.isFinite(workout?.end) ? Math.round((workout.end - workout.start) / 60000) : null
-  const to = days != null && days > 0 ? ` ${days} ${days === 1 ? 'day' : 'days'} to your ${testName}. Every session counts.` : days === 0 ? ` Your ${testName} is today. You are ready.` : ''
+  const to = days != null && days > 0 ? ` ${days} ${days === 1 ? 'day' : 'days'} to ${toGoal({ testName })}. Every session counts.` : days === 0 ? ` ${todayIs(testName)}` : ''
   return clean(`Session done. ${sets} ${sets === 1 ? 'set' : 'sets'}${min ? ` in ${min} minutes` : ''}. Good work.${to}`)
 }
 
@@ -136,7 +139,7 @@ export function previousOf(workout, workouts) {
  * About 15 seconds of read-out at the end: what was done, against last time, PRs, what it means
  * for the goal ('lose' or anything else = strength/test prep), and the days to the test.
  */
-export function wrapUpLine(workout, { workouts = [], goal = 'lose', weightKg = null, days = null, testName = 'PCT', nameOf = id => id } = {}) {
+export function wrapUpLine(workout, { workouts = [], goal = 'lose', weightKg = null, days = null, testName = null, nameOf = id => id } = {}) {
   const sets = workRows(workout).length
   const min = Number.isFinite(workout?.start) && Number.isFinite(workout?.end) ? Math.round((workout.end - workout.start) / 60000) : null
   const vol = volumeOf(workout)
@@ -156,7 +159,7 @@ export function wrapUpLine(workout, { workouts = [], goal = 'lose', weightKg = n
     const up = prev ? (workout.entries || []).filter(e => { const p = (prev.entries || []).find(x => x.id === e.id); return p && Number(e.topW) > Number(p.topW) }) : []
     parts.push(up.length ? `Stronger on ${up.slice(0, 2).map(e => nameOf(e.id)).join(' and ')}. Expect the weights to keep climbing next week.` : 'Strength comes from showing up like this. Eat well and sleep, and next week the weights move.')
   }
-  if (days != null && days > 0) parts.push(`${days} ${days === 1 ? 'day' : 'days'} to your ${testName}. Rest up.`)
-  else if (days === 0) parts.push(`Your ${testName} is today. You are ready.`)
+  if (days != null && days > 0) parts.push(`${days} ${days === 1 ? 'day' : 'days'} to ${toGoal({ testName })}. Rest up.`)
+  else if (days === 0) parts.push(todayIs(testName))
   return clean(parts.join(' '))
 }

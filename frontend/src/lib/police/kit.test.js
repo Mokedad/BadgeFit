@@ -22,6 +22,22 @@ describe('kit', () => {
     expect(k.find(x => x.id === 'cap').got).toBe(false)
     expect(kitOf({ police: { results, afterTest: 'passed' }, workouts: [] }, '2026-12-08').find(x => x.id === 'cap').got).toBe(true)
   })
+  it('is all within reach with no test taken: five runs, eight weeks, getting in, the first week there', () => {
+    const runs = n => ({ police: { runLog: Array.from({ length: n }, (_, i) => ({ id: 'r' + i, at: '2026-11-0' + (i + 1), min: 20 })) }, workouts: [W('2026-11-01')] })
+    expect(gearOf(runs(4), '2026-11-10')).not.toContain('bolt')
+    expect(gearOf(runs(5), '2026-11-10')).toContain('bolt')
+    // Eight weeks of four sessions, on a plan that asks for four.
+    const mon = Date.parse('2026-08-31T00:00:00Z')
+    const ws = Array.from({ length: 56 }, (_, i) => i).filter(i => i % 7 < 4).map(i => W(new Date(mon + i * 86400000).toISOString().slice(0, 10)))
+    const R = [{ id: 'r', name: 'A', ex: [] }], week = Object.fromEntries([1, 2, 3, 4].map(d => [d, ['r']]))
+    const S = n => ({ police: { joined: '2026-08-31', start: '2026-08-31' }, routines: R, week, dayPlan: {}, workouts: ws.slice(0, n * 4).map(w => ({ ...w, routineIds: ['r'] })) })
+    expect(gearOf(S(7), '2026-10-25')).not.toContain('badge')
+    expect(gearOf(S(8), '2026-10-25')).toContain('badge')
+    const inn = { police: { afterTest: 'passed', inAcademy: '2027-02-13', start: '2027-02-15' }, workouts: [] }
+    expect(gearOf(inn, '2027-02-16')).toContain('cap')
+    expect(gearOf(inn, '2027-02-16')).not.toContain('medal')
+    expect(gearOf({ ...inn, workouts: [W('2027-02-16')] }, '2027-02-16')).toContain('medal')
+  })
   it('lists every piece in order with how it is earned', () => {
     expect(KIT.map(k => k.id)).toEqual(['headband', 'whistle', 'bolt', 'stripes', 'badge', 'cap', 'medal'])
     expect(KIT.every(k => k.how && k.name)).toBe(true)

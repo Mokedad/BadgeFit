@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { whyFor, STANDARDS_SOURCE } from './why.js'
+import { TIPS } from './surprise.js'
 
 describe('whyFor', () => {
   it('names what each kind of run does for the test, with its source', () => {
@@ -17,6 +18,10 @@ describe('whyFor', () => {
     expect(whyFor({ kind: 'gym' }).source).toMatch(/^Lauersen/)
     expect(whyFor({ kind: 'first' }).source).toMatch(/Tiny Habits/)
     expect(whyFor({ kind: 'gym', testWeek: true }).source).toMatch(/^Bosquet/)
+  })
+  it('asks for no test in BadgeFit: that is PCT Lite', () => {
+    const all = ['base', 'vo2', 'intervals', 'tempo', 'beep', 'recovery', 'walk'].map(cat => whyFor({ kind: 'run', run: { cat } }).line)
+    for (const line of [...all, ...TIPS]) expect(line).not.toMatch(/PCT|beep test|test day/i)
   })
   it('says the standards are the published ones and that BadgeFit is not the police', () => {
     expect(STANDARDS_SOURCE).toMatch(/Not affiliated/)

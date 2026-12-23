@@ -12,7 +12,7 @@
 //   - a first session so small it is hard to say no to, today, so the first win comes on day one;
 //   - then a pledge in your own terms, held to sign (a small, public yes: people keep to what they
 //     have said). Skippable, and it costs nothing to break.
-// Every answer can be changed later in My PCT. Symbols first, few words.
+// Every answer can be changed later (More, Academy). Symbols first, few words.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { todayISO } from '../lib/format.js'
@@ -70,26 +70,25 @@ export default function Welcome({ onBuild, guest = false, onLocked }) {
   const dots = step >= 1 && step <= 5 && <div className="wl-dots" aria-label={`Step ${step} of 5`}>{[1, 2, 3, 4, 5].map(i => <span key={i} className={i <= step ? 'on' : ''} />)}</div>
   const back = step >= 1 && step <= 5 && !a.pledged && <button type="button" className="wl-back" onClick={() => setStep(n => n - 1)} aria-label="Back"><Icon name="chevronLeft" /></button>
   const skip = step === 5 && !a.pledged && <button type="button" className="wl-back" onClick={() => setStep(6)} aria-label="Skip the pledge"><Icon name="skipForward" /></button>
-  const name = a.path === 'academy' ? 'Academy' : 'PCT'
   return <div className="wl" data-step={step}>
     <div className="wl-top">{back || <span />}{dots}{skip || <span />}</div>
     {step === 0 && <div className="wl-body">
       <div className="wl-hay"><HaydenMood mood="ready" size={170} /></div>
       <h1 className="wl-hi">G'day. I'm Hayden.</h1>
-      <p className="wl-s">I'll get you through the PCT.</p>
+      <p className="wl-s">I'll get you ready for the Academy.</p>
       <button type="button" className="wl-go" onClick={() => { chirp('happy'); setStep(1) }} aria-label="Start"><Icon name="play" /></button>
     </div>}
     {step === 1 && <div className="wl-body">
-      <h2 className="wl-q">Training for</h2>
+      <h2 className="wl-q">Your road to the Academy</h2>
       <div className="wl-tiles two">
-        <Tile on={a.path === 'pct'} icon="target" label="PCT" sub="The fitness test" onClick={() => next({ path: 'pct' })} />
-        <Tile on={a.path === 'academy'} icon="shield" label="Academy" sub="Passed, going in" locked={guest} onClick={() => (guest ? onLocked?.() : next({ path: 'academy' }))} />
+        <Tile on={a.path === 'pct'} icon="target" label="Applying" sub="Getting fit for it" onClick={() => next({ path: 'pct' })} />
+        <Tile on={a.path === 'academy'} icon="shield" label="Going in" sub="I have my place" locked={guest} onClick={() => (guest ? onLocked?.() : next({ path: 'academy' }))} />
       </div>
     </div>}
     {step === 2 && <div className="wl-body">
-      <h2 className="wl-q">{a.path === 'academy' ? 'Academy start' : 'Test date'}</h2>
-      <div className="wl-cal"><DatePicker value={a.date || today} min={today} label={name} onPick={d => next({ date: d })} close={() => {}} /></div>
-      <button type="button" className="wl-tile wide" onClick={() => next({ date: '' })}><span className="wl-ti" aria-hidden="true"><Icon name="calendar" /></span><b>Not booked yet</b><small>12 weeks, set the date later</small></button>
+      <h2 className="wl-q">Academy start</h2>
+      <div className="wl-cal"><DatePicker value={a.date || today} min={today} label="Academy start" onPick={d => next({ date: d })} close={() => {}} /></div>
+      <button type="button" className="wl-tile wide" onClick={() => next({ date: '' })}><span className="wl-ti" aria-hidden="true"><Icon name="calendar" /></span><b>No date yet</b><small>12 weeks, set the date later</small></button>
     </div>}
     {step === 3 && <div className="wl-body">
       <h2 className="wl-q">Where you are now</h2>
@@ -110,7 +109,7 @@ export default function Welcome({ onBuild, guest = false, onLocked }) {
       <div className="wl-hay"><HaydenBot size={150} act="run" /></div>
       <div className="wl-build" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <span key={i} style={{ animationDelay: `${i * 0.22}s` }} />)}<i style={{ animationDelay: '1.6s' }}><Icon name="badge" /></i></div>
       <h2 className="wl-q">{weeks} weeks</h2>
-      <p className="wl-s">{a.date ? `to your ${name} · ${crewDateLong(a.date)}` : 'Your road, starting today'}</p>
+      <p className="wl-s">{a.date ? `to the Academy · ${crewDateLong(a.date)}` : 'Your road, starting today'}</p>
     </div>}
   </div>
 }

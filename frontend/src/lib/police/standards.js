@@ -44,8 +44,8 @@ export const STANDARDS = [
 
 export const standardById = id => STANDARDS.find(s => s.id === id) || null
 
-// PCT Lite (BadgeFit): the beep test and the standards without handgrip. The switch is set from
-// the saved profile (store/useStore.js), so every screen that reads the standards follows it.
+// PCT Lite: the beep test and the standards without handgrip. The switch is set at the start
+// (store/useStore.js), so every screen that reads the standards follows it.
 let LITE = false
 export const setLiteMode = on => { LITE = !!on }
 export const isLiteMode = () => LITE

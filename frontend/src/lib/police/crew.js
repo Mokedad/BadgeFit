@@ -1,12 +1,13 @@
-// Your crew (BadgeFit, api/crew.js): the people testing on your date, a day either side. What the
+// Your crew (BadgeFit, api/crew.js): the people starting on your date, a day either side. What the
 // app sends about you (crewCard) and the one line Home says about them (crewLine). The card is
-// the same kind of thing the bots share (bot-card.js): first name, colour, ready %, plus the test
+// the same kind of thing the bots share (bot-card.js): first name, colour, ready %, plus the
 // date and the last day trained. Nothing else of yours.
 import { myColour } from './bot-look.js'
 import { readiness } from './standards.js'
 import { isoOf } from '../format.js'
 import { weekTally } from './road.js'
 import { mondayOf } from './week-edit.js'
+import { isLite } from '../app-flavour.js'
 
 /** The last day a session or a run was logged, as YYYY-MM-DD, and what it was. */
 export function lastTrained(S) {
@@ -17,18 +18,18 @@ export function lastTrained(S) {
   return wd >= rd ? { last: wd, title: w.name || 'Training' } : { last: rd, title: r.run?.name || r.name || 'Run' }
 }
 
-/** What the crew sees of you. null when you have no test date (then there is no crew to be in). */
+/** What the crew sees of you. null when you have no date (then there is no crew to be in). */
 export function crewCard(S, user, now = new Date()) {
   const P = S?.police || {}
-  // On the Academy path the date is the Academy's first day: an intake crew of its own (kind academy).
+  // In BadgeFit the date is the Academy's first day: the crew is an intake (kind academy).
   if (!P.testDate) return null
   const lt = lastTrained(S)
   return {
     test: P.testDate,
-    kind: P.track === 'academy' ? 'academy' : 'pct',
+    kind: isLite() && P.track !== 'academy' ? 'pct' : 'academy',
     name: String(user?.name || 'Recruit').trim().split(/\s+/)[0],
     colour: myColour(P, user?.id),
-    ready: readiness(P.results || [], P.beepTarget).pct || 0,
+    ready: isLite() ? readiness(P.results || [], P.beepTarget).pct || 0 : 0,
     last: lt?.last || null,
     title: lt?.title || '',
     tz: -now.getTimezoneOffset(),

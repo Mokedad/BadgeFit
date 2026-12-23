@@ -1,7 +1,6 @@
 // The Road (BadgeFit's first tab, in place of Today and Plan): this week as stops on the way to the
-// test, Hayden standing on today (he hops to tomorrow once it is done), his one line of muster at
-// the top, how many days are left, the six standards as small bars, the week's ticks toward its
-// stripe, and the crew underneath. Tap a stop for the day (components/DaySheet.jsx). Everything is
+// Academy, Hayden standing on today (he hops to tomorrow once it is done), his one line of muster at
+// the top, how many days are left, the week's ticks toward its stripe, and the crew underneath. Tap a stop for the day (components/DaySheet.jsx). Everything is
 // read from lib/police/road.js, so the Road, the plan and Hayden always say the same thing.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -9,7 +8,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { todayISO } from '../lib/format.js'
 import { roadStops, weekTally, stripesOf, musterLine, moodOf, testNameOf, stopDay, shiftPassFree, shiftPassPatch, STRIPE_AT } from '../lib/police/road.js'
-import { readyView } from '../lib/police/ready-ring.js'
+import { isAcademy, toGoal } from '../lib/police/goal.js'
 import { daysUntil } from '../lib/police/programme.js'
 import { crewDate } from '../lib/police/crew.js'
 import { beep, beepVolume } from '../lib/police/bot-voice.js'
@@ -35,22 +34,14 @@ import '../road.css'
 
 // Left and right, so the road winds: a stop's offset from the middle, in px.
 const SWAY = [0, 46, 62, 38, 0, -44, -60, -36]
-const ICON = { gym: 'dumbbell', run: 'figureRun', walk: 'steps', rest: 'moon', first: 'play', test: 'badge', next: 'shield' }
+const ICON = { gym: 'dumbbell', run: 'figureRun', walk: 'steps', rest: 'moon', first: 'play', test: 'badge' }
 const MOOD_CHIRP = { ready: 'happy', proud: 'proud', sleepy: 'sleepy', focused: 'curious', fired: 'excited', cap: 'proud' }
-
-function Pips({ results, beepTarget, onOpen }) {
-  const v = readyView(results, beepTarget)
-  return <button type="button" className="rd-pips" onClick={onOpen} aria-label={`${v.passed} of ${v.total} standards at the pass mark`}>
-    <span className="rd-pip-row" aria-hidden="true">{v.rows.map(r => <span key={r.id} className={'rd-pip' + (r.pass ? ' at' : '')}><i style={{ height: `${r.tested ? Math.max(8, r.pct) : 0}%` }} /></span>)}</span>
-    <small>{v.passed}/{v.total}</small>
-  </button>
-}
 
 /** What a stop looks like at a glance: three exercise pictures for a gym day, the shape of a run. */
 function Glance({ s }) {
   const S = useStore(st => st.S)
   if (s.run) return <RunShape run={s.run} h={14} className="rd-mini" />
-  if (!s.iso || s.kind === 'rest' || s.kind === 'test' || s.kind === 'next') return null
+  if (!s.iso || s.kind === 'rest' || s.kind === 'test') return null
   const d = dayInfo(S, s.iso)
   if (d.gym.length) {
     const all = d.gym.flatMap(r => r.ex).map(e => EXIDX[e.id]).filter(Boolean)
@@ -88,11 +79,10 @@ function Stop({ s, i, today, onOpen }) {
   const left = sway > 0
   const big = s.state === 'today' || s.kind === 'test'
   const cls = ['rd-nd', s.state, 'k-' + s.kind, s.kind === 'rest' && s.state !== 'done' ? 'rest' : ''].filter(Boolean).join(' ')
-  const icon = s.state === 'done' ? 'check' : s.state === 'today' ? 'play' : s.state === 'locked' ? 'lock' : ICON[s.kind] || 'dot'
+  const icon = s.state === 'done' ? 'check' : s.state === 'today' ? 'play' : ICON[s.kind] || 'dot'
   const tag = s.state === 'today' ? 'Today' : s.state === 'done' ? '' : s.iso === nextDay(today) && s.kind !== 'rest' && s.kind !== 'test' ? 'Tomorrow' : ''
   const sub = s.kind === 'test' ? (s.iso ? `${crewDate(s.iso)}${s.left > 0 ? ` · ${s.left} ${s.left === 1 ? 'day' : 'days'}` : ''}` : 'Set your date')
-    : s.kind === 'next' ? (s.state === 'open' ? 'Open' : 'Opens when you pass')
-      : [stopDay(s.iso, today) === 'Today' || stopDay(s.iso, today) === 'Tomorrow' ? '' : stopDay(s.iso, today), s.minutes && s.kind !== 'rest' && !/\d+\s*min/.test(s.name) ? `${s.minutes} min` : ''].filter(Boolean).join(' · ')
+    : [stopDay(s.iso, today) === 'Today' || stopDay(s.iso, today) === 'Tomorrow' ? '' : stopDay(s.iso, today), s.minutes && s.kind !== 'rest' && !/\d+\s*min/.test(s.name) ? `${s.minutes} min` : ''].filter(Boolean).join(' · ')
   const label = <div className={'rd-lab ' + (left ? 'l' : 'r') + (s.kind === 'test' ? ' t' : '')}>
     {tag && <span className="rd-tag">{tag}</span>}
     <b>{s.kind === 'rest' ? 'Rest' : s.name}</b>
@@ -106,7 +96,7 @@ function Stop({ s, i, today, onOpen }) {
 }
 const nextDay = iso => new Date(Date.parse(iso + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10)
 
-/** Your intake: the real count of people testing this month and how many trained today (api/crew.js),
+/** Your intake: the real count of people starting this month and how many trained today (api/crew.js),
  *  shown only once there are 20 or more, so it never looks empty and never inflates. */
 function Intake() {
   const intake = useCrew(s => s.intake)
@@ -202,6 +192,8 @@ export default function Road() {
   }, [atIdx, today])
 
   const days = left == null ? null : left < 0 ? null : left
+  // In at the Academy (lib/police/after-test.js) and no new date: the days count up instead.
+  const inDays = days == null && !P.testDate && P.inAcademy ? Math.max(0, -daysUntil(P.inAcademy, today)) : null
   return <div className="narrow rd">
     <div className="rd-top">
       <button type="button" className="rd-chip" onClick={() => useUI.getState().openSheet(close => <StripeSheet close={close} S={useStore.getState().S} today={today} />)} aria-label={`${stripes} ${stripes === 1 ? 'stripe' : 'stripes'}: weeks on plan`}>
@@ -218,10 +210,11 @@ export default function Road() {
     <div className="rd-hero">
       <div className="rd-count">
         {days != null ? (days === 0 ? <b className="rd-big">{name} <small>today</small></b> : <b className="rd-big">{days}<small>{days === 1 ? 'day' : 'days'}</small></b>)
-          : <button type="button" className="rd-set" onClick={() => nav('/police?tab=tests')}><Icon name="calendar" /> Set your test date</button>}
-        {days != null && days > 0 && <span className="rd-sub">to your {name} · {crewDate(P.testDate)}</span>}
+          : inDays != null ? <b className="rd-big">{inDays}<small>{inDays === 1 ? 'day' : 'days'}</small></b>
+            : <button type="button" className="rd-set" onClick={() => nav('/police?tab=tests')}><Icon name="calendar" /> Set your {isAcademy(P) ? 'Academy ' : ''}date</button>}
+        {days != null && days > 0 && <span className="rd-sub">to {toGoal(P)} · {crewDate(P.testDate)}</span>}
+        {inDays != null && <span className="rd-sub">at the Academy · since {crewDate(P.inAcademy)}</span>}
       </div>
-      <Pips results={P.results} beepTarget={P.beepTarget} onOpen={() => nav('/police?tab=tests')} />
     </div>
     <button type="button" className="rd-muster" onClick={hayden} aria-label={`Hayden: ${line} Tap to ask him something`}>
       <span className="rd-mh"><HaydenMood mood={mood} size={44} head /></span>
@@ -231,7 +224,7 @@ export default function Road() {
     {needsAfterTest(P, today) && <AfterTest onPassed={setPassed} />}
     {passed && <PassMoment name={passed} close={() => setPassed(null)} />}
     <div className="rd-week">
-      <b>{left != null && left >= 0 && left <= 7 ? 'Test week' : 'This week'}</b>
+      <b>{left != null && left >= 0 && left <= 7 ? 'Final week' : 'This week'}</b>
       <span className="rd-ticks" aria-label={`${Math.min(week.done, week.target)} of ${week.target} sessions this week${week.earned ? ', stripe earned' : ''}`}>
         {Array.from({ length: week.target }, (_, i) => <span key={i} className={i < week.done ? 'on' : ''}>{i < week.done && <Icon name="check" />}</span>)}
         {week.earned && <em><Icon name="stripes" />+1</em>}
@@ -247,12 +240,6 @@ export default function Road() {
       </button>
     </div>
     {!guest && <Intake />}
-    {/* PCT Lite: just the beep test and the standards, one tap from the Road. */}
-    <button type="button" className="rd-lite" onClick={() => { useStore.getState().update(st => { st.police = { ...(st.police || {}), lite: true } }); window.location.hash = '#/home' }}>
-      <span className="rd-lite-i" aria-hidden="true"><Icon name="speaker" /></span>
-      <span><b>PCT Lite</b><small>Beep test and standards</small></span>
-      <Icon name="chevronRight" className="chev" />
-    </button>
     {!guest && <CrewStrip />}
     {!guest && P.afterTest !== 'passed' && <PassedOn />}
   </div>

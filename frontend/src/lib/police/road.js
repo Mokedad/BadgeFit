@@ -1,4 +1,4 @@
-// The Road (BadgeFit): this week's days as stops on the way to the test, where Hayden stands, how
+// The Road (BadgeFit): this week's days as stops on the way to the Academy, where Hayden stands, how
 // the week is going toward its stripe, the shift-worker valve, and Hayden's mood and lines. Pure:
 // everything is read from the profile as it stands (lib/police/day-info.js), so the Road, the plan
 // and Hayden always say the same thing.
@@ -16,14 +16,15 @@ import { mondayOf, weekDays } from './week-edit.js'
 import { daysUntil } from './programme.js'
 import { latestResult, evaluate, scoreOf, standardById, DEFAULT_BEEP_TARGET } from './standards.js'
 import { runById, fitRun, runMinutes } from './runs.js'
+import { goalOf, isAcademy } from './goal.js'
 
 const DAY = 86400000
 export const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10)
 const weekday = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'long', timeZone: 'UTC' })
 const shortDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
 
-/** The test's name as the member calls it: "PCT" unless they named it. */
-export const testNameOf = P => (P?.testName || '').trim() || 'PCT'
+/** What the road leads to, by name: the Academy, unless the member typed their own. */
+export const testNameOf = goalOf
 
 /** The number of sessions that earns a week its stripe. */
 export const STRIPE_AT = 4
@@ -61,10 +62,10 @@ const stateOf = (d, iso, today) => {
 
 /**
  * The stops on this week's road, in order: each day from Monday (or the plan's first day) to
- * Sunday, cut at the test; then the test itself when it is later; then what comes after it.
+ * Sunday, cut at the member's date; then the date itself when it is later. The road ends there.
  * Every stop: { id, iso, kind, name, minutes, state }.
- *   kind  gym | run | walk | rest | test | next
- *   state done | today | missed | rest | ahead (days); test | far | unset (the test); locked | open (next)
+ *   kind  gym | run | walk | rest | test (the date: the Academy's first day)
+ *   state done | today | missed | rest | ahead (days); test | far | unset (the date)
  */
 export function roadStops(S0, today) {
   const S = norm(S0)
@@ -88,9 +89,8 @@ export function roadStops(S0, today) {
     stops.push({ id: iso, iso, kind: d.kind, name: d.kind === 'rest' ? 'Rest' : d.name, minutes: d.minutes || null, state: stateOf(d, iso, today) })
   }
   if (test && test > sun) stops.push(testStop(P, test, today))
-  if (!test) stops.push({ id: 'test', iso: null, kind: 'test', name: testNameOf(P), minutes: null, state: 'unset' })
-  // After a PCT comes the Academy: locked until you pass. On the Academy road it is the start.
-  if (P.track !== 'academy') stops.push({ id: 'next', iso: null, kind: 'next', name: 'Academy prep', minutes: null, state: P.afterTest === 'passed' ? 'open' : 'locked' })
+  // In at the Academy (lib/police/after-test.js): no date left to count to, the road is this week.
+  if (!test && !P.inAcademy) stops.push({ id: 'test', iso: null, kind: 'test', name: testNameOf(P), minutes: null, state: 'unset' })
   return stops
 }
 
@@ -241,9 +241,9 @@ export function gapLine(P) {
 export function musterLine(S, today, { crew = [] } = {}) {
   const P = S?.police || {}
   const name = testNameOf(P)
-  if (P.afterTest === 'passed' && !P.testDate) return 'Recruit now. The Academy road starts here.'
+  if (P.afterTest === 'passed' && !P.testDate && !P.inAcademy) return 'Recruit now. The Academy road starts here.'
   const left = P.testDate ? daysUntil(P.testDate, today) : null
-  if (left === 0) return `${name} today. Warm up ten minutes, then go.`
+  if (left === 0) return isAcademy(P) ? 'First day at the Academy. You trained for this.' : `${name} today. Warm up ten minutes, then go.`
   const d = dayInfo(S, today)
   if (left === 1) return d.trained ? `${name} tomorrow. Early night, big breakfast.` : `${name} tomorrow. Easy legs, early night.`
   // Brand new: the first session is ten minutes, and that is the whole ask.
@@ -296,7 +296,7 @@ function nextLine(S, today, lead) {
 export function doneLine(S, today, { first = false } = {}) {
   const P = S?.police || {}
   const left = P.testDate ? daysUntil(P.testDate, today) : null
-  if (left === 0) return "You're warm. Go and get it."
+  if (left === 0) return isAcademy(P) ? 'Go and get it.' : "You're warm. Go and get it."
   if (left === 1) return `Done. ${testNameOf(P)} tomorrow. Sleep well.`
   if (first) return "First one done. That's how it starts."
   const w = weekTally(S, today)

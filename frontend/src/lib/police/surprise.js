@@ -1,32 +1,34 @@
 // The surprise at the end of a BadgeFit workout (sheets.jsx, the finish screen): one card, and which
 // one it is changes from day to day, the way a reward that varies keeps people coming back. It is
 // always something real: gear Hayden just earned, a new best, a round number of sessions, and
-// otherwise one of Hayden's tips for the test. Pure.
+// otherwise one of Hayden's tips. Pure.
 
 // The kit and what earns it, as lib/police/kit.js has it (one real milestone each).
+import { isLite } from '../app-flavour.js'
+
 export const GEAR_NAMES = {
   headband: 'Headband', whistle: 'Whistle', bolt: 'Bolt', stripes: 'Stripes',
   badge: 'Badge', cap: 'Cap', medal: 'Medal',
 }
 export const GEAR_WHY = {
-  headband: 'For your first session.', whistle: 'For a full week on plan.', bolt: 'For a standard at the pass mark.',
-  stripes: 'For four weeks on plan.', badge: 'For all six at the pass mark.', cap: 'For passing.', medal: 'For your first Academy week.',
+  headband: 'For your first session.', whistle: 'For a full week on plan.', bolt: isLite() ? 'For a standard at the pass mark.' : 'For five runs done.',
+  stripes: 'For four weeks on plan.', badge: isLite() ? 'For all six at the pass mark.' : 'For eight weeks on plan.', cap: isLite() ? 'For passing.' : 'For getting in.', medal: 'For your first Academy week.',
 }
 
 export const MILESTONES = [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500]
 
 export const TIPS = [
-  'Beep test: turn right on the line. Running wide past it costs you every shuttle.',
-  'Beep test: settle into each new level early, before the beep catches you.',
+  `${isLite() ? 'Beep test' : 'Shuttles'}: turn right on the line. Running wide past it costs you every ${isLite() ? 'shuttle' : 'turn'}.`,
+  isLite() ? 'Beep test: settle into each new level early, before the beep catches you.' : 'Intervals: start the first one a touch slower than you want to, and finish the last one strong.',
   'Push-ups: hands under your shoulders, body in one straight line, chest down to fist height.',
-  'Prone bridge: squeeze your glutes and brace your stomach. The line from head to heels is the test.',
+  'Prone bridge: squeeze your glutes and brace your stomach. Keep one line from head to heels.',
   'Agility run: stay low through the cones and look ahead to the next one.',
   'Vertical jump: swing your arms hard on the way up, and land soft.',
   'Grip: dead hangs and farmers walks build it faster than anything.',
-  'Sleep is training too. Aim for 8 hours, most of all before a test day.',
+  'Sleep is training too. Aim for 8 hours, most of all before a hard day.',
   'Easy runs should feel easy: you can still hold a conversation.',
   'Drink water through the day, not only at the gym.',
-  'Warm up before every test: 10 minutes of easy jogging and a few drills.',
+  'Warm up before every hard session: 10 minutes of easy jogging and a few drills.',
   'Two hard days in a row? Make the next one easy.',
 ]
 

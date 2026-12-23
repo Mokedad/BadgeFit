@@ -13,10 +13,12 @@ describe('weekPlan', () => {
     expect(w.days.find(d => d.day === 0).kind).toBe('rest')
     expect(w.days.some(d => d.key === 'tempo')).toBe(false)
   })
-  it('re-tests the standards at the end of each phase', () => {
-    expect(weekPlan('beginner', 4).test).toBe(true)
-    expect(weekPlan('beginner', 5).test).toBe(false)
-    expect(weekPlan('beginner', 12).days.some(d => d.kind === 'test')).toBe(true)
+  it('keeps training at the end of each phase: the tests are PCT Lite\'s, and leave no gap', () => {
+    for (const n of [4, 8, 12]) {
+      expect(weekPlan('beginner', n).test).toBe(false)
+      expect(weekPlan('beginner', n).days.some(d => d.kind === 'test')).toBe(false)
+      expect(weekPlan('beginner', n).days[5].key).toBe(weekPlan('beginner', n - 1).days[5].key)
+    }
   })
   it('moves through the rep ranges by phase', () => {
     expect(phaseOf('beginner', 1).range).toBe('12-15')
@@ -54,8 +56,8 @@ describe('beep focus', () => {
     expect(w.days.find(d => d.day === 0).key).toBe('walk')
     expect(buildPoliceProgramme('beginner', 1, { beepFocus: true }).routines.map(r => r.police)).toContain('vo2b')
   })
-  it('test weeks still re-test on Saturday', () => {
-    expect(weekPlan('beginner', 8, null, { beepFocus: true }).days.find(d => d.day === 6).kind).toBe('test')
+  it('keeps the second interval day in the last week of a phase', () => {
+    expect(weekPlan('beginner', 8, null, { beepFocus: true }).days.find(d => d.day === 6).key).toBe('vo2b')
   })
 })
 
@@ -123,12 +125,12 @@ describe('test countdown', () => {
 
 import { planOptsOf } from './programme.js'
 describe('the test on its real day', () => {
-  it('a Wednesday PCT lands on Wednesday of week 12, the Tuesday is easy, no Saturday re-test', () => {
-    const o = planOptsOf({ testDate: '2026-12-02', testName: 'PCT' })
+  it('an Academy start on a Wednesday lands there in week 12, and the Tuesday is easy', () => {
+    const o = planOptsOf({ testDate: '2026-12-02' })
     expect(o.testDow).toBe(3)
     const w = weekPlan('intermediate', 12, 28, o)
-    expect(w.days.find(d => d.day === 3)).toMatchObject({ kind: 'test', title: 'PCT day' })
-    expect(w.days.find(d => d.day === 2)).toMatchObject({ kind: 'rest' })
+    expect(w.days.find(d => d.day === 3)).toMatchObject({ kind: 'test', title: 'Academy starts' })
+    expect(w.days.find(d => d.day === 2)).toMatchObject({ kind: 'rest', title: 'Easy day before the Academy' })
     expect(w.days.filter(d => d.kind === 'test')).toHaveLength(1)
     expect(weekNumber(startForTest('2026-12-02'), '2026-12-02')).toBe(12)
   })
@@ -164,11 +166,11 @@ describe('the plan is as long as it takes to reach the test', () => {
     expect(planWeekOf(P, '2026-12-05')).toMatchObject({ week: 4, final: true, after: false })
     expect(planLengthOf({ start: '2026-11-02' })).toBe(12)
   })
-  it('the final week is light, with the test on its day; earlier weeks are normal', () => {
+  it('the final week is light, with the Academy on its day (saved as PCT or not); earlier weeks are normal', () => {
     const o = planOptsOf(P)
     const fin = weekPlan('beginner', 4, null, o)
     expect(fin.final).toBe(true)
-    expect(fin.days.find(d => d.day === 6)).toMatchObject({ kind: 'test', title: 'PCT day' })
+    expect(fin.days.find(d => d.day === 6)).toMatchObject({ kind: 'test', title: 'Academy starts' })
     expect(fin.days.find(d => d.day === 5).kind).toBe('rest')
     expect(fin.days[0].details.join(' ')).toMatch(/Final week: light training/)
     expect(weekPlan('beginner', 3, null, o).final).toBe(false)

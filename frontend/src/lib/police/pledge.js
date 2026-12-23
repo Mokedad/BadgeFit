@@ -1,17 +1,16 @@
 // The pledge (BadgeFit): the small yes at the end of the welcome. The member says, in their own
-// terms, when they sit the test and when they train; holding the button signs it, and their crew
+// terms, when they start the Academy and when they train; holding the button signs it, and their crew
 // sees that they pledged. Breaking it costs nothing and is never thrown back at anyone: it can be
-// taken down in My PCT. Pure.
-import { testNameOf } from './road.js'
+// taken down on the Academy page. Pure.
+import { goalOf, isAcademy } from './goal.js'
 
 const longDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const WHEN = { morning: 'mornings', lunch: 'at lunch', evening: 'evenings', shifts: 'around my shifts' }
 
-/** "I'm sitting the PCT on Sunday 20 December", or the Academy's, or no date yet. */
+/** "I start the Academy on Sunday 20 December", the date they named, or no date yet. */
 export function pledgeText(P) {
-  const academy = P?.track === 'academy' || P?.afterTest === 'passed'
-  if (academy) return P?.testDate ? `I start the Academy on ${longDay(P.testDate)}` : "I'm getting ready for the Academy"
-  return P?.testDate ? `I'm sitting the ${testNameOf(P)} on ${longDay(P.testDate)}` : `I'm training for the ${testNameOf(P)}, starting today`
+  if (isAcademy(P)) return P?.testDate ? `I start the Academy on ${longDay(P.testDate)}` : "I'm getting ready for the Academy"
+  return P?.testDate ? `I'm sitting the ${goalOf(P)} on ${longDay(P.testDate)}` : `I'm training for the ${goalOf(P)}, starting today`
 }
 
 /** "Four sessions a week, mornings. Ten minutes today." `fresh`: nothing trained yet. */

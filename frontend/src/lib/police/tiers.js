@@ -1,8 +1,8 @@
 // BadgeFit's three levels of access, in one place, so every screen asks the same question the
 // same way instead of repeating `!user && !DEMO` and its own list of what is locked. Pure.
 //
-//   guest   no account. The basic BadgeFit plan (beginner, PCT track), the tests, the beep
-//           test, PCT Lite. Everything stays on this phone.
+//   guest   no account. The basic BadgeFit plan (beginner), every coached
+//           run and gym workout. Everything stays on this phone.
 //   member  signed in (Google or Apple for now). Every plan (running focus, Hayden's own plan,
 //           Academy prep, the intermediate level), Community, sharing, Hayden's look and gear,
 //           and the training saved to the account.
@@ -21,7 +21,7 @@ export const FEATURES = {
   'plan.run': 'member',          // Running focus plan
   'plan.own': 'member',          // Hayden builds a plan around what you like
   'plan.intermediate': 'member', // The "I train regularly" level
-  'plan.academy': 'member',      // Academy prep, after passing the PCT
+  'plan.academy': 'member',      // Academy prep, once they have a place
   'plan.upload': 'member',       // Reading a program from a photo (AI on the server)
   community: 'member',           // Community chats, cheers and live workout bubbles
   share: 'member',               // Sharing a win or a week to Community
@@ -59,7 +59,7 @@ export function can(tier, feature) {
 export const TIER_CARDS = [
   {
     id: 'guest', name: 'Guest', price: 'Free, no account',
-    gets: ['The BadgeFit plan for beginners, ending on your test', 'Every PCT test and the beep test', 'PCT Lite', 'Kept on this phone only'],
+    gets: ['The BadgeFit plan for beginners, ending on your date', 'Every coached run and gym workout', 'Kept on this phone only'],
   },
   {
     id: 'member', name: 'Member', price: 'Free, sign in',

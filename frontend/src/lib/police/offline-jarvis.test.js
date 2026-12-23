@@ -21,7 +21,8 @@ describe('Hayden without the AI', () => {
     expect(answerOffline('my knee hurts', brief)).toMatch(/stop that exercise/)
   })
   it('never invents numbers it does not have', () => {
-    expect(answerOffline('what should I focus on', {})).toMatch(/Run a Test day first/)
+    expect(answerOffline('what should I focus on', {})).toMatch(/interval day/)
+    expect(answerOffline('am I ready for the Academy', { daysToTest: 40 })).toMatch(/^40 days to your date\. Every session/)
     expect(answerOffline('tell me a joke', {})).toMatch(/Ask me again/)
   })
 })

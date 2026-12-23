@@ -11,13 +11,15 @@ import './admin.css'
 import './coach.css'
 import './index.css'
 import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
+import { shingAtStar } from './lib/shing.js'
 import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { completeLogin } from './lib/spotify.js'
 
 // App.jsx restores per-route scroll itself; the browser's own attempt races it.
-// A script that dies before the app draws would otherwise leave the boot logo lifting forever.
+// A script that dies before the app draws would otherwise leave the intro up forever.
 window.addEventListener('error', hideBoot, { once: true })
 handOverFromLaunchScreen()
+shingAtStar(useStore.getState().S?.sound !== false)
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 

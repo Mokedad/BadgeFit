@@ -16,9 +16,9 @@ describe('your crew card', () => {
   it('is nothing without a test date', () => {
     expect(crewCard({ ...S, police: {} }, { name: 'Jess' })).toBe(null)
   })
-  it('on the Academy path it is an intake crew of its own', () => {
+  it('is an Academy intake on either plan, and says nothing of old test results', () => {
     expect(crewCard({ ...S, police: { ...S.police, track: 'academy' } }, { name: 'Jess' }).kind).toBe('academy')
-    expect(crewCard(S, { name: 'Jess' }).kind).toBe('pct')
+    expect(crewCard({ ...S, police: { ...S.police, results: [{ id: 'pushups', v: 40, at: '2026-11-01' }] } }, { name: 'Jess' })).toMatchObject({ kind: 'academy', ready: 0 })
   })
   it('picks the later of a workout and a run', () => {
     expect(lastTrained({ workouts: [{ d: '2026-11-24', name: 'Legs' }], police: { runLog: [{ at: '2026-11-23' }] } })).toEqual({ last: '2026-11-24', title: 'Legs' })

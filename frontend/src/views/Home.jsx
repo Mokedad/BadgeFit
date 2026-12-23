@@ -11,6 +11,7 @@ import { streakInfo } from '../lib/streak.js'
 import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
+import { WELCOME } from '../lib/police/last-route.js'
 import { bwSheet, goalSheet, workoutDetailSheet, menuSheet, dayOverrideSheet, calendarSheet, startFlow, starterPlanSheet, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
@@ -210,11 +211,14 @@ export default function Home() {
   const config = useStore(st => st.config)
   const coachModeHere = useStore(st => st.coachLocal?.mode)
   const coachHere = !!S.police?.level && coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode: coachModeHere })
+  // Not before this visit's copy is in, and if the account turns out to have a plan (a sign-in on
+  // a new phone, its copy still on the way), the hub hands them back to the road.
+  const ready = useStore(st => st.ready)
   useEffect(() => {
-    if (!isBadgeFit(null, config) || S.police?.level) return
+    if (!ready || !isBadgeFit(null, config) || S.police?.level) return
     try { if (sessionStorage.getItem('badgefit_welcomed')) return; sessionStorage.setItem('badgefit_welcomed', '1') } catch { /* private mode */ }
-    nav('/police')
-  }, [config?.passkeys]) // eslint-disable-line react-hooks/exhaustive-deps
+    nav(WELCOME)
+  }, [ready, config?.passkeys]) // eslint-disable-line react-hooks/exhaustive-deps
   // The phone app offers Apple Health once the plan is set up (lib/police/health-ask.js).
   useEffect(() => {
     if (!S.police?.start) return
@@ -225,7 +229,7 @@ export default function Home() {
   // week they are in (lib/police/install-plan.js).
   useEffect(() => {
     const P0 = S.police
-    if (!P0?.level || P0.afterTest !== 'passed' || P0.track === 'academy' || !onBadgeFitPlan(P0) || S.active) return
+    if (!P0?.level || P0.afterTest !== 'passed' || P0.track === 'academy' || P0.inAcademy || P0.planPicked || !onBadgeFitPlan(P0) || S.active) return
     useStore.getState().update(s => { installPlanIn(s, { level: s.police.level, choice: s.police.planChoice === 'run' ? 'run' : 'badgefit', track: 'academy' }) })
   }, [S.police?.afterTest, S.police?.track]) // eslint-disable-line react-hooks/exhaustive-deps
   const onQueueStart = id => { if (S.active) nav('/workout'); else startFlow([id]) }
@@ -234,7 +238,7 @@ export default function Home() {
   // welcome, what today is, one button, the week's dates, and Hayden at the bottom. Everything
   // else (plan, tests, stats, exercises, settings) is behind the menu, top left.
   // BadgeFit without a plan: Home is the setup (the calm look starts with the plan).
-  if (!S.police?.start && !DEMO && isBadgeFit(S, config)) return <Navigate to="/police" replace />
+  if (!S.police?.start && !DEMO && isBadgeFit(S, config)) return ready ? <Navigate to={WELCOME} replace /> : null
   // BadgeFit with a plan: the Road (components/Road.jsx), this week on the way to the test.
   if (S.police?.start) return <Road />
 
@@ -254,7 +258,7 @@ export default function Home() {
     {/* Police Prep (views/PoliceFit.jsx): the applicant hub, one tap from Home. English only, like that screen. */}
     <button type="button" className="card tap-host police-home" onClick={() => nav('/police')}>
       <BadgeLogo size={46} />
-      <span className="police-home-m"><b className="bf-word">Badge<span>Fit</span></b><span>{S.police?.start ? 'Hayden has your briefing. Tap in.' : 'Fitness standards, 12-week plan, nutrition and your coach'}</span></span>
+      <span className="police-home-m"><b className="bf-word">Badge<span>Fit</span></b><span>{S.police?.start ? 'Hayden has your briefing. Tap in.' : 'Your road to the Academy: 12-week plan, nutrition and your coach'}</span></span>
       <Icon name="chevronRight" />
     </button>
     {S.police?.start && <EventCountdown P={S.police}>{bfWeek && weekNav}</EventCountdown>}

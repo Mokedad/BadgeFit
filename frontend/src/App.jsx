@@ -1,6 +1,6 @@
 import BeepTrainer from './components/BeepTrainer.jsx'
-import { restoreTarget, rememberable } from './lib/police/last-route.js'
-const LAST_ROUTE = 'badgefit_last_route'
+import { LAST_ROUTE, forgetRoute, restoreTarget, rememberable } from './lib/police/last-route.js'
+import { isLite } from './lib/app-flavour.js'
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import JarvisFab from './components/JarvisFab.jsx'
 import JarvisWorkout from './components/JarvisWorkout.jsx'
@@ -334,6 +334,8 @@ function Shell() {
   // a workout, the first-run screens or with something open over the page.
   // BadgeFit: the screen you are on is remembered, so if iOS restarts the app behind your back
   // (short of memory) it opens on that screen again, not at the start (lib/police/last-route.js).
+  // Signed out, it is forgotten: signing in goes straight to the road.
+  useEffect(() => { if (ready && !authed) forgetRoute() }, [ready, authed])
   const restored = useRef(false)
   useEffect(() => {
     if (!useStore.getState().S.police?.level) return
@@ -346,7 +348,7 @@ function Shell() {
       if (to) { navigate(to.replace(/^#/, ''), { replace: true }); return }
     }
     if (rememberable(h)) try { localStorage.setItem(LAST_ROUTE, JSON.stringify({ h, at: Date.now() })) } catch { /* private mode */ }
-    else try { localStorage.removeItem(LAST_ROUTE) } catch { /* private mode */ }
+    else forgetRoute()
   }, [loc.pathname, loc.search]) // eslint-disable-line react-hooks/exhaustive-deps
   const swipeRef = useRef({})
   swipeRef.current = { loc, ok: authed && !noTabs }
@@ -398,7 +400,7 @@ function Shell() {
 
   const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
     <Routes location={l}>
-      <Route path="/home" element={S.police?.lite === true ? <LiteHome /> : <Home />} />
+      <Route path="/home" element={isLite() ? <LiteHome /> : <Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       <Route path="/plan" element={<Plan />} />

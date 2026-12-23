@@ -5,6 +5,8 @@
 // kind: warm | work | rest | cool. `effort` is a zone from ZONES, so the player can show the
 // heart rate to aim for from the runner's age.
 
+import { isLite } from '../app-flavour.js'
+
 export const ZONES = {
   z1: { name: 'Zone 1 · recovery', lo: 0.5, hi: 0.6, feel: 'Very easy. Nose breathing.' },
   z2: { name: 'Zone 2 · base', lo: 0.6, hi: 0.75, feel: 'Easy. You can hold a conversation.' },
@@ -15,10 +17,10 @@ export const ZONES = {
 
 export const CATEGORIES = [
   { id: 'base', name: 'Base', emoji: '🟢', about: 'Easy aerobic running. Builds the engine everything else sits on. Most of your running.' },
-  { id: 'vo2', name: 'VO2 max', emoji: '🔴', about: 'Hard minutes near your maximum. Raises the ceiling: the biggest lever for the beep test.' },
+  { id: 'vo2', name: 'VO2 max', emoji: '🔴', about: `Hard minutes near your maximum. Raises the ceiling: the biggest lever for ${isLite() ? 'the beep test' : 'your fitness'}.` },
   { id: 'intervals', name: 'Intervals', emoji: '🟠', about: 'Fast repeats with rest. Speed, turnover and the ability to go again.' },
   { id: 'tempo', name: 'Tempo', emoji: '🟡', about: 'Comfortably hard and steady. Pushes back the point where you fade.' },
-  { id: 'beep', name: 'Beep prep', emoji: '📣', about: 'Shuttles and turns at test pace. Practise the test itself.' },
+  { id: 'beep', name: 'Beep prep', emoji: '📣', about: isLite() ? 'Shuttles and turns at test pace. Practise the test itself.' : 'Shuttles and turns at pace. Fast feet, low hips.' },
   { id: 'recovery', name: 'Recovery', emoji: '🔵', about: 'Very easy movement that helps you recover between hard days.' },
   { id: 'walk', name: 'Walks', emoji: '🚶', about: 'Walking for recovery and rest days: loosens the legs and adds easy minutes without fatigue.' },
 ]
@@ -44,7 +46,7 @@ function rounds(n, parts) {
 export const RUNS = [
   // --- base
   { id: 'easy-30', cat: 'base', name: 'Easy run, 30 min', km: '4-5 km', why: 'Your bread and butter. Easy enough to recover from, so you can train hard tomorrow.', segments: [work(m(30), 'Easy run', 'z2')] },
-  { id: 'easy-45', cat: 'base', name: 'Easy run, 45 min', km: '6-7 km', why: 'More time in zone 2 builds more aerobic engine, the base of a good beep test.', segments: [work(m(45), 'Easy run', 'z2')] },
+  { id: 'easy-45', cat: 'base', name: 'Easy run, 45 min', km: '6-7 km', why: `More time in zone 2 builds more aerobic engine, the base of ${isLite() ? 'a good beep test' : 'every hard run'}.`, segments: [work(m(45), 'Easy run', 'z2')] },
   { id: 'long-60', cat: 'base', name: 'Long run, 60 min', km: '8-10 km', why: 'Once a week for intermediate runners. Slow is the point.', segments: [work(m(60), 'Long easy run', 'z2')] },
   { id: 'fartlek', cat: 'base', name: 'Fartlek, 30 min', km: '4-5 km', why: 'Easy running with short pick-ups. Playful speed without the pressure.', segments: [warm(10), ...rounds(6, [work(30, 'Pick it up', 'z4'), rest(m(2), 'Back to easy', 'z2')]), cool(5)] },
   // --- VO2 max
